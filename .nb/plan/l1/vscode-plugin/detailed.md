@@ -1,8 +1,9 @@
 ---
+capability_rating: "L1"
 plan_type: "layerable_domain_plan"
 plan_id: "domain_vscode_plugin"
 name: "Visual Studio Code Extension, Language Server Protocol & Percipience Control Plane Space"
-parent_master_plan: "master/parent-master-plan/concise.md"
+parent_master_plan: ".nb/plan/master/parent-master-plan/detailed.md"
 tier_mapping:
   tier_2: "Enterprise Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
   tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
@@ -12,6 +13,17 @@ model_tiering_policy:
   tier_b_model: "claude-3-5-haiku / flash"
   tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
   tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  node_version: ">= 18.0.0"
+  package_manager: "npm / pnpm"
+  vscode_engine: "^1.85.0"
+  lsp_spec: "Language Server Protocol 3.17"
+  dependency_specs: ["package.json"]
+shared_infrastructure:
+  - "Language Server Protocol (LSP 3.17) Invariant Validator"
+  - "Control Plane Webview State Machine"
+  - "Attested Multi-Agent Handover & Persistent Delivery Spooling"
+  - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
 ---
 
 # Layerable Context Engineering Plan: Visual Studio Code Extension Space — Detailed Implementation Guide

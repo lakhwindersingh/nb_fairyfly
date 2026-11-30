@@ -1,4 +1,5 @@
 ---
+capability_rating: "Master"
 plan_type: "layerable_domain_plan"
 plan_id: "enterprise_ui_design_system"
 name: "Enterprise Unified Design System & Universal Look-and-Feel Architecture"

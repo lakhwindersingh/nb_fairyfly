@@ -91,29 +91,29 @@ file_versions:
   concise:
     path: concise.md
     version: 7.6.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 66ace58d5c4ccbbf98914e68d467f1539b43679ed361a2d9d7e28dbfed0efda4
     line_count: 140
     primary_purpose: Complete specification for free tier with Phase 1 bootstrap tracking
   detailed:
     path: detailed.md
     version: 7.6.0
-    last_modified: '2026-11-19'
-    content_hash: 10f942c190e861e936748f5c03c357ea52408643a42bf968ee6cdaad2047ea96
-    line_count: 362
+    last_modified: '2026-11-29'
+    content_hash: e30d6d1e2772ee38163219d49ab6c851367c6b83ee9614402f64565c7b29eb14
+    line_count: 388
     primary_purpose: Extended implementation guide with IDE embedding and Phase 1
       verification
   readme:
     path: README.md
     version: 7.6.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: e5e928b80b608c276adbf1cfd516f6c0b26e39c9dd653088751c1dde257f3f44
     line_count: 31
     primary_purpose: Quick reference and navigation
   phase1_checklist:
     path: ../PHASE_1_CAPABILITY_CHECKLIST.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 41f4e78f14d1cca1d2e3edcb4f5f5bd8dc47b55a9c3db36353e6aa1676cceae7
     line_count: 335
     primary_purpose: Absolute implementation tracker for Phase 1-4 essential capabilities

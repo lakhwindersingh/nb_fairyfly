@@ -86,7 +86,7 @@ file_versions:
   concise:
     path: concise.md
     version: 2.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 377b883fd6effda70e79485f76a498edc16f5f8d7159db0b13396a6f4ef95916
     line_count: 158
     primary_purpose: Compact token-optimized agentic specification for sequential
@@ -94,15 +94,15 @@ file_versions:
   detailed:
     path: detailed.md
     version: 2.0.0
-    last_modified: '2026-11-19'
-    content_hash: a1d81cff757e7cb004fdd8fee1b4f8d431d88331b0e4e619014597b7da8dd39e
-    line_count: 705
+    last_modified: '2026-11-29'
+    content_hash: 2057439f17fb19f843d86c6bf20d2a76f25ff8474b9e455c74d8c8e9bb2abd67
+    line_count: 731
     primary_purpose: Exhaustive implementation guide, topological stages, Rust architecture,
       and zero-drift mechanics
   readme:
     path: README.md
     version: 2.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: caeeb2c7197674b24b56ece4ac6599ee8e39f4d78c9ffe3793e2d106afa51ec9
     line_count: 59
     primary_purpose: Master plan directory overview, navigation guide, and architectural

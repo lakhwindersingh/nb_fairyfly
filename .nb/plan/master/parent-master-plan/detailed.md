@@ -1,5 +1,33 @@
 ---
-sessionId: session-260913-master-parent-plan
+capability_rating: "Master"
+plan_type: "master_parent_plan"
+plan_id: "master_parent_framework"
+name: "Percipience Parent Master Context Engineering & Poly-Module Orchestration Framework"
+parent_master_plan: "self"
+tier_mapping:
+  tier_0: "Platform Genesis & Core Tooling (.nb/config/, .nb/core/)"
+  tier_1: "System Invariants, Architecture Blueprints & Schemas (.nb/context/)"
+  tier_2: "Enterprise Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
+  tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
+  tier_4: "Workspace Execution, Code Generation & Automated Testing (workplace/)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  rust_edition: "2021 (>= 1.80.0)"
+  cargo_workspaces: true
+  compilation_target: "single static binary .nb/bin/percipience"
+  package_manager: "cargo / uv"
+  dependency_specs: ["Cargo.toml", "pyproject.toml"]
+shared_infrastructure:
+  - "Percipience Autonomous Agentic Swarm & Worktree Orchestrator (.nb/core/)"
+  - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
+  - "AST Token Reduction & Context Engineering Engine (60%-80% Token Pruning)"
+  - "Autonomous Closed-Loop CI/CD Triad (Self-Sustaining, Self-Recovering, Self-Improving)"
+  - "Cryptographic Package Sealing & Enclave Hydration (.nbpack)"
 ---
 
 # Requirements

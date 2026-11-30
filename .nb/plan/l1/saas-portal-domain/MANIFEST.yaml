@@ -71,22 +71,22 @@ file_versions:
   concise:
     path: concise.md
     version: 1.1.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: ae1967a71880b43d386035e10565c9a2c540250344ac1d3789780a61df92f7d7
     line_count: 89
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.1.0
-    last_modified: '2026-11-19'
-    content_hash: 1c5744a66d19e92ade86c39e5c06bc114ca3119792d0b5664676328441c41642
-    line_count: 305
+    last_modified: '2026-11-29'
+    content_hash: 2069ce6a19b20d8e7b677fa00eb4210d57430f3db22a20c8dd32f1c295eaca2d
+    line_count: 317
     primary_purpose: Extended implementation guide with web architecture, commercial
       packager provisioner and multi-tenant isolation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 9dde005d0088aed98d556e951acc9801a185de094ec847d37b06b6d6fb348a45
     line_count: 28
     primary_purpose: Quick reference and navigation

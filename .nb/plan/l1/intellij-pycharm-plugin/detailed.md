@@ -1,8 +1,9 @@
 ---
+capability_rating: "L1"
 plan_type: "layerable_domain_plan"
 plan_id: "domain_intellij_pycharm_plugin"
 name: "IntelliJ IDEA & PyCharm IDE Plugin, PSI AST Analysis & Percipience Control Plane Space"
-parent_master_plan: "master/parent-master-plan/concise.md"
+parent_master_plan: ".nb/plan/master/parent-master-plan/detailed.md"
 tier_mapping:
   tier_2: "Enterprise Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
   tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
@@ -12,6 +13,17 @@ model_tiering_policy:
   tier_b_model: "claude-3-5-haiku / flash"
   tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
   tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  jdk_version: ">= 17"
+  gradle_version: ">= 8.5"
+  intellij_platform: ">= 2024.1"
+  plugin_framework: "IntelliJ Platform Plugin SDK / Kotlin 1.9+"
+  dependency_specs: ["build.gradle.kts", "settings.gradle.kts"]
+shared_infrastructure:
+  - "IntelliJ PSI AST Analysis & Token Pruning Engine"
+  - "Asynchronous CLI Execution Service (.nb/bin/percipience)"
+  - "Attested Multi-Agent Handover & Persistent Delivery Spooling"
+  - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
 ---
 
 # Layerable Context Engineering Plan: IntelliJ IDEA & PyCharm Plugin Space — Detailed Implementation Guide

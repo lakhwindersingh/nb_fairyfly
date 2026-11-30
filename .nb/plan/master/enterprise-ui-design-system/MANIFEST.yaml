@@ -80,21 +80,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 8b5e9147f40ccd29fc7fa286178692b88f8b0c851d844409ec0b75a082eded8d
     line_count: 176
     primary_purpose: Concise documentation
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-19'
-    content_hash: 4dcd9effd0e279acc14f9cd423811176be3c9cf93b332526493b20c74b992f97
-    line_count: 458
+    last_modified: '2026-11-29'
+    content_hash: f792acc2c149bab84bbeb5f941b7e7f0f77df9082b8000fb251c256ba9aefe6c
+    line_count: 459
     primary_purpose: Detailed documentation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 22b91b6a44bcc687f5049b4ba4b638337ca7c50252e46600c8d88b591e1f737a
     line_count: 82
     primary_purpose: Readme documentation

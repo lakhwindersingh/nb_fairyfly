@@ -1,4 +1,5 @@
 ---
+capability_rating: "Master"
 plan_type: "layerable_domain_plan"
 plan_id: "domain_plan_assessment_space"
 name: "Comprehensive Multi-Dimensional Plan Viability Assessor, Formal Foundations Auditor & Cost-Benefit Operationalization Architecture"

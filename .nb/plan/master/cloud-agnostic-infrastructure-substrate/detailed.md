@@ -24,6 +24,12 @@ tier_mapping:
   tier_2: "Infrastructure Provisioning Schemas & Helm Values (.nb/context/contracts/infra_provision_spec.json)"
   tier_3: "Agnostic IaC Modules & GitOps Deployment Workflows (wf_universal_deploy, wf_finops_audit)"
   tier_4: "Production Helm Charts & Kustomize Overlays (workplace/infra/)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
 environment_toolchain:
   iac_engine: "OpenTofu >= 1.8.0 / Terraform >= 1.8.0"
   package_managers: "Helm >= 3.14.0, Kustomize >= 5.4.0"
@@ -33,6 +39,10 @@ environment_toolchain:
     frontend: "gcr.io/distroless/nodejs20-debian12:nonroot"
   service_mesh: "Envoy >= 1.30.0 / Istio Ambient >= 1.22.0"
   observability: "OpenTelemetry Collector >= 0.100.0"
+shared_infrastructure:
+  - "Multi-Cloud Topology Invariants & Agnostic Port Contracts"
+  - "Zero-Drift GitOps Deployment Engine"
+  - "Tamper-Evident SHA-256 Merkle Ledger State Receipts (.nb/context/ledger/context_ledger.yaml)"
 ---
 
 # Detailed Implementation Specification: Cloud-Agnostic Infrastructure Substrate & Multi-Cloud Deployment Mesh (OpenShift, GCP, AWS, Azure)

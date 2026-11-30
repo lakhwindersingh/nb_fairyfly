@@ -210,7 +210,11 @@ impl MerkleLedger {
                 let block_id = b.get("block_id")
                     .and_then(|v| v.as_u64().map(|n| n.to_string()).or_else(|| v.as_str().map(|s| s.to_string())))
                     .unwrap_or_else(|| format!("BLOCK_{idx}"));
-                let prev_hash = b.get("prev_block_hash").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let prev_hash = b.get("prev_block_hash")
+                    .or_else(|| b.get("prev_hash"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 let block_hash = b.get("current_block_hash")
                     .or_else(|| b.get("block_hash"))
                     .and_then(|v| v.as_str())

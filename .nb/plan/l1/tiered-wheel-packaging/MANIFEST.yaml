@@ -72,21 +72,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 89173f50e46f692c6433969b55422be51e37cd5b2b4ce618d9bc221a78d1a81b
     line_count: 105
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-19'
-    content_hash: 6e4cdb4620f8660916ec0e77b164a028423cf305bdb29a0e01cb204558d8e422
-    line_count: 228
+    last_modified: '2026-11-29'
+    content_hash: 2c8302661ab4c307cf97f59c6c97715e99de2404a4616d5189d7d212fc638086
+    line_count: 255
     primary_purpose: Extended implementation guide for multi-tier wheel packaging
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 723fbd2dabb2612c8c18210ec00ea3995f9cdbd6176facb5ea0f0fc862168d12
     line_count: 33
     primary_purpose: Quick reference and navigation

@@ -1,5 +1,31 @@
 ---
-sessionId: session-260926-master-sequential-plan-orchestrator
+capability_rating: "Master"
+plan_type: "master_orchestrator_plan"
+plan_id: "master_sequential_plan_orchestrator"
+name: "Sequential Plan Implementation & Zero-Drift Orchestration Framework"
+parent_master_plan: ".nb/plan/master/parent-master-plan/detailed.md"
+tier_mapping:
+  tier_1: "System Invariants, DAG Blueprints & Schemas (.nb/context/)"
+  tier_2: "Enterprise Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
+  tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
+  tier_4: "Workspace Execution & Orchestrator Testing (crates/beehive-sequential-orchestrator)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  rust_edition: "2021 (>= 1.80.0)"
+  cargo_workspaces: true
+  package_manager: "cargo"
+  dependency_specs: ["crates/beehive-sequential-orchestrator/Cargo.toml"]
+shared_infrastructure:
+  - "Topological DAG Execution Engine (.nb/core/)"
+  - "Token Budget Engine with Phased Gating & Dynamic Resumption"
+  - "Cryptographic Merkle State Sealing (.nb/context/ledger/context_ledger.yaml)"
+  - "Six-Vector Semantic Parity & Anti-Drift Gate ($S_{SP} \\ge 0.95$)"
+  - "Bounded TDD Self-Healing & Ephemeral Worktree Isolation"
 ---
 
 # Sequential Plan Implementation & Zero-Drift Orchestration Framework

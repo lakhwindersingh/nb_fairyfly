@@ -1,4 +1,5 @@
 ---
+capability_rating: "Master"
 plan_type: "layerable_domain_plan"
 plan_id: "generic_multitenant_security_mesh"
 name: "Generic Bleeding-Edge Multi-Tenant RBAC, Adaptive Authentication, Zero-Trust MFA & PII Protection Mesh"

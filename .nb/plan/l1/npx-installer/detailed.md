@@ -1,3 +1,29 @@
+---
+capability_rating: "L1"
+plan_type: "layerable_domain_plan"
+plan_id: "domain_npx_installer"
+name: "NPX Instant Execution & Bootstrapping Architecture Plan"
+parent_master_plan: ".nb/plan/master/parent-master-plan/detailed.md"
+tier_mapping:
+  tier_2: "Enterprise Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
+  tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  node_version: ">= 18.0.0"
+  package_manager: "npm / pnpm"
+  target_engine: "npx @neutronbinary/percipience"
+  dependency_specs: ["package.json"]
+shared_infrastructure:
+  - "Zero-Dependency Native Binary Downloader & Verifier"
+  - "Tamper-Evident SHA-256 Checksum Validation Gate"
+  - "Multi-Platform OS/Arch Target Resolver (x86_64, aarch64)"
+---
+
 # NPX Instant Execution & Bootstrapping Architecture Plan (Detailed Specification)
 
 > **Plan ID**: `domain_npx_installer`  

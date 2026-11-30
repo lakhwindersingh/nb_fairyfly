@@ -104,7 +104,7 @@ file_versions:
   concise:
     path: concise.md
     version: 7.6.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: b436c899ff38b1d5293c3554c81087f842a85d13fdb8375f08b30530b6c37ad4
     line_count: 188
     primary_purpose: Complete specification for agentic context with Phase 1 bootstrap
@@ -112,21 +112,21 @@ file_versions:
   detailed:
     path: detailed.md
     version: 7.6.0
-    last_modified: '2026-11-19'
-    content_hash: 5d939396e1d54a62f03afb38a5a3ca394f72900278ef1c404056387c1682c89b
-    line_count: 1707
+    last_modified: '2026-11-29'
+    content_hash: 19f1dff9f514ed7c211a98812d5fc294cd886f124bcc00080079b0cd8f460bc0
+    line_count: 1735
     primary_purpose: Extended implementation guide with complete capability breakdowns
   readme:
     path: README.md
     version: 7.6.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 07c876edb034aa0b003f7750c5d5494c161e2fb12cf0956fd6da47990e6efd7d
     line_count: 31
     primary_purpose: Quick reference and navigation
   phase1_checklist:
     path: ../PHASE_1_CAPABILITY_CHECKLIST.md
     version: 1.0.0
-    last_modified: '2026-11-19'
+    last_modified: '2026-11-29'
     content_hash: 41f4e78f14d1cca1d2e3edcb4f5f5bd8dc47b55a9c3db36353e6aa1676cceae7
     line_count: 335
     primary_purpose: Absolute implementation tracker for Phase 1-4 essential capabilities

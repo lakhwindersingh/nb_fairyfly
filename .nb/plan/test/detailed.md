@@ -1,4 +1,9 @@
 ---
+capability_rating: "L2"
+plan_type: "test_governance_plan"
+plan_id: "percipience_master_test_plan"
+name: "Percipience Master Test Governance & AI-Assisted Verification Framework"
+parent_master_plan: ".nb/plan/master/parent-master-plan/detailed.md"
 document_id: "percipience_master_test_plan_detailed"
 version: "2.0.0"
 status: "active"
@@ -6,6 +11,28 @@ classification: "test_governance"
 governing_standard: "ISO/IEC/IEEE 29119-3:2021"
 compliance_frameworks: ["SOC 2 Type 2", "EU AI Act Title III", "SEC Rule 17a-4", "FINRA 4511", "OWASP Top 10 for LLMs", "NIST AI RMF 1.0"]
 last_updated: "2026-11-17"
+tier_mapping:
+  tier_1: "System Invariants & Test Pyramid Schemas (.nb/context/)"
+  tier_2: "Test Governance Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
+  tier_3: "Verification Agents & Red-Team Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
+  tier_4: "Automated Test Suites & Allure Reporting (tests/, workplace/)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  python_version: ">= 3.11"
+  pytest_version: ">= 8.0"
+  rust_edition: "2021 (>= 1.80.0)"
+  test_frameworks: ["pytest", "playwright", "deepeval", "ragas"]
+  reporting: "Allure Report >= 2.25.0"
+shared_infrastructure:
+  - "18-Subsystem Test Pyramid Framework"
+  - "4-Tier Commercial Capability Regression Matrix"
+  - "OWASP LLM Top 10 & Zero-Trust Vulnerability Red Team Harness"
+  - "Tamper-Evident SHA-256 Merkle Ledger State Receipts (.nb/context/ledger/context_ledger.yaml)"
 ---
 
 # 🧪 Percipience Master Test Plan (Detailed Specification)
