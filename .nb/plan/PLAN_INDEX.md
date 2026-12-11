@@ -168,3 +168,34 @@ organization_schema: "hierarchical_with_dual_format_and_canonical_v3_manifest"
 - **Manifest**: [test/MANIFEST.yaml](./test/MANIFEST.yaml)
 - **Test Orchestrator**: [test/test_runner.py](./test/test_runner.py)
 - **Purpose**: Authoritative 18-subsystem automated test governance, Rust native Cargo test workspace, Criterion benchmarks, Miri memory verification, Playwright E2E testing, and autonomous self-healing test execution.
+
+---
+
+## 4. Layerable Dependency Order
+
+Every plan header declares its position in the dependency DAG through the
+`plan_dag` block. Predecessors must be implemented before a plan; successors
+consume the capabilities and specs the plan emits. The full graph is validated
+by `.nb/plan/scripts/validate_dag.py` and can be resolved by the CLI.
+
+```text
+master_parent_framework (L0)
+├── master_parent_free_community (L1)
+├── master_cloud_agnostic_infrastructure_substrate (L1)
+├── master_enterprise_ui_design_system (L1)
+├── generic_multitenant_security_mesh (L1)
+├── master_plan_assessment (L1)
+├── domain_intellij_pycharm_plugin (L1)
+├── domain_vscode_plugin (L1)
+├── domain_npx_installer (L1)
+├── domain_tiered_wheel_packaging (L1)
+├── percipience_master_test_plan (L1)
+├── master_plan_assessment ──► master_sequential_plan_orchestrator (L2)
+└── enterprise_ui + security_mesh ──► domain_saas_portal (L2)
+```
+
+```bash
+percipience plan dag                        # show + validate the graph
+percipience plan resolve <plan>             # ordered implementation chain
+percipience plan implement <plan>           # implement predecessors, then target
+```

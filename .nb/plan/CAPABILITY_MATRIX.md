@@ -12,8 +12,8 @@
 | [`generic_multitenant_security_mesh`](./master/security-mesh) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 1 |
 | [`master_cloud_agnostic_infrastructure_substrate`](./master/cloud-agnostic-infrastructure-substrate) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 10 |
 | [`master_enterprise_ui_design_system`](./master/enterprise-ui-design-system) | `master` | `active_draft` | `0.985` | ✅ Ready | 12 |
-| [`master_parent_framework`](./master/parent-master-plan) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 14 |
-| [`master_parent_free_community`](./master/parent-master-free-plan) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 10 |
+| [`master_parent_framework`](./master/parent-master-plan) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 15 |
+| [`master_parent_free_community`](./master/parent-master-free-plan) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 11 |
 | [`master_plan_assessment`](./master/plan-assessment) | `master` | `COMPLETED` | `0.985` | ✅ Ready | 6 |
 | [`master_sequential_plan_orchestrator`](./master/sequential-plan-orchestrator) | `master` | `planned` | `0.985` | ⚠️ Pending | 15 |
 | [`domain_intellij_pycharm_plugin`](./l1/intellij-pycharm-plugin) | `l1` | `COMPLETED` | `0.985` | ✅ Ready | 9 |
@@ -87,6 +87,7 @@
   - Workflow Hook Registry Binding Validation (IMPL-2.2) — **PHASE 2 ✅**
   - Multi-LLM Registry Settings Projection (Claude / Gemini / Aider / Cursor) — **PHASE 2 ✅**
   - Sequential Plan Module Orchestration & Tiered Bundling — **PHASE 2 ✅**
+  - Unified Agent Rule Projection & Mandatory Post-Task / Post-Compression Sync (CAP-37 / IMPL-3.1) — **PHASE 3 ✅**
 
 ### `master_parent_free_community`: Parent Master Context Engineering Framework (Free Community Edition)
 - **Location**: [master/parent-master-free-plan](./master/parent-master-free-plan)
@@ -103,6 +104,7 @@
   - Merkle Chain Blocking Validation (IMPL-5.1) — **PHASE 1 ✅**
   - Embedded Free Tier Plugin Asset Integration & Workflow Handoff Hooks — **PHASE 2 ✅**
   - Registry / Hook / Multi-LLM Settings Synchronizer (IMPL-2.2) — **TEAM/BUSINESS/ENTERPRISE ONLY**
+  - Mandatory Rulesync Agent Rule Projection — Local, Zero-Cost (CAP-37 / IMPL-3.1) — **FREE TIER ✅**
 
 ### `master_plan_assessment`: Percipience Master Plan Assessment Framework
 - **Location**: [master/plan-assessment](./master/plan-assessment)
