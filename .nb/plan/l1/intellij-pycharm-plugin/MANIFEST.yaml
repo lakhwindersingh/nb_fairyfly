@@ -31,6 +31,34 @@ dependencies:
   requires:
   - master_parent_framework
   enables: []
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-03
+      - CAP-05
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - coroutine_based_background_cli_execution_service
+    - dynamic_tier_aware_control_plane_action_button_matrix
+    - in_editor_annotators_gutter_icons_quick_fix_intentions
+    - jcef_chromium_embedded_living_visualizer
+    - jetbrains_platform_sdk_toolwindow_control_plane
+    - model_context_protocol_interoperability_across_all_bundles
+    - offline_local_filesystem_plugin_auto_upgrade
+    - program_structure_interface_multi_language_ast_pruning
+    - tier_gated_autonomous_delivery_workflow_git_hook_bundling
+    specs:
+    - .nb/context/contracts/jetbrains_air_ide_bridge.yaml
+    - .nb/context/contracts/psi_ast_telemetry_schema.json
+    - .nb/context/rules/psi_threading_invariants.md
+    - .nb/context/rules/zero_trust_sandbox_rules.md
 key_capabilities:
 - JetBrains Platform SDK & ToolWindow Control Plane
 - Dynamic Tier-Aware Control Plane Action Button Matrix
@@ -77,22 +105,22 @@ file_versions:
   concise:
     path: concise.md
     version: 1.3.0
-    last_modified: '2026-11-29'
-    content_hash: a465253e018c35db9f96d3336ecd5e679beee61fd8930448204a79e2f4ac6de6
-    line_count: 131
+    last_modified: '2026-12-11'
+    content_hash: c9f24b2e4de61033061b9863651bcd44194d45547e534a58d24958113d42b2e5
+    line_count: 142
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.3.0
-    last_modified: '2026-11-29'
-    content_hash: 97379890db41552ebf0cd817dc6434438826b640e35bd72d92fe04367ed77f2a
-    line_count: 651
+    last_modified: '2026-12-11'
+    content_hash: 3d83f0bec4aaadaf517b0172da5fcafffc1be68005b9ec98c357c827b9c72efa
+    line_count: 662
     primary_purpose: Extended implementation guide with JetBrains SDK, PSI architecture,
       and Claude MCP integration
   readme:
     path: README.md
     version: 1.3.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 9cc2489ac12ae2488c3a9c367d8d98464dd73e43fa22f8c4f3f5b87c158234e6
     line_count: 35
     primary_purpose: Quick reference and navigation

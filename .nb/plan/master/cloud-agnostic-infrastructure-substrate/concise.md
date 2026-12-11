@@ -33,6 +33,17 @@ environment_toolchain:
     frontend: "gcr.io/distroless/nodejs20-debian12:nonroot"
   service_mesh: "Envoy >= 1.30.0 / Istio Ambient >= 1.22.0"
   observability: "OpenTelemetry Collector >= 0.100.0"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-05, CAP-08, CAP-16, CAP-20, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [cache_substrate, container_runtime, event_streaming, finops_optimization, iac_framework, observability, packaging_and_templating, relational_persistence, service_mesh, target_platforms]
+    specs: [.nb/context/contracts/cloud_mesh_substrate_contract.yaml, .nb/context/contracts/infra_telemetry_schema.json, .nb/context/rules/cloud_agnostic_substrate_invariants.md, .nb/context/rules/zero_trust_mesh_network_rules.md]
 ---
 
 # [Rating: Master] Cloud-Agnostic Infrastructure Substrate & Multi-Cloud Deployment Mesh

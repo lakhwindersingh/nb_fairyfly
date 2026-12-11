@@ -29,6 +29,37 @@ dependencies:
   requires:
   - master_parent_framework
   enables: []
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-01
+      - CAP-02
+      - CAP-03
+      - CAP-05
+      - CAP-08
+      - CAP-16
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - 18_subsystem_test_pyramid
+    - 4_tier_commercial_capability_regression_matrix
+    - automated_ai_failure_diagnosis_surgical_patching
+    - deepeval_ragas_genai_evaluation_harness
+    - owasp_llm_top_10_zero_trust_vulnerability_red_team
+    - playwright_1_48_web_quality_wcag_2_1_aa_ci
+    - pytest_8_4_allure_test_reporting
+    - terraform_multi_cloud_iac_assertion
+    specs:
+    - .nb/context/contracts/master_test_runner_contract.yaml
+    - .nb/context/contracts/test_telemetry_schema.json
+    - .nb/context/rules/test_pyramid_invariants.md
+    - .nb/context/rules/zero_regression_security_rules.md
 key_capabilities:
 - 18-Subsystem Test Pyramid
 - 4-Tier Commercial Capability Regression Matrix
@@ -72,28 +103,28 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 5c20b9f82e1f294491c296e8008569eb22e004d5ca8a1fa91e65c8f00d156a40
-    line_count: 99
+    last_modified: '2026-12-11'
+    content_hash: 7ca8214eaaa116e542b912b89f2da31db3f8a7d8c1606a1c6919c8ffad262ec3
+    line_count: 110
     primary_purpose: High-density testing specification for rapid AI context ingestion
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 15693d47b863f9a0a5d1c5966fd3c236dc787c85fc0781df67438eadb5420e91
-    line_count: 514
+    last_modified: '2026-12-11'
+    content_hash: e355747e8bd97b502739d0e333e1a0115526ee553fe9c8636ce14490803df091
+    line_count: 525
     primary_purpose: Comprehensive 360-degree test plan covering all 18 subsystems
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: a4bafe9cd98a97dfef7329e3fd3b66d4aaaf771112cbdd0bd535de23f439d178
     line_count: 106
     primary_purpose: Space overview, test pyramid, and execution guide
   test_runner:
     path: test_runner.py
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: fe087d22d52e4e61a89ca1569014f81fdea30f2204ed5891b5f4e423c88c1306
     line_count: 318
     primary_purpose: Automatable AI test orchestrator, reporting engine, and failure

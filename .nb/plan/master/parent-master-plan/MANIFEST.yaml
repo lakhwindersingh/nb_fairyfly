@@ -54,6 +54,73 @@ dependencies:
   - domain_npx_installer
   - domain_tiered_wheel_packaging
   - percipience_master_test_plan
+plan_dag:
+  layer: 0
+  predecessors: []
+  successors:
+  - domain_intellij_pycharm_plugin
+  - domain_npx_installer
+  - domain_saas_portal
+  - domain_tiered_wheel_packaging
+  - domain_vscode_plugin
+  - generic_multitenant_security_mesh
+  - master_cloud_agnostic_infrastructure_substrate
+  - master_enterprise_ui_design_system
+  - master_parent_free_community
+  - master_plan_assessment
+  - master_sequential_plan_orchestrator
+  - percipience_master_test_plan
+  emits:
+    capabilities:
+    - CAP-01
+    - CAP-02
+    - CAP-03
+    - CAP-04
+    - CAP-05
+    - CAP-06
+    - CAP-07
+    - CAP-08
+    - CAP-09
+    - CAP-10
+    - CAP-11
+    - CAP-12
+    - CAP-13
+    - CAP-14
+    - CAP-15
+    - CAP-16
+    - CAP-17
+    - CAP-18
+    - CAP-19
+    - CAP-20
+    - CAP-21
+    - CAP-22
+    - CAP-23
+    - CAP-24
+    - CAP-25
+    - CAP-26
+    - CAP-27
+    - CAP-28
+    - CAP-29
+    - CAP-30
+    - CAP-31
+    - CAP-32
+    - CAP-33
+    - CAP-34
+    - CAP-35
+    - CAP-36
+    - CAP-37
+    - IMPL-1.1
+    - IMPL-1.2
+    - IMPL-2.1
+    - IMPL-2.2
+    - IMPL-3.1
+    - IMPL-4.1
+    - IMPL-5.1
+    specs:
+    - .nb/context/contracts/framework_telemetry_schema.json
+    - .nb/context/contracts/master_parent_framework_contract.yaml
+    - .nb/context/rules/parent_framework_invariants.md
+    - .nb/context/rules/zero_trust_mesh_security_rules.md
 key_capabilities:
 - Autonomous Operations on MVS Inputs (CAP-01)
 - Context Poisoning Detection & Rollback (CAP-02)
@@ -112,16 +179,16 @@ file_versions:
     path: concise.md
     version: 7.7.0
     last_modified: '2026-12-11'
-    content_hash: 1285139cbbef295ebc53dd3bc67976b1656c3424ddd3e19751a48fe6e7560007
-    line_count: 228
+    content_hash: cd4ef181d8ac9d6bf8f20a2594a4fa7117bc9af9a57071e524f32a91a584bb5c
+    line_count: 243
     primary_purpose: Complete specification for agentic context with Phase 1 bootstrap
       tracking
   detailed:
     path: detailed.md
     version: 7.7.0
     last_modified: '2026-12-11'
-    content_hash: 48b500e002698509db2680a12e674da80830a03699cb20932b5cb60cbb07baab
-    line_count: 1780
+    content_hash: 29d147ec59923497e8278c7765201bbcec4921223c5b93873320c698f4260414
+    line_count: 1787
     primary_purpose: Extended implementation guide with complete capability breakdowns
   readme:
     path: README.md

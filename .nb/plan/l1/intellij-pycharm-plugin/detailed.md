@@ -24,6 +24,17 @@ shared_infrastructure:
   - "Asynchronous CLI Execution Service (.nb/bin/percipience)"
   - "Attested Multi-Agent Handover & Persistent Delivery Spooling"
   - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-03, CAP-05, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [coroutine_based_background_cli_execution_service, dynamic_tier_aware_control_plane_action_button_matrix, in_editor_annotators_gutter_icons_quick_fix_intentions, jcef_chromium_embedded_living_visualizer, jetbrains_platform_sdk_toolwindow_control_plane, model_context_protocol_interoperability_across_all_bundles, offline_local_filesystem_plugin_auto_upgrade, program_structure_interface_multi_language_ast_pruning, tier_gated_autonomous_delivery_workflow_git_hook_bundling]
+    specs: [.nb/context/contracts/jetbrains_air_ide_bridge.yaml, .nb/context/contracts/psi_ast_telemetry_schema.json, .nb/context/rules/psi_threading_invariants.md, .nb/context/rules/zero_trust_sandbox_rules.md]
 ---
 
 # Layerable Context Engineering Plan: IntelliJ IDEA & PyCharm Plugin Space — Detailed Implementation Guide

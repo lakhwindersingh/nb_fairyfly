@@ -30,6 +30,34 @@ dependencies:
   - master_parent_framework
   enables:
   - percipience_master_test_plan
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-01
+      - CAP-08
+      - CAP-16
+      - CAP-20
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors:
+  - master_sequential_plan_orchestrator
+  emits:
+    capabilities:
+    - agentic_tdd_evaluation
+    - assessment_dimensions
+    - hard_gate_interlocks
+    - percipience_workflow_audit
+    - security_mesh_compliance
+    - token_economics_profiling
+    specs:
+    - .nb/context/contracts/assessment_telemetry_schema.json
+    - .nb/context/contracts/plan_assessment_rubric_contract.yaml
+    - .nb/context/rules/deterministic_scoring_rules.md
+    - .nb/context/rules/plan_assessment_invariants.md
 key_capabilities:
 - 'assessment_dimensions: 7'
 - 'hard_gate_interlocks: 6'
@@ -72,21 +100,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 29fb783d43eba235146f6e03801e96673a8afc6964f2b7954396830c54c42c0c
-    line_count: 662
+    last_modified: '2026-12-11'
+    content_hash: 8c79c4c025a2691593a6437eb41f2dd0f1a6215bac0d697b397ba19fee3777b7
+    line_count: 673
     primary_purpose: Concise documentation
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: d6fe9d7162dbe215060f6361a0ba9a463d924bad2b75c5ceb8c20fddc28ecc65
-    line_count: 1682
+    last_modified: '2026-12-11'
+    content_hash: 61dc1dbd3d8ac0407b5de1e8a635bd5bdc1e4fac229ca6b6faadf9482eb65826
+    line_count: 1693
     primary_purpose: Detailed documentation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 518e026b219e058d372e5025fec36a35dd38ddc6850a5218b9d9e0203e235778
     line_count: 39
     primary_purpose: Readme documentation

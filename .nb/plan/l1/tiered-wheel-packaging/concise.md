@@ -10,6 +10,17 @@ model_tiering_policy:
   provider_agnostic: true
   tier_a_model: "claude-3-7-sonnet / pro"
   tier_b_model: "claude-3-5-haiku / flash"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-08, CAP-16, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [automated_distribution_via_github_releases_crates_io_and_private_registries, automated_multi_tier_rust_static_binary_compilation, build_time_feature_gating_via_cargo_features, optional_polyglot_pyo3_maturin_wheels_and_napi_node_js_modules, self_contained_asset_embedding_via_rust_embed, sha_256_merkle_block_sealing_for_built_binary_and_crate_artifacts, universal_cross_platform_targets]
+    specs: [.nb/context/contracts/wheel_attestation_schema.json, .nb/context/contracts/wheel_tier_spec_contract.yaml, .nb/context/rules/licensing_boundary_invariants.md, .nb/context/rules/wheel_signing_attestations.md]
 ---
 
 # Layerable Context Engineering Plan: Multi-Tier Rust Binary, Crate & Polyglot Packaging Space (Concise Plan)

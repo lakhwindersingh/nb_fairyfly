@@ -32,6 +32,32 @@ dependencies:
   - master_parent_framework
   enables:
   - domain_saas_portal
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-02
+      - CAP-08
+      - CAP-20
+      specs:
+      - .nb/context/rules/zero_trust_mesh_security_rules.md
+  successors:
+  - domain_saas_portal
+  emits:
+    capabilities:
+    - multi_tenant_rbac
+    - adaptive_authentication
+    - zero_trust_mfa
+    - pii_protection
+    - tenant_isolation
+    - cmek_key_brokerage
+    specs:
+    - .nb/context/contracts/auth_telemetry_schema.json
+    - .nb/context/contracts/security_mesh_wire_contract.yaml
+    - .nb/context/rules/cryptographic_token_invariants.md
+    - .nb/context/rules/zero_trust_mesh_invariants.md
 key_capabilities:
 - Generic Bleeding-Edge Multi-Tenant RBAC, Adaptive Authentication, Zero-Trust MFA
   & PII Protection Mesh Core Engine & Runtime Governance
@@ -70,21 +96,21 @@ file_versions:
   concise:
     path: concise.md
     version: 2.0.0
-    last_modified: '2026-11-29'
-    content_hash: e3ef9b01ecf5e2a6b17bdfa4d2ee233be8c746bafd488e7da0891fdc26e2f41c
-    line_count: 191
+    last_modified: '2026-12-11'
+    content_hash: b22574f0052e6f017a93cd98f8d19de9842a729ba150fb8a003ddf3aac1c7f55
+    line_count: 202
     primary_purpose: Concise documentation
   detailed:
     path: detailed.md
     version: 2.0.0
-    last_modified: '2026-11-29'
-    content_hash: fda2b1c8886e4c1bba21ddb9c7281acd70b0b3640ef5340341c52bdbbc734f53
-    line_count: 245
+    last_modified: '2026-12-11'
+    content_hash: c134ae25752437662b6149541714b8ff26894bad891431d5436d67db34d0793b
+    line_count: 256
     primary_purpose: Detailed documentation
   readme:
     path: README.md
     version: 2.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: ada1d129843d89ccb7604245a8a891fe07fb28ec749d52e58f6fcb2ac6bce745
     line_count: 55
     primary_purpose: Readme documentation

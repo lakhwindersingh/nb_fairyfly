@@ -33,6 +33,17 @@ shared_infrastructure:
   - "4-Tier Commercial Capability Regression Matrix"
   - "OWASP LLM Top 10 & Zero-Trust Vulnerability Red Team Harness"
   - "Tamper-Evident SHA-256 Merkle Ledger State Receipts (.nb/context/ledger/context_ledger.yaml)"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-01, CAP-02, CAP-03, CAP-05, CAP-08, CAP-16, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [18_subsystem_test_pyramid, 4_tier_commercial_capability_regression_matrix, automated_ai_failure_diagnosis_surgical_patching, deepeval_ragas_genai_evaluation_harness, owasp_llm_top_10_zero_trust_vulnerability_red_team, playwright_1_48_web_quality_wcag_2_1_aa_ci, pytest_8_4_allure_test_reporting, terraform_multi_cloud_iac_assertion]
+    specs: [.nb/context/contracts/master_test_runner_contract.yaml, .nb/context/contracts/test_telemetry_schema.json, .nb/context/rules/test_pyramid_invariants.md, .nb/context/rules/zero_regression_security_rules.md]
 ---
 
 # 🧪 Percipience Master Test Plan (Detailed Specification)

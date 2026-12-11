@@ -10,6 +10,17 @@ model_tiering_policy:
   provider_agnostic: true
   tier_a_model: "claude-3-7-sonnet / pro"
   tier_b_model: "claude-3-5-haiku / flash"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-01, CAP-05, CAP-16, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [automated_claude_mcp_protocol_server_provisioning, enterprise_air_gapped_proxy_support, multi_platform_native_binary_resolution_caching_engine, single_command_quad_space_initialization, zero_install_ephemeral_pr_gatekeeper_execution]
+    specs: [.nb/context/contracts/cli_telemetry_schema.json, .nb/context/contracts/npx_manifest_contract.yaml, .nb/context/rules/npx_zero_dependency_invariants.md, .nb/context/rules/reproducible_tarball_attestations.md]
 ---
 
 # Layerable Context Engineering Plan: NPX Instant Execution & Bootstrapping Space (Concise Plan)

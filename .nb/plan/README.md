@@ -83,8 +83,11 @@ Every active plan directory adheres strictly to the **Percipience 4-File Convent
 To maintain cryptographic synchronization and DAG validation across all plan manifests, use the automated verification suite:
 
 ```bash
+# Materialize the plan dependency DAG into every MANIFEST.yaml + plan header
+python3 .nb/plan/scripts/build_plan_dag.py
+
 # Verify synchronization of all plan manifests
-python3 .nb/plan/sync_plan_versions.py
+python3 .nb/plan/scripts/sync_plan_versions.py
 
 # Run automated validation suite (DAG, Schema v3.0, Content Hashes, Capability Matrix)
 bash .nb/plan/scripts/validate.sh
@@ -92,7 +95,64 @@ bash .nb/plan/scripts/validate.sh
 
 ---
 
-## 5. Backward Compatibility & Integrity Invariants
+## 5. Layerable Plan Dependency DAG
+
+Every plan is layerable. Its `MANIFEST.yaml` and the YAML front-matter of
+`concise.md` / `detailed.md` carry a `plan_dag` block that names its
+**predecessors** (plans that must be implemented first), its **successors**
+(plans that consume its emitted surface), and the **capabilities + specs** it
+emits:
+
+```yaml
+plan_dag:
+  layer: 2
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:                      # optional subset; omitted = full emitted surface
+      capabilities: [CAP-03, CAP-20, CAP-25, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [modern_frontend_corporate_web_systems, ...]
+    specs: [.nb/context/contracts/saas_portal_rpc_contract.yaml, ...]
+```
+
+The edge set is derived from `dependencies.requires` and materialized by
+`build_plan_dag.py`, so the graph has one source of truth. A plan's consumed
+surface defaults to the union of its predecessors' `emits` unless an edge names
+an explicit `consumes` subset.
+
+**Resolution contract.** Requesting implementation of a plan resolves the full
+transitive predecessor closure in topological order and implements every
+unimplemented plan before the target:
+
+```bash
+# Inspect / validate the graph
+percipience plan dag
+percipience plan dag --validate-only
+
+# Resolve the ordered implementation chain (predecessors first)
+percipience plan resolve domain_saas_portal
+percipience plan resolve master_sequential_plan_orchestrator --pending-only
+
+# Implement: predecessors first, then the target. --dry-run shows the chain.
+percipience plan implement master_sequential_plan_orchestrator --dry-run
+percipience plan implement master_sequential_plan_orchestrator
+```
+
+Implementation status is read from each manifest's `maturity.production_ready`
+flag. Explicit `plan implement` runs are journaled to
+`.nb/context/ledger/plan_dag_ledger.json` so a resumed session can see how a
+plan became implemented without falsifying its declared maturity.
+
+The validator (`validate_dag.py`) enforces: predecessor existence, bidirectional
+predecessor/successor symmetry, topological layer ordering, acyclic edges,
+consumption-subset validity, and that each plan's markdown header mirrors its
+manifest `plan_dag` block.
+
+---
+
+## 6. Backward Compatibility & Integrity Invariants
 
 - **Zero Symlinks Rule**: All files within `.nb/plan/` are physical files. No symbolic links or hard links are utilized, ensuring compatibility with all VCS, cloud build pipelines, and containerized enclaves.
 - **Archival Integrity**: Prior monolithic drafts, legacy aliases, and retired L2 commercial OS plans are preserved under `archive/root_aliases/`, `archive/l2/`, `archive/legacy_plans/`, and `archive/migration/`.

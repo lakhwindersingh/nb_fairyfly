@@ -29,6 +29,17 @@ shared_infrastructure:
   - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
   - "FIPS 140-3 Hardware KMS Envelope Encryption Engine"
   - "SEC 17a-4 / FINRA 4511 Cloud WORM Vault Egress Mirroring"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-02, CAP-08, CAP-20]
+      specs: [.nb/context/rules/zero_trust_mesh_security_rules.md]
+  successors: [domain_saas_portal]
+  emits:
+    capabilities: [multi_tenant_rbac, adaptive_authentication, zero_trust_mfa, pii_protection, tenant_isolation, cmek_key_brokerage]
+    specs: [.nb/context/contracts/auth_telemetry_schema.json, .nb/context/contracts/security_mesh_wire_contract.yaml, .nb/context/rules/cryptographic_token_invariants.md, .nb/context/rules/zero_trust_mesh_invariants.md]
 ---
 
 # Layerable Context Engineering Plan: Generic Multi-Tenant Security & PII Protection Mesh (Concise Specification)

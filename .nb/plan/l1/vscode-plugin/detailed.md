@@ -24,6 +24,17 @@ shared_infrastructure:
   - "Control Plane Webview State Machine"
   - "Attested Multi-Agent Handover & Persistent Delivery Spooling"
   - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-03, CAP-05, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [activity_bar_navigation_status_bar_finops_meters, in_editor_codelens_triggers_on_contracts_workflows, language_server_protocol_client_server_subsystem, secure_webview_panel_interactive_visualizer, vscode_extension_api_vsix_packaging_architecture]
+    specs: [.nb/context/contracts/lsp_percipience_bridge.yaml, .nb/context/contracts/vscode_telemetry_schema.json, .nb/context/rules/ide_boundary_invariants.md, .nb/context/rules/zero_trust_sandbox_rules.md]
 ---
 
 # Layerable Context Engineering Plan: Visual Studio Code Extension Space — Detailed Implementation Guide

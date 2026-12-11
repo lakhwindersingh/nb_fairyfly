@@ -24,6 +24,17 @@ shared_infrastructure:
   - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
   - "High-Performance requestAnimationFrame 60 FPS UI Throttler Engine"
   - "Playwright Visual Regression & Axe-Core Accessibility Gates"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-03, CAP-20, CAP-25, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: [domain_saas_portal]
+  emits:
+    capabilities: [collapsible_chrome_and_sidebar, docker_agents_runtime_compatible, full_width_fluid_responsive_design, high_performance_virtualized_data_grid, interactive_html_showcase_preview, multi_surface_layouts, percipience_subagent_colocation, public_product_and_admin_portal_unification, tabbed_workspaces_and_decluttering, terminology_agnostic_design_language, unified_design_tokens, universal_look_and_feel_system]
+    specs: [.nb/context/contracts/component_telemetry_schema.json, .nb/context/contracts/ui_token_design_contract.yaml, .nb/context/rules/design_token_immutability.md, .nb/context/rules/wcag_aa_accessibility_invariants.md]
 ---
 
 # Enterprise Unified Design System: Concise Specification

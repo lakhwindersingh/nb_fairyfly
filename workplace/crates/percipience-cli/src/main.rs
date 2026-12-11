@@ -4,8 +4,9 @@ use percipience_core::{
     AstPruner, MerkleLedger, ParityEvaluation, PlanParityComparator, SemanticParityVectors,
 };
 use percipience_orchestrator::{
-    AgentManifest, BootstrapOrchestrator, FinOpsReconciler, LifecycleHookManager,
-    RegistryProjection, RegistrySynchronizer, SubmoduleOrchestrator, WorkflowStateLedger,
+    AgentManifest, BootstrapOrchestrator, FinOpsReconciler, LifecycleHookManager, PlanDagLedger,
+    PlanDagResolver, RegistryProjection, RegistrySynchronizer, RulesyncProjector,
+    SubmoduleOrchestrator, WorkflowStateLedger,
 };
 use percipience_packager::{BundleTarget, CommercialTier, PackagerProvisioner};
 use std::path::Path;
@@ -14,7 +15,7 @@ use std::path::Path;
 #[command(
     name = "percipience",
     author = "Neutron Binary Percipience Architecture Group",
-    version = "3.0.0",
+    version = "3.1.0",
     about = "Percipience Context Engineering OS & Single Static Binary Runtime"
 )]
 struct Cli {
@@ -106,6 +107,56 @@ enum Commands {
     Swarm {
         #[command(subcommand)]
         sub: SwarmCommands,
+    },
+    /// Unified Agent Rule Projection & mandatory post-task / post-compression rule sync (CAP-37)
+    Rulesync {
+        #[command(subcommand)]
+        sub: RulesyncCommands,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum RulesyncCommands {
+    /// Project the canonical .rulesync/ tree into every AI-tool surface
+    Generate {
+        /// Comma-separated target ids, or "*" for every target
+        #[arg(long, default_value = "*")]
+        targets: String,
+        /// Comma-separated feature ids, or "*" for every feature
+        #[arg(long, default_value = "*")]
+        features: String,
+        /// Report drift and exit non-zero instead of writing
+        #[arg(long)]
+        check: bool,
+        /// Preview what would change without writing
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+    },
+    /// Drift gate: exit non-zero when any generated artifact is stale
+    Check {
+        #[arg(long, default_value = "*")]
+        targets: String,
+        #[arg(long, default_value = "*")]
+        features: String,
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+    },
+    /// Diagnose the canonical tree and the projection matrix
+    Doctor {
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+    },
+    /// Lifecycle hook: mandatory projection after every heavy task
+    PostExecution {
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+    },
+    /// Lifecycle hook: mandatory projection after context compression (before the Merkle seal)
+    PostCompression {
+        #[arg(long, default_value = ".")]
+        repo_root: String,
     },
 }
 
@@ -232,6 +283,46 @@ enum PlanCommands {
         #[arg(long)]
         plan_dir: String,
     },
+    /// Show and validate the layerable plan dependency DAG
+    Dag {
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+        /// Only validate structure (non-zero exit on drift)
+        #[arg(long)]
+        validate_only: bool,
+    },
+    /// Resolve the ordered implementation chain for a plan (predecessors first)
+    Resolve {
+        /// Plan to resolve (e.g. domain_saas_portal)
+        plan: String,
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+        /// List only unimplemented steps
+        #[arg(long)]
+        pending_only: bool,
+    },
+    /// Implement a plan, resolving and implementing predecessor plans first
+    Implement {
+        /// Plan to implement (e.g. domain_saas_portal)
+        plan: String,
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        /// Show the resolved chain without executing it
+        #[arg(long)]
+        dry_run: bool,
+        /// Ledger of plans implemented through the CLI
+        #[arg(long, default_value = ".nb/context/ledger/plan_dag_ledger.json")]
+        ledger: String,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -305,6 +396,12 @@ async fn main() -> Result<()> {
             println!("   [4/7] Flaky Test Quarantine: PASSED (0 quarantined)");
             println!("   [5/7] Regression & Red-Team Security: PASSED");
             println!("   [6/7] Living Documentation Sync: PASSED");
+
+            let sync = LifecycleHookManager::execute_rulesync_gate(Path::new("."))?;
+            println!(
+                "         └─ Rulesync projection drift gate: PASSED ({} artifacts verified)",
+                sync.unchanged
+            );
 
             let eval = LifecycleHookManager::execute_pre_merge_gate(SemanticParityVectors::default())?;
             println!("   [7/7] Anti-Drift Parity Gate: PASSED (Score: {:.3} >= 0.950)", eval.composite_score);
@@ -491,6 +588,164 @@ async fn main() -> Result<()> {
                 println!("📦 Bundling plan: {plan_dir}");
                 println!("✅ Plan bundle sealed successfully.");
             }
+            PlanCommands::Dag {
+                plan_root,
+                json,
+                validate_only,
+            } => {
+                let dag = PlanDagResolver::discover(&plan_root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&dag)?);
+                } else {
+                    if !validate_only {
+                        println!(
+                            "🕸️  Plan Dependency DAG — {} plans, layer {}..{}",
+                            dag.len(),
+                            dag.nodes.values().map(|n| n.layer).min().unwrap_or(0),
+                            dag.nodes.values().map(|n| n.layer).max().unwrap_or(0)
+                        );
+                        for plan_id in dag.topological_order()? {
+                            let node = dag.get(&plan_id).expect("topological order is valid");
+                            let state = if node.implemented {
+                                "✅ implemented"
+                            } else {
+                                "⏳ pending"
+                            };
+                            let preds = if node.predecessors.is_empty() {
+                                "—".to_string()
+                            } else {
+                                node.predecessors
+                                    .iter()
+                                    .map(|p| p.plan_id.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            };
+                            println!(
+                                "  [L{}] {:<45} {:<15} preds: {}",
+                                node.layer, node.plan_id, state, preds
+                            );
+                        }
+                    }
+                    println!(
+                        "✅ Plan DAG valid ({} plans, {} root(s), {} leaf/leaves).",
+                        dag.len(),
+                        dag.roots().len(),
+                        dag.leaves().len()
+                    );
+                }
+            }
+            PlanCommands::Resolve {
+                plan,
+                plan_root,
+                json,
+                pending_only,
+            } => {
+                let dag = PlanDagResolver::discover(&plan_root)?;
+                let steps = if pending_only {
+                    dag.pending_steps(&plan)?
+                } else {
+                    dag.resolve_steps(&plan)?
+                };
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&steps)?);
+                } else {
+                    println!(
+                        "🧭 Implementation chain for '{plan}' ({} step(s), predecessors first):",
+                        steps.len()
+                    );
+                    for (index, step) in steps.iter().enumerate() {
+                        let role = match step.role {
+                            percipience_orchestrator::StepRole::Target => "target",
+                            percipience_orchestrator::StepRole::Predecessor => "predecessor",
+                        };
+                        println!(
+                            "  {}. [L{}] {:<45} {:<12} {}",
+                            index + 1,
+                            step.layer,
+                            step.plan_id,
+                            role,
+                            step.action()
+                        );
+                    }
+                }
+            }
+            PlanCommands::Implement {
+                plan,
+                plan_root,
+                dry_run,
+                ledger,
+                json,
+            } => {
+                let dag = PlanDagResolver::discover(&plan_root)?;
+                let mut dag_ledger = PlanDagLedger::load(Path::new(&ledger))?;
+                let steps = dag.resolve_steps(&plan)?;
+
+                let mut plan_report = Vec::new();
+                for step in &steps {
+                    let node = dag
+                        .get(&step.plan_id)
+                        .expect("resolved steps reference known plans");
+                    let via_ledger = dag_ledger.entries.contains_key(&step.plan_id);
+                    let implemented = step.implemented || via_ledger;
+                    let mut action = if implemented { "skip" } else { "implement" };
+
+                    if !implemented && !dry_run {
+                        // Keep per-plan orchestration ledgers beside the DAG
+                        // ledger so a custom --ledger relocates the whole set.
+                        let ledger_dir = Path::new(&ledger)
+                            .parent()
+                            .map(Path::to_path_buf)
+                            .unwrap_or_else(|| Path::new(".").to_path_buf());
+                        let per_plan_path =
+                            ledger_dir.join(format!("orchestrator_{}.json", step.plan_id));
+                        SubmoduleOrchestrator::orchestrate_plan(&node.plan_dir, &per_plan_path)?;
+                        let per_plan_ledger = per_plan_path.to_string_lossy().to_string();
+                        dag_ledger.record(&step.plan_id, &plan, Some(per_plan_ledger));
+                        action = "implemented";
+                    }
+
+                    plan_report.push(serde_json::json!({
+                        "plan_id": step.plan_id,
+                        "layer": step.layer,
+                        "role": step.role,
+                        "already_implemented": implemented,
+                        "action": action,
+                        "plan_dir": node.plan_dir,
+                    }));
+
+                    if !json {
+                        println!(
+                            "  [L{}] {:<45} → {}",
+                            step.layer, step.plan_id, action
+                        );
+                    }
+                }
+
+                if !dry_run {
+                    dag_ledger.save(Path::new(&ledger))?;
+                }
+
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "target": plan,
+                            "dry_run": dry_run,
+                            "ledger": ledger,
+                            "steps": plan_report,
+                        }))?
+                    );
+                } else if dry_run {
+                    println!(
+                        "🔎 Dry run for '{plan}': {} step(s) resolved, nothing executed.",
+                        steps.len()
+                    );
+                } else {
+                    println!(
+                        "✅ '{plan}' implemented: predecessor chain resolved and executed in order."
+                    );
+                }
+            }
         },
         Commands::Registry { sub } => match sub {
             RegistryCommands::Sync { repo_root } => {
@@ -571,9 +826,118 @@ async fn main() -> Result<()> {
                 println!("✅ Fleet status OK: 15% platform rev-share fee / 85% customer net ROI.");
             }
         },
+        Commands::Rulesync { sub } => match sub {
+            RulesyncCommands::Generate { targets, features, check, dry_run, repo_root } => {
+                let target_filter = split_filter(&targets);
+                let feature_filter = split_filter(&features);
+                let root = Path::new(&repo_root);
+
+                if check || dry_run {
+                    println!("🔎 Rulesync projection drift gate (CAP-37)...");
+                    match RulesyncProjector::check(root, &target_filter, &feature_filter) {
+                        Ok(report) => {
+                            println!(
+                                "   ✅ Clean: {} artifacts verified across {} targets / {} features",
+                                report.unchanged,
+                                report.targets.len(),
+                                report.features.len()
+                            );
+                            if dry_run {
+                                println!("   (DRY-RUN: nothing written)");
+                            }
+                        }
+                        Err(e) => {
+                            if dry_run {
+                                println!("   ⚠️  {e}");
+                                println!("   (DRY-RUN: nothing written — run `percipience rulesync generate` to reconcile)");
+                            } else {
+                                return Err(e);
+                            }
+                        }
+                    }
+                    return Ok(());
+                }
+
+                println!("🔄 Projecting canonical .rulesync/ tree (CAP-37 / IMPL-3.1)...");
+                let report = RulesyncProjector::generate(root, &target_filter, &feature_filter)?;
+                println!("   • Targets: {}", report.targets.join(", "));
+                println!("   • Features: {}", report.features.join(", "));
+                println!(
+                    "   • Projections: {} total (created: {}, updated: {}, unchanged: {})",
+                    report.total(),
+                    report.created,
+                    report.updated,
+                    report.unchanged
+                );
+                for projection in report.projections.iter().filter(|p| p.status != percipience_orchestrator::ProjectionStatus::Unchanged) {
+                    let verb = match projection.status {
+                        percipience_orchestrator::ProjectionStatus::Created => "created",
+                        percipience_orchestrator::ProjectionStatus::Updated => "updated",
+                        _ => "skipped",
+                    };
+                    println!("     - [{}] {} ({})", verb, projection.path, projection.feature);
+                }
+                println!("✨ Rulesync projection materialized and drift-free.");
+            }
+            RulesyncCommands::Check { targets, features, repo_root } => {
+                println!("🔎 Rulesync projection drift gate (CAP-37)...");
+                let report = RulesyncProjector::check(
+                    Path::new(&repo_root),
+                    &split_filter(&targets),
+                    &split_filter(&features),
+                )?;
+                println!(
+                    "   ✅ Clean: {} artifacts verified across {} targets / {} features",
+                    report.unchanged,
+                    report.targets.len(),
+                    report.features.len()
+                );
+            }
+            RulesyncCommands::Doctor { repo_root } => {
+                println!("🩺 Rulesync doctor: inspecting canonical tree...");
+                let report = RulesyncProjector::doctor(Path::new(&repo_root))?;
+                println!("   • Source: {} (present: {})", report.source_dir, report.source_present);
+                for entry in &report.canonical {
+                    let icon = if entry.present { "✅" } else { "❌" };
+                    println!("     {icon} {}", entry.path);
+                }
+                println!("   • Targets: {} | Features: {}", report.targets.len(), report.features.len());
+                println!("   • Projections: {}", report.projections);
+                println!("   • Status: {}", report.status);
+                if report.status == "RULESYNC_UNAVAILABLE" {
+                    anyhow::bail!("RULESYNC_UNAVAILABLE: canonical source tree is missing");
+                }
+            }
+            RulesyncCommands::PostExecution { repo_root } => {
+                println!("⚙️  Mandatory post_execution rulesync projection...");
+                let report = LifecycleHookManager::execute_post_execution(Path::new(&repo_root))?;
+                println!(
+                    "   ✅ Projection refreshed: {} created, {} updated, {} unchanged",
+                    report.created, report.updated, report.unchanged
+                );
+            }
+            RulesyncCommands::PostCompression { repo_root } => {
+                println!("⚙️  Mandatory post_compression rulesync projection (before Merkle seal)...");
+                let report = LifecycleHookManager::execute_post_compression(Path::new(&repo_root))?;
+                println!(
+                    "   ✅ Projection refreshed: {} created, {} updated, {} unchanged",
+                    report.created, report.updated, report.unchanged
+                );
+                let gate = LifecycleHookManager::execute_rulesync_gate(Path::new(&repo_root))?;
+                println!("   🔒 Drift gate PASSED ({} artifacts verified); seal may proceed", gate.unchanged);
+            }
+        },
     }
 
     Ok(())
+}
+
+fn split_filter(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(|part| part.trim().to_string())
+        .filter(|part| !part.is_empty())
+        .collect()
 }
 
 fn discover_plan_dirs(root: &Path) -> Vec<std::path::PathBuf> {

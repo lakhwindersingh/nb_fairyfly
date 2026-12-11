@@ -31,6 +31,30 @@ dependencies:
   requires:
   - master_parent_framework
   enables: []
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-03
+      - CAP-05
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - activity_bar_navigation_status_bar_finops_meters
+    - in_editor_codelens_triggers_on_contracts_workflows
+    - language_server_protocol_client_server_subsystem
+    - secure_webview_panel_interactive_visualizer
+    - vscode_extension_api_vsix_packaging_architecture
+    specs:
+    - .nb/context/contracts/lsp_percipience_bridge.yaml
+    - .nb/context/contracts/vscode_telemetry_schema.json
+    - .nb/context/rules/ide_boundary_invariants.md
+    - .nb/context/rules/zero_trust_sandbox_rules.md
 key_capabilities:
 - VSCode Extension API & VSIX Packaging Architecture
 - Language Server Protocol (LSP 3.17) Client-Server Subsystem
@@ -71,21 +95,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 4370beb48a098866b5c69dbbe3ef6edd73fb21ab31a987f645b84069650b6d00
-    line_count: 92
+    last_modified: '2026-12-11'
+    content_hash: dd756215d34e07769b6e5a8cb97a1a38ea06bc454e5c42ba38ea27176d74769d
+    line_count: 103
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: d290e9a97ac091d1d4e94c9a217a4c3ff3b044846cd75e02a5564f15533d0c7c
-    line_count: 351
+    last_modified: '2026-12-11'
+    content_hash: 60c18f06ba73e1a2043f1cedd2dd69848f657f68e6094f0cc722732e96ba391b
+    line_count: 362
     primary_purpose: Extended implementation guide with LSP 3.17 and Webview architecture
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 11bd6821c5138f2e1d34b1f726d63840bf63c6ec73ce70ba45233fac4d689b49
     line_count: 31
     primary_purpose: Quick reference and navigation

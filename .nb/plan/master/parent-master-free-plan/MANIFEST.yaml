@@ -44,6 +44,53 @@ dependencies:
   requires:
   - master_parent_framework
   enables: []
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-03
+      - CAP-08
+      - CAP-16
+      - CAP-36
+      - IMPL-1.1
+      - IMPL-1.2
+      - IMPL-2.1
+      - IMPL-3.1
+      - IMPL-5.1
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - CAP-03
+    - CAP-08
+    - CAP-16
+    - CAP-36
+    - CAP-37
+    - IMPL-1.1
+    - IMPL-1.2
+    - IMPL-2.1
+    - IMPL-2.2
+    - IMPL-3.1
+    - IMPL-5.1
+    - autonomous_agent_swarm_spawning_basic_tier_phase_1
+    - basic_autonomous_ci_cd_self_repair_loop
+    - embedded_free_tier_plugin_asset_integration_workflow_handoff_hooks_phase_2
+    - embedded_free_tier_plugin_assets_startup_notification
+    - git_hook_auto_installation_pre_commit_validation_phase_1
+    - mandatory_rulesync_agent_rule_projection_local_zero_cost_free_tier
+    - merkle_chain_blocking_validation_phase_1
+    - registry_hook_multi_llm_settings_synchronizer_team_business_enterprise_only
+    - sha_256_merkle_ledger_state_chaining
+    - single_canonical_gatekeeper_binary
+    - tree_sitter_ast_token_reduction
+    specs:
+    - .nb/context/contracts/community_telemetry_schema.json
+    - .nb/context/contracts/free_tier_capability_contract.yaml
+    - .nb/context/rules/community_tier_isolation_invariants.md
+    - .nb/context/rules/open_source_governance_rules.md
 key_capabilities:
 - Single Canonical Gatekeeper Binary (.nb/bin/percipience) (CAP-36)
 - Embedded Free Tier Plugin Assets & Startup Notification (CAP-36)
@@ -99,15 +146,15 @@ file_versions:
     path: concise.md
     version: 7.7.0
     last_modified: '2026-12-11'
-    content_hash: 8ffa92e0c6e899a4837ba6feb4202a7a4f8588c8cf8fde9ffd8b15383044d940
-    line_count: 173
+    content_hash: 97a9d398f873fb065b1eabc481a8ad57230ceb17e9f71a288d9c7f4e89425d40
+    line_count: 184
     primary_purpose: Complete specification for free tier with Phase 1 bootstrap tracking
   detailed:
     path: detailed.md
     version: 7.7.0
     last_modified: '2026-12-11'
-    content_hash: 3d4a260db91dbefe33b0725aa6578043e4eace88ec78fd77435f4c5d3cc4fe88
-    line_count: 414
+    content_hash: e8b7647e0653c18df162e1889274ff1c3eff7872a43b78fd31723abef98efcd6
+    line_count: 425
     primary_purpose: Extended implementation guide with IDE embedding and Phase 1
       verification
   readme:

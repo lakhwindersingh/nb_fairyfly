@@ -22,6 +22,17 @@ shared_infrastructure:
   - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
   - "Deterministic Floating-Point & FLOPs Cost Profiler"
   - "Astral uv Hermetic Sandboxing & CoW Worktree Lifecycle"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-01, CAP-08, CAP-16, CAP-20, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: [master_sequential_plan_orchestrator]
+  emits:
+    capabilities: [agentic_tdd_evaluation, assessment_dimensions, hard_gate_interlocks, percipience_workflow_audit, security_mesh_compliance, token_economics_profiling]
+    specs: [.nb/context/contracts/assessment_telemetry_schema.json, .nb/context/contracts/plan_assessment_rubric_contract.yaml, .nb/context/rules/deterministic_scoring_rules.md, .nb/context/rules/plan_assessment_invariants.md]
 ---
 
 # Layerable Context Engineering Plan: Comprehensive Multi-Dimensional Plan Viability Assessor, Formal Foundations Auditor & Cost-Benefit Operationalization Architecture

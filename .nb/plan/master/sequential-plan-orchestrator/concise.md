@@ -1,3 +1,27 @@
+---
+plan_type: "layerable_domain_plan"
+plan_id: "master_sequential_plan_orchestrator"
+name: "Sequential Plan Implementation & Zero-Drift Orchestration Framework"
+parent_master_plan: "master/parent-master-plan/concise.md"
+version: "2.0.0"
+capability_rating: "Master"
+plan_dag:
+  layer: 2
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-01, CAP-03, CAP-04, CAP-05, CAP-16, CAP-20, CAP-25, CAP-37]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  - plan_id: master_plan_assessment
+    consumes:
+      capabilities: [assessment_dimensions, agentic_tdd_evaluation, percipience_workflow_audit]
+      specs: [.nb/context/contracts/plan_assessment_rubric_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [autonomous_living_docs_synthesis, bounded_tdd_self_healing, context_poisoning_isolation_rollback, cryptographic_merkle_state_sealing, differential_skippability_engine, dynamic_model_tiering_router, ephemeral_worktree_isolation, hallucination_drift_prevention, reentrant_hook_lifecycle, reentrant_state_resumption, sequential_topological_execution, six_vector_semantic_parity, target_plan_boundary_resolver, token_budget_phased_gating, zero_token_fast_forward]
+    specs: [.nb/context/contracts/dag_telemetry_schema.json, .nb/context/contracts/plan_orchestrator_wire_contract.yaml, .nb/context/rules/acyclic_dag_invariants.md, .nb/context/rules/state_transition_invariants.md]
+---
+
 # Sequential Plan Implementation & Zero-Drift Orchestration Framework (Concise Agentic Specification)
 
 **Plan ID**: `master_sequential_plan_orchestrator`  

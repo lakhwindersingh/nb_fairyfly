@@ -29,6 +29,32 @@ dependencies:
   requires:
   - master_parent_framework
   enables: []
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-08
+      - CAP-16
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - automated_distribution_via_github_releases_crates_io_and_private_registries
+    - automated_multi_tier_rust_static_binary_compilation
+    - build_time_feature_gating_via_cargo_features
+    - optional_polyglot_pyo3_maturin_wheels_and_napi_node_js_modules
+    - self_contained_asset_embedding_via_rust_embed
+    - sha_256_merkle_block_sealing_for_built_binary_and_crate_artifacts
+    - universal_cross_platform_targets
+    specs:
+    - .nb/context/contracts/wheel_attestation_schema.json
+    - .nb/context/contracts/wheel_tier_spec_contract.yaml
+    - .nb/context/rules/licensing_boundary_invariants.md
+    - .nb/context/rules/wheel_signing_attestations.md
 key_capabilities:
 - Automated Multi-Tier Rust Static Binary Compilation (Free, Team, Business, Enterprise)
 - Build-Time Feature Gating via Cargo Features (#[cfg(feature = "enterprise")])
@@ -72,21 +98,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 89173f50e46f692c6433969b55422be51e37cd5b2b4ce618d9bc221a78d1a81b
-    line_count: 105
+    last_modified: '2026-12-11'
+    content_hash: ba370c8156ff095c2d79d460b4315d38862167cb1e497d8606ae3348fb4aff33
+    line_count: 116
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 2c8302661ab4c307cf97f59c6c97715e99de2404a4616d5189d7d212fc638086
-    line_count: 255
+    last_modified: '2026-12-11'
+    content_hash: 899bff5cbf113366d255757af3fc887c995760e15032780026898d571b1dd17c
+    line_count: 266
     primary_purpose: Extended implementation guide for multi-tier wheel packaging
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 723fbd2dabb2612c8c18210ec00ea3995f9cdbd6176facb5ea0f0fc862168d12
     line_count: 33
     primary_purpose: Quick reference and navigation

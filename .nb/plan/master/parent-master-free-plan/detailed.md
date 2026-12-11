@@ -28,6 +28,17 @@ shared_infrastructure:
   - "High-Efficiency AST Token Reduction Engine"
   - "Single-Attempt Bounded Self-Repair & Autonomous Workspace Hygiene"
   - "Attested Multi-Agent Handover & Persistent Delivery Spooling"
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-03, CAP-08, CAP-16, CAP-36, IMPL-1.1, IMPL-1.2, IMPL-2.1, IMPL-3.1, IMPL-5.1]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [CAP-03, CAP-08, CAP-16, CAP-36, CAP-37, IMPL-1.1, IMPL-1.2, IMPL-2.1, IMPL-2.2, IMPL-3.1, IMPL-5.1, autonomous_agent_swarm_spawning_basic_tier_phase_1, basic_autonomous_ci_cd_self_repair_loop, embedded_free_tier_plugin_asset_integration_workflow_handoff_hooks_phase_2, embedded_free_tier_plugin_assets_startup_notification, git_hook_auto_installation_pre_commit_validation_phase_1, mandatory_rulesync_agent_rule_projection_local_zero_cost_free_tier, merkle_chain_blocking_validation_phase_1, registry_hook_multi_llm_settings_synchronizer_team_business_enterprise_only, sha_256_merkle_ledger_state_chaining, single_canonical_gatekeeper_binary, tree_sitter_ast_token_reduction]
+    specs: [.nb/context/contracts/community_telemetry_schema.json, .nb/context/contracts/free_tier_capability_contract.yaml, .nb/context/rules/community_tier_isolation_invariants.md, .nb/context/rules/open_source_governance_rules.md]
 ---
 
 # Parent Master Context Engineering Plan (Free Community Edition) — Detailed Implementation Guide

@@ -1,0 +1,732 @@
+//! Layerable Plan Dependency DAG (predecessor / successor resolution).
+//!
+//! Plans in `.nb/plan/**/MANIFEST.yaml` carry a `plan_dag` block:
+//!
+//! ```yaml
+//! plan_dag:
+//!   layer: 2
+//!   predecessors:
+//!     - plan_id: master_parent_framework
+//!       consumes: { capabilities: [...], specs: [...] }   # optional
+//!   successors: [domain_saas_portal]
+//!   emits:
+//!     capabilities: [...]
+//!     specs: [...]
+//! ```
+//!
+//! A *predecessor* must be implemented before this plan can be. A plan's
+//! consumed surface defaults to the union of every predecessor's `emits`,
+//! unless an edge names an explicit `consumes` subset.
+//!
+//! This module discovers the graph, validates it (existence, symmetry, layer
+//! ordering, acyclicity, consumption validity), and resolves the ordered
+//! implementation chain for any requested plan: all transitive predecessors in
+//! topological order, then the requested plan itself.
+//!
+//! The **canonical source of truth** for the graph is the materialized
+//! `plan_dag` block in every manifest. It is produced by
+//! `.nb/plan/scripts/build_plan_dag.py` from `dependencies.requires`; this
+//! module reads and enforces it, it never re-derives edges.
+
+use anyhow::{bail, Context, Result};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// Error code emitted when the on-disk DAG is structurally invalid.
+pub const ERR_PLAN_DAG_INVALID: &str = "PLAN_DAG_INVALID";
+/// Error code emitted when a requested plan is unknown.
+pub const ERR_PLAN_DAG_UNKNOWN_PLAN: &str = "PLAN_DAG_UNKNOWN_PLAN";
+/// Error code emitted when a predecessor is not implemented and the caller
+/// asked only for the target.
+pub const ERR_PLAN_DAG_UNIMPLEMENTED_PREDECESSOR: &str = "PLAN_DAG_UNIMPLEMENTED_PREDECESSOR";
+
+/// The subset of a predecessor's emitted surface this plan consumes.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Consumption {
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    #[serde(default)]
+    pub specs: Vec<String>,
+}
+
+/// One incoming edge in the DAG.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanEdge {
+    pub plan_id: String,
+    /// `None` means "consumes the predecessor's full emitted surface".
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub consumes: Option<Consumption>,
+}
+
+/// The capability/spec surface a plan emits or consumes.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct PlanSurface {
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    #[serde(default)]
+    pub specs: Vec<String>,
+}
+
+/// The materialized `plan_dag` block of a single manifest.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanDagBlock {
+    #[serde(default)]
+    pub layer: i64,
+    #[serde(default)]
+    pub predecessors: Vec<PlanEdge>,
+    #[serde(default)]
+    pub successors: Vec<String>,
+    #[serde(default)]
+    pub emits: PlanSurface,
+}
+
+/// A fully resolved DAG node (manifest + edges + implementation state).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanDagNode {
+    pub plan_id: String,
+    #[serde(skip_serializing_if = "String::is_empty", default)]
+    pub plan_name: String,
+    pub plan_dir: PathBuf,
+    pub layer: i64,
+    pub predecessors: Vec<PlanEdge>,
+    pub successors: Vec<String>,
+    pub emits: PlanSurface,
+    /// True when the manifest's maturity marks the plan as completed.
+    pub implemented: bool,
+    #[serde(skip_serializing_if = "String::is_empty", default)]
+    pub maturity_stage: String,
+}
+
+/// The whole discovered and validated plan DAG.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanDag {
+    pub nodes: BTreeMap<String, PlanDagNode>,
+}
+
+impl PlanDag {
+    pub fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
+    pub fn get(&self, plan_id: &str) -> Option<&PlanDagNode> {
+        self.nodes.get(plan_id)
+    }
+
+    /// Plans with no predecessors.
+    pub fn roots(&self) -> Vec<&PlanDagNode> {
+        self.nodes
+            .values()
+            .filter(|n| n.predecessors.is_empty())
+            .collect()
+    }
+
+    /// Plans with no successors.
+    pub fn leaves(&self) -> Vec<&PlanDagNode> {
+        self.nodes
+            .values()
+            .filter(|n| n.successors.is_empty())
+            .collect()
+    }
+
+    /// Topologically ordered list of every plan id (Kahn), deterministic.
+    pub fn topological_order(&self) -> Result<Vec<String>> {
+        let mut in_degree: BTreeMap<String, usize> = self
+            .nodes
+            .keys()
+            .map(|id| (id.clone(), 0usize))
+            .collect();
+        let mut adjacency: BTreeMap<String, Vec<String>> = BTreeMap::new();
+
+        for (id, node) in &self.nodes {
+            for pred in &node.predecessors {
+                if self.nodes.contains_key(&pred.plan_id) {
+                    adjacency
+                        .entry(pred.plan_id.clone())
+                        .or_default()
+                        .push(id.clone());
+                    *in_degree.entry(id.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+
+        let mut queue: VecDeque<String> = in_degree
+            .iter()
+            .filter(|(_, deg)| **deg == 0)
+            .map(|(id, _)| id.clone())
+            .collect();
+        let mut ordered = Vec::new();
+        while let Some(current) = queue.pop_front() {
+            ordered.push(current.clone());
+            if let Some(successors) = adjacency.get(&current) {
+                for successor in successors {
+                    if let Some(deg) = in_degree.get_mut(successor) {
+                        *deg -= 1;
+                        if *deg == 0 {
+                            queue.push_back(successor.clone());
+                        }
+                    }
+                }
+            }
+        }
+
+        if ordered.len() != self.nodes.len() {
+            let cyclic: Vec<&String> = in_degree
+                .iter()
+                .filter(|(_, deg)| **deg > 0)
+                .map(|(id, _)| id)
+                .collect();
+            bail!("{ERR_PLAN_DAG_INVALID}: cycle detected among {cyclic:?}");
+        }
+        Ok(ordered)
+    }
+
+    /// Ordered implementation chain for `target`: every transitive
+    /// predecessor in topological order, then the target itself last.
+    pub fn resolve_chain(&self, target: &str) -> Result<Vec<String>> {
+        if !self.nodes.contains_key(target) {
+            bail!("{ERR_PLAN_DAG_UNKNOWN_PLAN}: '{target}' is not a known plan");
+        }
+
+        // Collect the transitive predecessor closure.
+        let mut required: BTreeSet<String> = BTreeSet::new();
+        let mut stack = vec![target.to_string()];
+        while let Some(current) = stack.pop() {
+            let node = self
+                .nodes
+                .get(&current)
+                .with_context(|| format!("{ERR_PLAN_DAG_UNKNOWN_PLAN}: '{current}'"))?;
+            for pred in &node.predecessors {
+                if required.insert(pred.plan_id.clone()) {
+                    stack.push(pred.plan_id.clone());
+                }
+            }
+        }
+        required.insert(target.to_string());
+
+        // Topological order, filtered to the closure.
+        let ordered = self.topological_order()?;
+        Ok(ordered
+            .into_iter()
+            .filter(|id| required.contains(id))
+            .collect())
+    }
+
+    /// Ordered implementation chain for `target`, annotated with whether each
+    /// step still needs implementation.
+    pub fn resolve_steps(&self, target: &str) -> Result<Vec<PlanStep>> {
+        let mut steps = Vec::new();
+        for plan_id in self.resolve_chain(target)? {
+            let node = self
+                .nodes
+                .get(&plan_id)
+                .expect("resolve_chain only returns known plans");
+            steps.push(PlanStep {
+                plan_id: plan_id.clone(),
+                layer: node.layer,
+                implemented: node.implemented,
+                role: if plan_id == target {
+                    StepRole::Target
+                } else {
+                    StepRole::Predecessor
+                },
+            });
+        }
+        Ok(steps)
+    }
+
+    /// Unimplemented plans inside a resolution chain, in execution order.
+    pub fn pending_steps(&self, target: &str) -> Result<Vec<PlanStep>> {
+        Ok(self
+            .resolve_steps(target)?
+            .into_iter()
+            .filter(|step| !step.implemented)
+            .collect())
+    }
+
+    /// Validate structural invariants of the on-disk DAG.
+    ///
+    /// Checks: predecessor existence, bidirectional symmetry, layer ordering
+    /// (`layer(child) > layer(parent)`), no self-edges, acyclic, and that any
+    /// explicit `consumes` subset is actually emitted by the predecessor.
+    pub fn validate(&self) -> Result<()> {
+        let mut problems: Vec<String> = Vec::new();
+
+        for (id, node) in &self.nodes {
+            if node.predecessors.iter().any(|p| p.plan_id == *id) {
+                problems.push(format!("{id}: lists itself as its own predecessor"));
+            }
+
+            for pred in &node.predecessors {
+                let Some(parent) = self.nodes.get(&pred.plan_id) else {
+                    problems.push(format!(
+                        "{id}: predecessor '{}' does not exist",
+                        pred.plan_id
+                    ));
+                    continue;
+                };
+                if parent.layer >= node.layer {
+                    problems.push(format!(
+                        "{id}: layer {} is not greater than predecessor '{}' layer {}",
+                        node.layer, pred.plan_id, parent.layer
+                    ));
+                }
+                if !parent.successors.iter().any(|s| s == id) {
+                    problems.push(format!(
+                        "{id}: predecessor '{}' does not list {id} as a successor",
+                        pred.plan_id
+                    ));
+                }
+                if let Some(consumes) = &pred.consumes {
+                    for capability in &consumes.capabilities {
+                        if !parent.emits.capabilities.iter().any(|c| c == capability) {
+                            problems.push(format!(
+                                "{id}: consumes capability '{capability}' not emitted by '{}'",
+                                pred.plan_id
+                            ));
+                        }
+                    }
+                    for spec in &consumes.specs {
+                        if !parent.emits.specs.iter().any(|s| s == spec) {
+                            problems.push(format!(
+                                "{id}: consumes spec '{spec}' not emitted by '{}'",
+                                pred.plan_id
+                            ));
+                        }
+                    }
+                }
+            }
+
+            for successor in &node.successors {
+                match self.nodes.get(successor) {
+                    None => problems.push(format!(
+                        "{id}: successor '{successor}' does not exist"
+                    )),
+                    Some(child) => {
+                        if !child.predecessors.iter().any(|p| p.plan_id == *id) {
+                            problems.push(format!(
+                                "{id}: successor '{successor}' does not list {id} as a predecessor"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        if problems.is_empty() {
+            // Also force a cycle check.
+            self.topological_order()?;
+            return Ok(());
+        }
+
+        for problem in &problems {
+            eprintln!("  • {problem}");
+        }
+        bail!(
+            "{ERR_PLAN_DAG_INVALID}: {} structural problem(s) in the plan DAG",
+            problems.len()
+        );
+    }
+}
+
+/// Why a plan appears in a resolution chain.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum StepRole {
+    Predecessor,
+    Target,
+}
+
+/// One step of a resolved implementation chain.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanStep {
+    pub plan_id: String,
+    pub layer: i64,
+    pub implemented: bool,
+    pub role: StepRole,
+}
+
+impl PlanStep {
+    /// The action the `plan implement` orchestration takes for this step.
+    pub fn action(&self) -> &'static str {
+        if self.implemented {
+            "skip"
+        } else {
+            "implement"
+        }
+    }
+}
+
+/// Persistent record of plans implemented through the CLI.
+///
+/// Implementation status is normally read from each manifest's `maturity`
+/// block; the ledger records the explicit `plan implement` invocations so a
+/// resumed session can see *how* a plan became implemented without mutating
+/// the manifest's declared maturity.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PlanDagLedger {
+    #[serde(default)]
+    pub entries: BTreeMap<String, PlanDagLedgerEntry>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub last_updated: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanDagLedgerEntry {
+    pub plan_id: String,
+    pub implemented_at: DateTime<Utc>,
+    pub requested_by: String,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub ledger: Option<String>,
+}
+
+impl PlanDagLedger {
+    pub fn load(path: &Path) -> Result<Self> {
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        let raw = fs::read_to_string(path)
+            .with_context(|| format!("reading plan DAG ledger at {}", path.display()))?;
+        if raw.trim().is_empty() {
+            return Ok(Self::default());
+        }
+        Ok(serde_json::from_str(&raw)
+            .with_context(|| format!("parsing plan DAG ledger at {}", path.display()))?)
+    }
+
+    pub fn save(&mut self, path: &Path) -> Result<()> {
+        self.last_updated = Some(Utc::now());
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(path, serde_json::to_string_pretty(self)?)?;
+        Ok(())
+    }
+
+    pub fn record(&mut self, plan_id: &str, requested_by: &str, ledger: Option<String>) {
+        self.entries.insert(
+            plan_id.to_string(),
+            PlanDagLedgerEntry {
+                plan_id: plan_id.to_string(),
+                implemented_at: Utc::now(),
+                requested_by: requested_by.to_string(),
+                ledger,
+            },
+        );
+    }
+}
+
+/// Discovery + resolution engine for the plan DAG.
+pub struct PlanDagResolver;
+
+impl PlanDagResolver {
+    /// Discover every `MANIFEST.yaml` under `plan_root` (skipping `templates/`
+    /// and `archive/`) and build the validated DAG.
+    pub fn discover<P: AsRef<Path>>(plan_root: P) -> Result<PlanDag> {
+        let plan_root = plan_root.as_ref();
+        if !plan_root.is_dir() {
+            bail!(
+                "{ERR_PLAN_DAG_INVALID}: plan root '{}' is not a directory",
+                plan_root.display()
+            );
+        }
+
+        let mut nodes = BTreeMap::new();
+        for manifest_path in collect_manifests(plan_root)? {
+            let node = parse_manifest(&manifest_path)?;
+            if nodes.contains_key(&node.plan_id) {
+                bail!(
+                    "{ERR_PLAN_DAG_INVALID}: duplicate plan_id '{}' at {}",
+                    node.plan_id,
+                    manifest_path.display()
+                );
+            }
+            nodes.insert(node.plan_id.clone(), node);
+        }
+
+        if nodes.is_empty() {
+            bail!(
+                "{ERR_PLAN_DAG_INVALID}: no plan manifests found under {}",
+                plan_root.display()
+            );
+        }
+
+        let dag = PlanDag { nodes };
+        dag.validate()?;
+        Ok(dag)
+    }
+}
+
+fn collect_manifests(root: &Path) -> Result<Vec<PathBuf>> {
+    let mut manifests = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir)
+            .with_context(|| format!("reading directory {}", dir.display()))?
+            .flatten()
+        {
+            let path = entry.path();
+            if path.is_dir() {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if name == "templates" || name == "archive" {
+                    continue;
+                }
+                stack.push(path);
+            } else if path.file_name().and_then(|n| n.to_str()) == Some("MANIFEST.yaml") {
+                manifests.push(path);
+            }
+        }
+    }
+    manifests.sort();
+    Ok(manifests)
+}
+
+fn parse_manifest(manifest_path: &Path) -> Result<PlanDagNode> {
+    let raw = fs::read_to_string(manifest_path)
+        .with_context(|| format!("reading manifest {}", manifest_path.display()))?;
+    let value: serde_yaml::Value = serde_yaml::from_str(&raw)
+        .with_context(|| format!("parsing manifest {}", manifest_path.display()))?;
+
+    let plan_id = value
+        .get("plan_id")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .with_context(|| {
+            format!(
+                "{ERR_PLAN_DAG_INVALID}: manifest {} has no plan_id",
+                manifest_path.display()
+            )
+        })?;
+
+    let plan_name = value
+        .get("plan_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+
+    let maturity_stage = value
+        .get("maturity")
+        .and_then(|m| m.get("stage"))
+        .and_then(|s| s.as_str())
+        .unwrap_or_default()
+        .to_string();
+
+    let production_ready = value
+        .get("maturity")
+        .and_then(|m| m.get("production_ready"))
+        .and_then(|p| p.as_bool())
+        .unwrap_or(false);
+
+    let dag_value = value.get("plan_dag").with_context(|| {
+        format!(
+            "{ERR_PLAN_DAG_INVALID}: manifest {} has no plan_dag block (run .nb/plan/scripts/build_plan_dag.py)",
+            manifest_path.display()
+        )
+    })?;
+
+    let block: PlanDagBlock = serde_yaml::from_value(dag_value.clone()).with_context(|| {
+        format!(
+            "{ERR_PLAN_DAG_INVALID}: malformed plan_dag in {}",
+            manifest_path.display()
+        )
+    })?;
+
+    // Implementation status is the manifest's declared production readiness.
+    // `maturity.stage` is recorded for display; the stage vocabulary is not
+    // uniform across plans (`COMPLETED`, `active_draft`, `planned`, …), so the
+    // boolean is the only stable signal.
+    let implemented = production_ready;
+
+    Ok(PlanDagNode {
+        plan_id,
+        plan_name,
+        plan_dir: manifest_path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default(),
+        layer: block.layer,
+        predecessors: block.predecessors,
+        successors: block.successors,
+        emits: block.emits,
+        implemented,
+        maturity_stage,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::File;
+    use std::io::Write;
+    use tempfile::TempDir;
+
+    fn write_manifest(root: &Path, slug: &str, body: &str) {
+        let dir = root.join(slug);
+        fs::create_dir_all(&dir).unwrap();
+        let mut file = File::create(dir.join("MANIFEST.yaml")).unwrap();
+        file.write_all(body.as_bytes()).unwrap();
+    }
+
+    fn fixture() -> TempDir {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path();
+        write_manifest(
+            root,
+            "root",
+            r#"
+schema_version: "3.0.0"
+plan_id: root
+plan_name: Root Plan
+maturity:
+  stage: COMPLETED
+  production_ready: true
+plan_dag:
+  layer: 0
+  predecessors: []
+  successors: [leaf]
+  emits:
+    capabilities: [cap_root]
+    specs: [.nb/context/contracts/root.yaml]
+"#,
+        );
+        write_manifest(
+            root,
+            "leaf",
+            r#"
+schema_version: "3.0.0"
+plan_id: leaf
+plan_name: Leaf Plan
+maturity:
+  stage: planned
+  production_ready: false
+plan_dag:
+  layer: 1
+  predecessors:
+    - plan_id: root
+  successors: []
+  emits:
+    capabilities: [cap_leaf]
+    specs: []
+"#,
+        );
+        tmp
+    }
+
+    #[test]
+    fn discovers_and_validates_dag() {
+        let tmp = fixture();
+        let dag = PlanDagResolver::discover(tmp.path()).unwrap();
+        assert_eq!(dag.len(), 2);
+        assert!(dag.get("root").unwrap().implemented);
+        assert!(!dag.get("leaf").unwrap().implemented);
+        assert_eq!(dag.roots().len(), 1);
+        assert_eq!(dag.leaves().len(), 1);
+    }
+
+    #[test]
+    fn resolves_chain_predecessors_first() {
+        let tmp = fixture();
+        let dag = PlanDagResolver::discover(tmp.path()).unwrap();
+        let chain = dag.resolve_chain("leaf").unwrap();
+        assert_eq!(chain, vec!["root".to_string(), "leaf".to_string()]);
+        let steps = dag.resolve_steps("leaf").unwrap();
+        assert_eq!(steps.last().unwrap().role, StepRole::Target);
+        assert_eq!(steps.first().unwrap().action(), "skip");
+        assert_eq!(steps.last().unwrap().action(), "implement");
+        let pending = dag.pending_steps("leaf").unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].plan_id, "leaf");
+    }
+
+    #[test]
+    fn rejects_unknown_plan() {
+        let tmp = fixture();
+        let dag = PlanDagResolver::discover(tmp.path()).unwrap();
+        let err = dag.resolve_chain("ghost").unwrap_err().to_string();
+        assert!(err.contains(ERR_PLAN_DAG_UNKNOWN_PLAN));
+    }
+
+    #[test]
+    fn rejects_asymmetric_edges() {
+        let tmp = TempDir::new().unwrap();
+        write_manifest(
+            tmp.path(),
+            "a",
+            r#"
+plan_id: a
+maturity: { stage: COMPLETED, production_ready: true }
+plan_dag:
+  layer: 0
+  predecessors: []
+  successors: []
+  emits: { capabilities: [], specs: [] }
+"#,
+        );
+        write_manifest(
+            tmp.path(),
+            "b",
+            r#"
+plan_id: b
+maturity: { stage: planned, production_ready: false }
+plan_dag:
+  layer: 1
+  predecessors: [{ plan_id: a }]
+  successors: []
+  emits: { capabilities: [], specs: [] }
+"#,
+        );
+        let err = PlanDagResolver::discover(tmp.path()).unwrap_err().to_string();
+        assert!(err.contains(ERR_PLAN_DAG_INVALID));
+    }
+
+    #[test]
+    fn rejects_layer_inversion() {
+        let tmp = TempDir::new().unwrap();
+        write_manifest(
+            tmp.path(),
+            "a",
+            r#"
+plan_id: a
+maturity: { stage: COMPLETED, production_ready: true }
+plan_dag:
+  layer: 5
+  predecessors: []
+  successors: [b]
+  emits: { capabilities: [], specs: [] }
+"#,
+        );
+        write_manifest(
+            tmp.path(),
+            "b",
+            r#"
+plan_id: b
+maturity: { stage: planned, production_ready: false }
+plan_dag:
+  layer: 2
+  predecessors: [{ plan_id: a }]
+  successors: []
+  emits: { capabilities: [], specs: [] }
+"#,
+        );
+        let err = PlanDagResolver::discover(tmp.path()).unwrap_err().to_string();
+        assert!(err.contains(ERR_PLAN_DAG_INVALID));
+    }
+
+    #[test]
+    fn ledger_round_trips() {
+        let tmp = TempDir::new().unwrap();
+        let path = tmp.path().join("ledger/plan_dag_ledger.json");
+        let mut ledger = PlanDagLedger::load(&path).unwrap();
+        assert!(ledger.entries.is_empty());
+        ledger.record("leaf", "test", None);
+        ledger.save(&path).unwrap();
+        let reloaded = PlanDagLedger::load(&path).unwrap();
+        assert!(reloaded.entries.contains_key("leaf"));
+    }
+}

@@ -35,6 +35,53 @@ dependencies:
   enabled_use_cases:
   - all_sequential_plan_implementations
   - l1_through_l5_autonomous_pipeline
+plan_dag:
+  layer: 2
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-01
+      - CAP-03
+      - CAP-04
+      - CAP-05
+      - CAP-16
+      - CAP-20
+      - CAP-25
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  - plan_id: master_plan_assessment
+    consumes:
+      capabilities:
+      - assessment_dimensions
+      - agentic_tdd_evaluation
+      - percipience_workflow_audit
+      specs:
+      - .nb/context/contracts/plan_assessment_rubric_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - autonomous_living_docs_synthesis
+    - bounded_tdd_self_healing
+    - context_poisoning_isolation_rollback
+    - cryptographic_merkle_state_sealing
+    - differential_skippability_engine
+    - dynamic_model_tiering_router
+    - ephemeral_worktree_isolation
+    - hallucination_drift_prevention
+    - reentrant_hook_lifecycle
+    - reentrant_state_resumption
+    - sequential_topological_execution
+    - six_vector_semantic_parity
+    - target_plan_boundary_resolver
+    - token_budget_phased_gating
+    - zero_token_fast_forward
+    specs:
+    - .nb/context/contracts/dag_telemetry_schema.json
+    - .nb/context/contracts/plan_orchestrator_wire_contract.yaml
+    - .nb/context/rules/acyclic_dag_invariants.md
+    - .nb/context/rules/state_transition_invariants.md
 key_capabilities:
 - Sequential Topological Execution
 - Token Budget Phased Gating
@@ -86,23 +133,23 @@ file_versions:
   concise:
     path: concise.md
     version: 2.0.0
-    last_modified: '2026-11-29'
-    content_hash: 377b883fd6effda70e79485f76a498edc16f5f8d7159db0b13396a6f4ef95916
-    line_count: 158
+    last_modified: '2026-12-11'
+    content_hash: 3efeabd14095303e7dd0a8fc0fc5c9a09a1c877fbea832f25b4f607f035ef959
+    line_count: 182
     primary_purpose: Compact token-optimized agentic specification for sequential
       execution
   detailed:
     path: detailed.md
     version: 2.0.0
-    last_modified: '2026-11-29'
-    content_hash: 2057439f17fb19f843d86c6bf20d2a76f25ff8474b9e455c74d8c8e9bb2abd67
-    line_count: 731
+    last_modified: '2026-12-11'
+    content_hash: b828c05cf7e567e0b281d8f3588cdd86016a60fd15026ea9caadb4c2e3c79980
+    line_count: 746
     primary_purpose: Exhaustive implementation guide, topological stages, Rust architecture,
       and zero-drift mechanics
   readme:
     path: README.md
     version: 2.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: caeeb2c7197674b24b56ece4ac6599ee8e39f4d78c9ffe3793e2d106afa51ec9
     line_count: 59
     primary_purpose: Master plan directory overview, navigation guide, and architectural

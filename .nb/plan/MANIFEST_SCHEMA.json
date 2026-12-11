@@ -11,6 +11,7 @@
     "status",
     "maturity",
     "dependencies",
+    "plan_dag",
     "semantic_parity",
     "key_capabilities",
     "file_versions"
@@ -109,6 +110,48 @@
         "enables": {
           "type": "array",
           "items": { "type": "string" }
+        }
+      }
+    },
+    "plan_dag": {
+      "type": "object",
+      "description": "Layerable plan dependency DAG. Predecessors must be implemented before this plan; successors consume this plan's emitted capabilities/specs.",
+      "required": ["layer", "predecessors", "successors", "emits"],
+      "properties": {
+        "layer": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Topological depth (longest path from a root plan). Edges must increase this value."
+        },
+        "predecessors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["plan_id"],
+            "properties": {
+              "plan_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "consumes": {
+                "type": "object",
+                "description": "Optional subset of the predecessor's emitted surface. Omitted means the full emitted surface is consumed.",
+                "properties": {
+                  "capabilities": { "type": "array", "items": { "type": "string" } },
+                  "specs": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "successors": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+        },
+        "emits": {
+          "type": "object",
+          "required": ["capabilities", "specs"],
+          "properties": {
+            "capabilities": { "type": "array", "items": { "type": "string" } },
+            "specs": { "type": "array", "items": { "type": "string" } }
+          }
         }
       }
     },

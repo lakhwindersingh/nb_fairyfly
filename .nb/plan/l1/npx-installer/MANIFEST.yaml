@@ -29,6 +29,31 @@ dependencies:
   requires:
   - master_parent_framework
   enables: []
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-01
+      - CAP-05
+      - CAP-16
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors: []
+  emits:
+    capabilities:
+    - automated_claude_mcp_protocol_server_provisioning
+    - enterprise_air_gapped_proxy_support
+    - multi_platform_native_binary_resolution_caching_engine
+    - single_command_quad_space_initialization
+    - zero_install_ephemeral_pr_gatekeeper_execution
+    specs:
+    - .nb/context/contracts/cli_telemetry_schema.json
+    - .nb/context/contracts/npx_manifest_contract.yaml
+    - .nb/context/rules/npx_zero_dependency_invariants.md
+    - .nb/context/rules/reproducible_tarball_attestations.md
 key_capabilities:
 - Zero-Install Ephemeral PR Gatekeeper Execution
 - Single-Command Quad-Space Initialization (<3s)
@@ -70,21 +95,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 3c85d0a876e00b478e5285e7cf78c1fef5d0c5c5a6e5d3a42a85eac46a741e46
-    line_count: 133
+    last_modified: '2026-12-11'
+    content_hash: f1a25ad7f7ea00cf5c70558c74a266fd1d87ffa235a5a5e9a95b6edfcea422af
+    line_count: 144
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 8ccbf306efc2006e86a1bb91a3e9b9f4b7d6ac1133190ab812ceae5cb935052f
-    line_count: 374
+    last_modified: '2026-12-11'
+    content_hash: 614dc2a1db009a9940dc079f757b6076a15a76f5d9c3231e8d094a4334990acb
+    line_count: 385
     primary_purpose: Extended implementation guide for npx distribution
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 1cfebddab0c8110e8d770f141da5512325dba87b2b4c0197c216580533e4951a
     line_count: 28
     primary_purpose: Quick reference and navigation

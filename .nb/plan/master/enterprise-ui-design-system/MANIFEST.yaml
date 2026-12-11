@@ -32,6 +32,39 @@ dependencies:
   - master_parent_framework
   enables:
   - domain_saas_portal
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities:
+      - CAP-03
+      - CAP-20
+      - CAP-25
+      - CAP-37
+      specs:
+      - .nb/context/contracts/master_parent_framework_contract.yaml
+  successors:
+  - domain_saas_portal
+  emits:
+    capabilities:
+    - collapsible_chrome_and_sidebar
+    - docker_agents_runtime_compatible
+    - full_width_fluid_responsive_design
+    - high_performance_virtualized_data_grid
+    - interactive_html_showcase_preview
+    - multi_surface_layouts
+    - percipience_subagent_colocation
+    - public_product_and_admin_portal_unification
+    - tabbed_workspaces_and_decluttering
+    - terminology_agnostic_design_language
+    - unified_design_tokens
+    - universal_look_and_feel_system
+    specs:
+    - .nb/context/contracts/component_telemetry_schema.json
+    - .nb/context/contracts/ui_token_design_contract.yaml
+    - .nb/context/rules/design_token_immutability.md
+    - .nb/context/rules/wcag_aa_accessibility_invariants.md
 key_capabilities:
 - 'unified_design_tokens: True'
 - 'universal_look_and_feel_system: True'
@@ -80,21 +113,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: 8b5e9147f40ccd29fc7fa286178692b88f8b0c851d844409ec0b75a082eded8d
-    line_count: 176
+    last_modified: '2026-12-11'
+    content_hash: e9a4410fc516fb9a97d8f041ee4c4162ace7fe68efbcc19d244c42b23f3572f5
+    line_count: 187
     primary_purpose: Concise documentation
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-11-29'
-    content_hash: f792acc2c149bab84bbeb5f941b7e7f0f77df9082b8000fb251c256ba9aefe6c
-    line_count: 459
+    last_modified: '2026-12-11'
+    content_hash: df291a6ddeb5b9559c93c9fe20d670268e0bd2e1347b49b03b8b35e9ddaba3e1
+    line_count: 470
     primary_purpose: Detailed documentation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 22b91b6a44bcc687f5049b4ba4b638337ca7c50252e46600c8d88b591e1f737a
     line_count: 82
     primary_purpose: Readme documentation
