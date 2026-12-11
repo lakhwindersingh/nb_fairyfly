@@ -6,7 +6,7 @@ plan:
 schema_version: 3.0.0
 plan_id: master_parent_free_community
 plan_name: Parent Master Context Engineering Framework (Free Community Edition)
-version: 7.6.0
+version: 7.7.0
 layer: master
 capability_rating: Free Community Tier
 status: active
@@ -16,6 +16,8 @@ essential_capabilities_implemented:
 - IMPL-1.1: Git Hook Auto-Installation ✅ COMPLETE (Free Tier)
 - IMPL-1.2: Pre-Commit Hook Validator ✅ COMPLETE (Free Tier)
 - IMPL-2.1: Agent Swarm Spawning (Basic Agents) ✅ COMPLETE (Free Tier)
+- IMPL-3.1: Rulesync Mandatory Post-Task & Post-Compression Agent Rule Projection
+    ✅ COMPLETE (Free Tier)
 - IMPL-5.1: Merkle Chain Blocking ✅ COMPLETE (Free Tier)
 - Embedded IDE Plugin Asset Integration & Workflow Hooks ✅ COMPLETE (Free Tier)
 maturity:
@@ -56,6 +58,8 @@ key_capabilities:
   ✅**
 - Registry / Hook / Multi-LLM Settings Synchronizer (IMPL-2.2) — **TEAM/BUSINESS/ENTERPRISE
   ONLY**
+- Mandatory Rulesync Agent Rule Projection — Local, Zero-Cost (CAP-37 / IMPL-3.1)
+  — **FREE TIER ✅**
 autonomous_execution:
   orchestrator_agent: agent_sequential_plan_orchestrator
   specialist_agent: agent_community_framework_architect
@@ -68,7 +72,10 @@ autonomous_execution:
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_parent_free
   pre_execution: percipience check --ast-prune --schema-lint
-  post_execution: cargo test -p percipience-core --test test_free_community
+  post_execution: cargo test -p percipience-core --test test_free_community && rulesync
+    generate --targets "*" --features "*"
+  post_compression: rulesync generate --targets "*" --features "*" && rulesync generate
+    --check --targets "*" --features "*"
   handover: percipience handoff issue --from agent_community_framework_architect --to
     agent_governance_sentinel
   pre_merge_gate: percipience gate
@@ -90,30 +97,30 @@ specification_contracts:
 file_versions:
   concise:
     path: concise.md
-    version: 7.6.0
-    last_modified: '2026-11-29'
-    content_hash: 66ace58d5c4ccbbf98914e68d467f1539b43679ed361a2d9d7e28dbfed0efda4
-    line_count: 140
+    version: 7.7.0
+    last_modified: '2026-12-11'
+    content_hash: 8ffa92e0c6e899a4837ba6feb4202a7a4f8588c8cf8fde9ffd8b15383044d940
+    line_count: 173
     primary_purpose: Complete specification for free tier with Phase 1 bootstrap tracking
   detailed:
     path: detailed.md
-    version: 7.6.0
-    last_modified: '2026-11-29'
-    content_hash: e30d6d1e2772ee38163219d49ab6c851367c6b83ee9614402f64565c7b29eb14
-    line_count: 388
+    version: 7.7.0
+    last_modified: '2026-12-11'
+    content_hash: 3d4a260db91dbefe33b0725aa6578043e4eace88ec78fd77435f4c5d3cc4fe88
+    line_count: 414
     primary_purpose: Extended implementation guide with IDE embedding and Phase 1
       verification
   readme:
     path: README.md
-    version: 7.6.0
-    last_modified: '2026-11-29'
-    content_hash: e5e928b80b608c276adbf1cfd516f6c0b26e39c9dd653088751c1dde257f3f44
-    line_count: 31
+    version: 7.7.0
+    last_modified: '2026-12-11'
+    content_hash: 47f5534b0383571831a907f7cf0d51c8bf791f1726d479fd03142380626c1591
+    line_count: 32
     primary_purpose: Quick reference and navigation
   phase1_checklist:
     path: ../PHASE_1_CAPABILITY_CHECKLIST.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 41f4e78f14d1cca1d2e3edcb4f5f5bd8dc47b55a9c3db36353e6aa1676cceae7
     line_count: 335
     primary_purpose: Absolute implementation tracker for Phase 1-4 essential capabilities
@@ -154,27 +161,27 @@ versions:
     file: concise.md
     format: token_optimized
     target_tokens: 3500
-    version: 7.6.0
-    last_updated: '2026-11-11T18:04:01.068320Z'
-    content_hash: sha256:3dc04873d3c1bfe4203975fa2b9dabb1ff97b4876fa4e178724b35b27ec05455
-    lines: 140
+    version: 7.7.0
+    last_updated: '2026-12-11T21:25:11.088534Z'
+    content_hash: sha256:8ffa92e0c6e899a4837ba6feb4202a7a4f8588c8cf8fde9ffd8b15383044d940
+    lines: 173
   detailed:
     file: detailed.md
     format: implementation_spec
     target_tokens: 35000
-    version: 7.6.0
-    last_updated: '2026-11-11T18:04:01.068320Z'
-    content_hash: sha256:24b71fe3ad5ccb9f8f102778325dbb490eab6b54d37f58c25bad456044aa86fb
-    lines: 359
+    version: 7.7.0
+    last_updated: '2026-12-11T21:25:11.088534Z'
+    content_hash: sha256:3d4a260db91dbefe33b0725aa6578043e4eace88ec78fd77435f4c5d3cc4fe88
+    lines: 414
   readme:
     file: README.md
     format: overview
-    version: 7.6.0
-    last_updated: '2026-11-11T18:04:01.068320Z'
-    content_hash: sha256:e5e928b80b608c276adbf1cfd516f6c0b26e39c9dd653088751c1dde257f3f44
-    lines: 31
+    version: 7.7.0
+    last_updated: '2026-12-11T21:25:11.088534Z'
+    content_hash: sha256:47f5534b0383571831a907f7cf0d51c8bf791f1726d479fd03142380626c1591
+    lines: 32
 sync_status:
   in_sync: true
-  last_sync: '2026-11-11T18:04:01.068320Z'
+  last_sync: '2026-12-11T21:25:11.088534Z'
   sync_direction: concise_to_detailed
   differences: []

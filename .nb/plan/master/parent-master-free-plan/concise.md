@@ -7,11 +7,12 @@ plan_id: master_parent_free_community
 # Parent Master Context Engineering Plan (Free Community Edition) — Concise Specification
 
 **Plan ID**: `master_parent_free_community`  
-**Capability Rating**: `Free Community Tier (CAP-01 to CAP-21 + Phase 1 Bootstrap)`  
-**Version**: `7.6.0`  
+**Capability Rating**: `Free Community Tier (CAP-01 to CAP-21 + CAP-37 + Phase 1 Bootstrap)`  
+**Version**: `7.7.0`  
 **Operating Modes**: `single_module` (optimized for local development)  
 **Phase 1 Bootstrap Status**: ✅ COMPLETE (2026-10-13)  
-**Phase 2 Embedded Plugin & Hook Status**: ✅ COMPLETE (2026-10-13)
+**Phase 2 Embedded Plugin & Hook Status**: ✅ COMPLETE (2026-10-13)  
+**Phase 3 Rulesync Projection Status**: ✅ MANDATORY (post-task + post-compression)
 
 ---
 
@@ -76,6 +77,32 @@ The following capabilities are now **MANDATORY** for Free Community Edition:
 
 ---
 
+## MANDATORY: Phase 3 Rulesync Unified Agent Rule Projection (CAP-37 / IMPL-3.1, Free Tier Included)
+
+**Status**: ✅ MANDATORY for the Free Community tier — local, zero-cost, no account required.
+
+1. **Single source of truth** — `.rulesync/` only (`rules/`, `mcp.json`, `models.json`, `commands/`, `subagents/`, `skills/`, `hooks/`, `permissions/`, `checks/`, `workflows/`, selected in `rulesync.jsonc`). Generated tool files are build artifacts and **never hand-edited**.
+2. **Full-matrix projection** — `rulesync generate --targets "*" --features "*"` renders all eleven features for every supported target: Claude Code, Codex CLI (`AGENTS.md`), GitHub Copilot, Cursor, Gemini CLI, OpenCode, Cline, Zed, JetBrains AI Assistant / Junie, Amp, Warp, Qwen Code, Kiro.
+3. **MANDATORY execution points** (both, in this order):
+   - **After every heavy task** — republish rules, commands, subagents, skills, model pins and permissions before handoff.
+   - **After context compression** (`CAP-03` / `CAP-25`) — compression rewrites the canonical rule and plan projections; regenerating afterwards is what keeps every tool consistent with the compressed truth.
+   - Compression **before** rulesync, rulesync **before** the Merkle seal. Running rulesync before compression is a contract violation.
+4. **Drift gate** — `rulesync generate --check --targets "*" --features "*"` must exit `0`; staleness halts sealing with `RULESYNC_PROJECTION_DRIFT` and enters the bounded self-healing loop ($N \le 3$).
+5. **Deterministic and idempotent** — unchanged inputs never rewrite outputs. `--dry-run` previews the plan; `rulesync doctor --strict` diagnoses configuration read-only.
+6. **Local toolchain** — `npx --yes rulesync@<pinned-version>`, checksum-verified single binary, or Homebrew tap. Missing runner = `RULESYNC_UNAVAILABLE` (gate failure, never a silent skip).
+
+```bash
+# Post-task and post-compression projection (MANDATORY)
+rulesync generate --targets "*" --features "*"
+
+# Drift gate before the Merkle seal (exit 1 when stale)
+rulesync generate --check --targets "*" --features "*"
+```
+
+**Lifecycle order**: `heavy task` → `context compression` → `rulesync generate` → `rulesync generate --check` → `merkle seal`.
+
+---
+
 ## 1. Executive Summary & Free Plan Scope
 
 The **Percipience Parent Master Context Engineering Plan (Free Community Edition)** delivers a deterministic, tamper-evident, and token-efficient AI-driven software engineering framework for individual developers, open-source maintainers, and community teams:
@@ -137,4 +164,10 @@ graph TD
 ./.nb/bin/percipience package --tier free
 ./.nb/bin/percipience provision --tenant tenant_community_default --tier free --target all
 ./.nb/bin/percipience permission check --tier free --feature basic_platform_tools_exposure
+
+# MANDATORY: project .rulesync/ to every agent surface (after task and after compression)
+rulesync generate --targets "*" --features "*"
+
+# Drift gate: fails when any generated tool config is stale
+rulesync generate --check --targets "*" --features "*"
 ```

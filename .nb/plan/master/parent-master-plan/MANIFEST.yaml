@@ -6,7 +6,7 @@ plan:
 schema_version: 3.0.0
 plan_id: master_parent_framework
 plan_name: Parent Master Context Engineering Framework
-version: 7.6.0
+version: 7.7.0
 layer: master
 capability_rating: Master
 status: active
@@ -17,6 +17,8 @@ essential_capabilities_implemented:
 - IMPL-1.2: Pre-Commit Hook Validator ✅ COMPLETE
 - IMPL-2.1: Agent Swarm Spawning ✅ COMPLETE
 - IMPL-2.2: Workflow Hook Registry Binding Validation ✅ COMPLETE
+- IMPL-3.1: Rulesync Mandatory Post-Task & Post-Compression Agent Rule Projection
+    ✅ COMPLETE
 - IMPL-5.1: Merkle Chain Blocking ✅ COMPLETE
 maturity:
   stage: COMPLETED
@@ -69,6 +71,8 @@ key_capabilities:
 - Multi-LLM Registry Settings Projection (Claude / Gemini / Aider / Cursor) — **PHASE
   2 ✅**
 - Sequential Plan Module Orchestration & Tiered Bundling — **PHASE 2 ✅**
+- Unified Agent Rule Projection & Mandatory Post-Task / Post-Compression Sync (CAP-37
+  / IMPL-3.1) — **PHASE 3 ✅**
 autonomous_execution:
   orchestrator_agent: agent_sequential_plan_orchestrator
   specialist_agent: agent_parent_framework_architect
@@ -81,7 +85,10 @@ autonomous_execution:
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_parent_framework
   pre_execution: percipience check --ast-prune --schema-lint
-  post_execution: cargo test --workspace
+  post_execution: cargo test --workspace && rulesync generate --targets "*" --features
+    "*"
+  post_compression: rulesync generate --targets "*" --features "*" && rulesync generate
+    --check --targets "*" --features "*"
   handover: percipience handoff issue --from agent_parent_framework_architect --to
     agent_governance_sentinel
   pre_merge_gate: percipience gate
@@ -103,30 +110,30 @@ specification_contracts:
 file_versions:
   concise:
     path: concise.md
-    version: 7.6.0
-    last_modified: '2026-11-29'
-    content_hash: b436c899ff38b1d5293c3554c81087f842a85d13fdb8375f08b30530b6c37ad4
-    line_count: 188
+    version: 7.7.0
+    last_modified: '2026-12-11'
+    content_hash: 1285139cbbef295ebc53dd3bc67976b1656c3424ddd3e19751a48fe6e7560007
+    line_count: 228
     primary_purpose: Complete specification for agentic context with Phase 1 bootstrap
       tracking
   detailed:
     path: detailed.md
-    version: 7.6.0
-    last_modified: '2026-11-29'
-    content_hash: 19f1dff9f514ed7c211a98812d5fc294cd886f124bcc00080079b0cd8f460bc0
-    line_count: 1735
+    version: 7.7.0
+    last_modified: '2026-12-11'
+    content_hash: 48b500e002698509db2680a12e674da80830a03699cb20932b5cb60cbb07baab
+    line_count: 1780
     primary_purpose: Extended implementation guide with complete capability breakdowns
   readme:
     path: README.md
-    version: 7.6.0
-    last_modified: '2026-11-29'
-    content_hash: 07c876edb034aa0b003f7750c5d5494c161e2fb12cf0956fd6da47990e6efd7d
-    line_count: 31
+    version: 7.7.0
+    last_modified: '2026-12-11'
+    content_hash: 7732c8c2089950b86d588cd022cbfc3b931ea1707eb8f9d7dac6c45eab44318a
+    line_count: 32
     primary_purpose: Quick reference and navigation
   phase1_checklist:
     path: ../PHASE_1_CAPABILITY_CHECKLIST.md
     version: 1.0.0
-    last_modified: '2026-11-29'
+    last_modified: '2026-12-11'
     content_hash: 41f4e78f14d1cca1d2e3edcb4f5f5bd8dc47b55a9c3db36353e6aa1676cceae7
     line_count: 335
     primary_purpose: Absolute implementation tracker for Phase 1-4 essential capabilities
@@ -159,27 +166,27 @@ versions:
     file: concise.md
     format: token_optimized
     target_tokens: 3500
-    version: 7.6.0
-    last_updated: '2026-11-11T18:04:01.078260Z'
-    content_hash: sha256:d3cc67d66e2aaa75bd0bdbf02e5c640024b018b6b969e55cc5738fedd1cc5fce
-    lines: 192
+    version: 7.7.0
+    last_updated: '2026-12-11T21:25:11.088534Z'
+    content_hash: sha256:1285139cbbef295ebc53dd3bc67976b1656c3424ddd3e19751a48fe6e7560007
+    lines: 228
   detailed:
     file: detailed.md
     format: implementation_spec
     target_tokens: 35000
-    version: 7.6.0
-    last_updated: '2026-11-11T18:04:01.078260Z'
-    content_hash: sha256:6429578220aa7cb87642604b44b10f513c5c31402ecf48fb580af2a637c3e215
-    lines: 1693
+    version: 7.7.0
+    last_updated: '2026-12-11T21:25:11.088534Z'
+    content_hash: sha256:48b500e002698509db2680a12e674da80830a03699cb20932b5cb60cbb07baab
+    lines: 1780
   readme:
     file: README.md
     format: overview
-    version: 7.6.0
-    last_updated: '2026-11-11T18:04:01.078260Z'
-    content_hash: sha256:07c876edb034aa0b003f7750c5d5494c161e2fb12cf0956fd6da47990e6efd7d
-    lines: 31
+    version: 7.7.0
+    last_updated: '2026-12-11T21:25:11.088534Z'
+    content_hash: sha256:7732c8c2089950b86d588cd022cbfc3b931ea1707eb8f9d7dac6c45eab44318a
+    lines: 32
 sync_status:
   in_sync: true
-  last_sync: '2026-11-11T18:04:01.078260Z'
+  last_sync: '2026-12-11T21:25:11.088534Z'
   sync_direction: concise_to_detailed
   differences: []

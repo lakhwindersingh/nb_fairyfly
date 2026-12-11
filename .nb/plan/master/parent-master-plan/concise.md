@@ -1,11 +1,12 @@
 # Master Parent Context Engineering Framework (Concise Agentic Specification)
 
 **Plan ID**: `master_parent_framework`  
-**Capability Rating**: `Master (CAP-01 to CAP-36)`  
-**Version**: `7.6.0`  
+**Capability Rating**: `Master (CAP-01 to CAP-37)`  
+**Version**: `7.7.0`  
 **Operating Modes**: `single_module | multi_module`  
 **Phase 1 Bootstrap Status**: ✅ COMPLETE (2026-10-13)  
-**Phase 2 Registry & Hook Synchronization Status**: ✅ COMPLETE (2026-10-13)
+**Phase 2 Registry & Hook Synchronization Status**: ✅ COMPLETE (2026-10-13)  
+**Phase 3 Rulesync Projection Status**: ✅ MANDATORY (post-task + post-compression)
 
 ---
 
@@ -76,6 +77,38 @@ The following capabilities extend the Phase 1 bootstrap and are **MANDATORY** fo
 
 ---
 
+## MANDATORY: Phase 3 Rulesync Unified Agent Rule Projection (CAP-37 / IMPL-3.1)
+
+**Status**: ✅ MANDATORY for every deployment — Free, Team, Business, Enterprise.
+
+`rulesync` is the external projection layer that keeps every AI coding tool's rule surface faithful to one canonical source. It complements `IMPL-2.2`: the internal registry synchronizer governs what Percipience knows, rulesync governs what every agent *reads*.
+
+1. **Single source of truth** — `.rulesync/` only: `rules/`, `mcp.json`, `models.json`, `commands/`, `subagents/`, `skills/`, `hooks/`, `permissions/`, `checks/`, `workflows/`, selected in `rulesync.jsonc`. Generated tool files are build artifacts and are **never hand-edited**.
+2. **Full-matrix projection** — `rulesync generate --targets "*" --features "*"` renders all eleven features for every supported target: Claude Code (`CLAUDE.md`, `.claude/`), Codex CLI (`AGENTS.md`, `.codex/`), GitHub Copilot, Cursor, Gemini CLI, OpenCode, Cline, Zed, JetBrains AI Assistant / Junie, Amp, Warp, Qwen Code, Kiro, and the shared `AGENTS.md` standard.
+3. **MANDATORY execution points** (both, in this order):
+   - **After every heavy task** — republish newly authored rules, commands, subagents, skills, model pins and permissions before handoff.
+   - **After context compression** (`CAP-03` / `CAP-25`) — compression rewrites the canonical rule and plan projections; regenerating afterwards is what stops every non-Claude tool from holding a stale copy.
+   - Compression **before** rulesync, rulesync **before** the Merkle seal. Running rulesync before compression is a contract violation.
+4. **Drift gate** — `rulesync generate --check --targets "*" --features "*"` must exit `0`; a non-empty mutation plan halts `sealing_hook` with `RULESYNC_PROJECTION_DRIFT`, reports offending paths from the versioned `plan` object, and enters the bounded heal loop ($N \le 3$).
+5. **Deterministic and idempotent** — unchanged inputs never rewrite outputs; safe to run on every task and cheap inside a hook. `rulesync generate --dry-run` previews the write/delete plan; `rulesync doctor --strict` diagnoses configuration read-only.
+6. **Pinned toolchain** — `npx --yes rulesync@<pinned-version>` in CI, or the checksum-verified single binary / Homebrew tap locally. A missing runner is `RULESYNC_UNAVAILABLE` (gate failure, never a silent skip).
+
+```bash
+# Post-task and post-compression projection (MANDATORY)
+rulesync generate --targets "*" --features "*"
+
+# Drift gate before the Merkle seal (exit 1 when out of date)
+rulesync generate --check --targets "*" --features "*"
+
+# Read-only preview and configuration diagnosis
+rulesync generate --dry-run --targets "*" --features "*"
+rulesync doctor --strict
+```
+
+**Lifecycle order**: `heavy task` → `context compression` → `rulesync generate` → `rulesync generate --check` → `merkle seal`.
+
+---
+
 ## 1. Executive Summary & Core Architectural Invariants
 
 The **Parent Master Context Engineering Framework** establishes an enterprise-grade, domain-agnostic agentic orchestration standard designed to eliminate context poisoning, prevent regression loops, enforce cryptographic auditability, and slash LLM token burn by 50%–70% across heterogeneous software systems.
@@ -99,7 +132,7 @@ graph TD
 
 ---
 
-## 2. Thirty-Six (36) Foundational Capabilities (CAP-01 to CAP-36)
+## 2. Thirty-Seven (37) Foundational Capabilities (CAP-01 to CAP-37)
 
 1. **CAP-01: Autonomous MVS Input Derivation**: Auto-normalizes sparse specs (OpenAPI, Markdown, Jira exports) in `user/inputs/` into an Abstract Semantic Graph (ASG) to bootstrap systems without manual boilerplate.
 2. **CAP-02: Context Poisoning Detection & Incremental Replay**: Continuous purity audits; isolates hallucinations into `user/hitl/poisoning_quarantine.md` and rolls back to clean recovery point $RP_k$.
@@ -140,6 +173,7 @@ graph TD
 34. **CAP-34: Cross-Plugin IDE Synchronizer**: Seamless state and contract sync across JetBrains (IntelliJ/PyCharm) and VSCode extensions, plus multi-LLM settings projection (Claude Code, Gemini CLI, Aider, Cursor CLI) driven by the `AgentRegistrySynchronizer`.
 35. **CAP-35: Dual-Format Plan Synchronization Engine**: Automated SHA-256 versioning maintaining bi-directional consistency between concise and detailed specifications.
 36. **CAP-36: Commercial Pricing Tier Packaging & Cross-Platform Provisioning**: End-to-end packaging, filtering, and provisioning of runtime assets and licenses across IntelliJ, VSCode, and SaaS Portal per commercial tiers (`plan_free`, `plan_team`, `plan_business`, `plan_enterprise`).
+37. **CAP-37: Unified Agent Rule Projection & Mandatory Post-Task / Post-Compression Synchronization (`IMPL-3.1`)**: `.rulesync/` as the single canonical source of agent policy, projected to every supported AI tool by `rulesync generate --targets "*" --features "*"`. **MANDATORY** after every heavy task and after context compression, with a `--check` drift gate that halts the Merkle seal on stale projections. See the Phase 3 block above.
 
 ---
 
@@ -185,4 +219,10 @@ percipience/
 
 # Orchestrate a plan's submodules (also reconciles all LLM settings registries)
 ./.nb/bin/percipience plan orchestrate --plan-dir .nb/plan/master/enterprise-ui-design-system
+
+# MANDATORY: project .rulesync/ to every agent surface (after task and after compression)
+rulesync generate --targets "*" --features "*"
+
+# Drift gate: fails when any generated tool config is stale
+rulesync generate --check --targets "*" --features "*"
 ```
