@@ -5,6 +5,7 @@ members = [
     "workplace/crates/percipience-security",
     "workplace/crates/percipience-orchestrator",
     "workplace/crates/percipience-packager",
+    "workplace/crates/percipience-fleet",
     "workplace/crates/percipience-server",
     "workplace/crates/percipience-lsp",
     "workplace/crates/percipience-cli",
