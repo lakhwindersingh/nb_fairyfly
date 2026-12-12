@@ -2,8 +2,8 @@
 
 > **Standard:** Enterprise Autonomous CI/CD Plugin Specification  
 > **Schema:** [`agentic/templates/custom_agent_template.yaml`](/.nb/agentic/templates/custom_agent_template.yaml)  
-> **Engine:** [`.nb/core/agent_plugin_engine.py`](/.nb/core/agent_plugin_engine.py)  
-> **Control Plane Subcommand:** `./.nb/bin/percipience agent {create, integrate, run, rollback, list}`  
+> **Engine:** [`workplace/core/agent_plugin_engine.py`](/workplace/core/agent_plugin_engine.py)  
+> **Control Plane Subcommand:** `./percipience agent {create, integrate, run, rollback, list}`  
 
 ---
 

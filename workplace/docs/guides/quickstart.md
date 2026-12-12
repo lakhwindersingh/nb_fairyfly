@@ -49,26 +49,26 @@ For complete details on container architecture, IPC endpoints, and volume mounts
 
 ### Installation & Initialization
 ```bash
-# Verify CLI execution
-chmod +x .nb/bin/percipience
-./.nb/bin/percipience --help
+# Verify CLI execution (binary at workspace root)
+chmod +x ./percipience
+./percipience --help
 ```
 
 ### Bootstrapping Your Repository (Quad-Space Architecture)
 ```bash
 # Initialize workspace into Quad-Space structure with Master Plan:
-./.nb/bin/percipience init --mode multi_module --parent-plan .nb/plan/master/parent-master-free-plan/detailed.md
+./percipience init --mode multi_module --parent-plan .nb/plan/master/parent-master-free-plan/detailed.md
 ```
 
 ### Auditing Context Health & Merkle Chain
 ```bash
-./.nb/bin/percipience audit --enforce-merkle-chain --min-maturity 0.85
+./percipience audit --enforce-merkle-chain --min-maturity 0.85
 ```
 
 ### Running Autonomous 7-Stage CI/CD Gatekeeper
 ```bash
 # Execute PR gatekeeper, verify AST signatures, and seal block into WORM vault:
-./.nb/bin/percipience gate
+./percipience gate
 ```
 
 ---

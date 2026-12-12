@@ -46,7 +46,7 @@ flowchart TD
    - Synchronizes any drift between code implementations and architectural markdown files.
 
 6. **Stage 6: Living Documentation & Mermaid Visualizer (`agent_living_doc_architect`)**:
-   - Parses and validates all Mermaid diagram syntax across all 53+ markdown files in `workplace/docs/`.
+   - Parses and validates all Mermaid diagram syntax across all 66+ markdown files in `workplace/docs/`.
    - Ensures no rendering errors, invalid HTML tags, or unquoted labels exist.
 
 7. **Stage 7: Cryptographic Merkle State Sealing & S3 WORM Vault Mirroring (`platform.merkle_ledger`)**:
@@ -60,8 +60,8 @@ flowchart TD
 ### Local CLI Execution
 ```bash
 # Execute full 7-stage gatekeeper locally
-chmod +x .nb/bin/percipience
-./.nb/bin/percipience gate
+chmod +x ./percipience
+./percipience gate
 ```
 
 ### Containerized Execution (Hermetic Docker Test Runner)
@@ -90,9 +90,9 @@ jobs:
           python-version: '3.11'
       - name: Execute Autonomous CI/CD Gate
         run: |
-          chmod +x .nb/bin/percipience
-          ./.nb/bin/percipience gate
-          ./.nb/bin/percipience audit --enforce-merkle-chain --min-maturity 0.85
+          chmod +x ./percipience
+          ./percipience gate
+          ./percipience audit --enforce-merkle-chain --min-maturity 0.85
 ```
 
 ### GitLab CI Integration (`.gitlab-ci.yml`)
@@ -104,9 +104,9 @@ percipience_gatekeeper:
   stage: verify
   image: python:3.11-slim
   script:
-    - chmod +x .nb/bin/percipience
-    - ./.nb/bin/percipience gate
-    - ./.nb/bin/percipience audit --enforce-merkle-chain --min-maturity 0.85
+    - chmod +x ./percipience
+    - ./percipience gate
+    - ./percipience audit --enforce-merkle-chain --min-maturity 0.85
   artifacts:
     paths:
       - workplace/docs/reports/token_savings_report.md

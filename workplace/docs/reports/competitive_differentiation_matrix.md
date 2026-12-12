@@ -171,7 +171,7 @@ graph TD
 
 ## 4. Current Engineering Verification State
 
-- **Automated PR Gatekeeper:** Fully integrated and validated across 7 verification stages (`./.nb/bin/percipience gate`).
+- **Automated PR Gatekeeper:** Fully integrated and validated across 7 verification stages (`./percipience gate`).
 - **Test Suite Pass Rate:** 100% across all 47 master capability tests and portal integration suites.
 - **Local Container Testing:** Verified multi-container topology (`./workplace/infra/docker/docker-test.sh test`).
 - **Interactive Web Portal:** Live and navigable under Tab 3 (`Comparatives`) and Tab 15 (`Swarm Governance`) of the Percipience Portal server.

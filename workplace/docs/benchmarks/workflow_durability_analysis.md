@@ -144,13 +144,13 @@ Each dimension is quantified on a scale of `0.00` to `1.00` against empirical te
 ---
 
 ## 4. Benchmark Provenance & References
-- **Swarm DAG Orchestrator**: `.nb/core/dynamic_dag_orchestrator.py`
-- **Self-Reflection Engine**: `.nb/core/self_reflection_engine.py`
-- **Agent Memory Engine**: `.nb/core/agent_memory_engine.py`
-- **Capability Access Guard**: `.nb/core/agent_capability_guard.py`
-- **Tool Contract Validator**: `.nb/core/tool_contract_validator.py`
+- **Swarm DAG Orchestrator**: `workplace/core/workflow_orchestrator.py`
+- **Self-Reflection Engine**: `workplace/core/self_reflection_engine.py`
+- **Agent Memory Engine**: `workplace/core/agent_memory_engine.py` (via `AgentMemoryEngine`)
+- **Capability Access Guard**: `workplace/core/agent_capability_guard.py`
+- **Tool Contract Validator**: `workplace/core/tool_contract_validator.py`
 - **Docker Testing Harness**: `workplace/infra/docker/`
-- **Audit Verification Engine**: `.nb/core/maturity_evaluator.py`
-- **Living Documentation Engine**: `.nb/core/living_doc_engine.py`
-- **WORM Storage Egress Vault**: `.nb/core/worm_egress.py`
+- **Audit Verification Engine**: `workplace/core/agent_benchmark_harness.py`
+- **Living Documentation Engine**: `workplace/core/agent_registry_synchronizer.py`
+- **WORM Storage Egress Vault**: `.nb/workspaces/worm_vault/` (block_*.json)
 - **Ledger Block Anchor**: Merkle Block `2417+` (`context/ledger/context_ledger.yaml`)

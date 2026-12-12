@@ -146,7 +146,7 @@ The following structured engineering tasks codify the simplification initiative 
 - **Acceptance Criteria**: Portal Tab 14 renders with zero sliders; policy updates submit cleanly via `POST /api/governance/project-policy`; UI test suite passes.
 
 ### TODO-SIMP-03: Collapse Project Policy Engine Schemas into 5-Point Control Surface (P1)
-- **Target Subsystems**: `workplace/core/project_policy_engine.py`, `.nb/core/project_policy_engine.py`.
+- **Target Subsystems**: `workplace/core/project_policy_engine.py`.
 - **Scope & Objectives**:
   - Refactor `ProjectPolicy` dataclass to expose the minimal 5-point surface: `tenant_id`, `project_id`, `environment` (`development` | `production`), `vcs_repository`, `hitl_quarantine_webhook`.
   - Embed invariant getters (`get_attention_quotas()`, `get_ast_pruning_policy()`, `get_self_healing_sla()`, `get_cognitive_routing_policy()`) that return the codified platform standards directly, eliminating variable overrides while maintaining seamless backward compatibility for legacy callers.

@@ -1,16 +1,18 @@
 # System Architecture & C4 Topologies
 
-> **Autonomously Synchronized**: 2026-09-19T16:00:00+00:00  
+> **Autonomously Synchronized**: 2026-12-11T00:00:00+00:00  
 > **Engine**: `agent_living_doc_architect` (CAP-21)  
 > **Diagram Validation**: ✅ Valid Mermaid
 
 ## Overview
 This document visualizes the complete high-level system topology, container boundaries, IDE plugin extensions, and communication pathways of the Percipience Context Engineering platform across Free Community, Team, Business, and Enterprise tiers.
 
+> **Platform Status (December 2026)**: Phase 2 fully delivered (Swarm Governance, Dynamic DAG Orchestrator, Docker Testing Harness). Phase 3 active (Parallel Auto-Heal Swarm, Jira/Linear Ingestion). Security Mesh (`generic_multitenant_security_mesh`), Enterprise UI Design System (`enterprise_ui_design_system`), and Cloud-Agnostic Infrastructure Substrate (`master_cloud_agnostic_infrastructure_substrate`) plans are layered and active.
+
 ```mermaid
 graph TD
   subgraph Client_Layer["Client & Developer Interface Layer"]
-    CLI["CLI Control Plane<br/>(.nb/bin/percipience)"]
+    CLI["CLI Control Plane<br/>(./percipience — workspace root)"]
     IntelliJ["IntelliJ IDEA / PyCharm Plugin<br/>(mod_intellij_plugin: ToolWindow + StatusBar)"]
     VSCode["VSCode Extension<br/>(mod_vscode_extension: LSP IPC + Webview)"]
     WebPortal["Percipience SaaS Cloud Portal<br/>(Portal Server: Plan Matrix, Gateway, Client Space)"]
@@ -18,7 +20,7 @@ graph TD
   end
 
   subgraph Gateway_Enclave["Secure Context Gateway (Option 1)"]
-    GW["Context Gateway Enclave<br/>(.nb/core/context_gateway.py)"]
+    GW["Context Gateway Enclave<br/>(workplace/core/kms_broker.py + Context Gateway)"]
     KMS["CMEK Secret Key Broker<br/>(arn:aws:kms:percipience-gateway)"]
     RAMEnclave["In-Memory RAM Vault<br/>(0.0% Client Plan Exposure)"]
   end
@@ -80,9 +82,26 @@ graph TD
 ```
 
 ### Component Topologies
-- **Client & Developer Interface Layer**: Host environment containing CLI (`.nb/bin/percipience`), IntelliJ/PyCharm Kotlin Plugin (`mod_intellij_plugin`), VSCode Extension (`mod_vscode_extension`), and Web Portal (`workplace/portal/server.py`).
+- **Client & Developer Interface Layer**: Host environment containing CLI (`./percipience` at workspace root, also symlinked as `.nb/bin/percipience`), IntelliJ/PyCharm Kotlin Plugin (`mod_intellij_plugin`), VSCode Extension (`mod_vscode_extension`), and Web Portal (`workplace/portal/server.py`).
 - **Sandbox Source Permission Broker**: Brokers file read and write access for third-party IDE AI plugins (GitHub Copilot, Continue, Cody, JetBrains AI), enforcing AST token reduction by default (`READ_SOURCE_PRUNED`) and protecting immutable ledger zones (`DENY_IMMUTABLE`).
 - **Context Gateway (Option 1)**: Architectural enclave ensuring 0% client-side plan exposure with in-flight prompt injection and `.nbpack` encrypted archives.
-- **Orchestration Layer**: Quad-Space engine with cognitive tiering, POSIX PID-probed worktrees, and Autonomous CI/CD workflows (`basic_autonomous_cicd.yaml`).
-- **Specialist Agent Fleet**: Pre-configured CI/CD subagents enforcing security, SemVer contracts, test stability, and living documentation.
-- **Plan Tier Matrix & Boundary Ceilings**: 4 architectural tiers (`plan_free`, `plan_team`, `plan_business`, `plan_enterprise`) with strict isolation and concurrency ceilings.
+- **Orchestration Layer**: Quad-Space engine with cognitive tiering, POSIX PID-probed worktrees, Autonomous CI/CD workflows (`basic_autonomous_cicd.yaml`), and Dynamic DAG Orchestrator with Kahn acyclicity enforcement.
+- **Specialist Agent Fleet**: Pre-configured CI/CD subagents enforcing security, SemVer contracts, test stability, and living documentation. 50 custom agents registered across 7 delivery workflows.
+- **Plan Tier Matrix & Boundary Ceilings**: 4 architectural tiers (`plan_free`, `plan_team`, `plan_business`, `plan_enterprise`) with strict isolation and concurrency ceilings. 14 active layerable plans (7 master + 5 L1 domain + security mesh + enterprise UI design system).
+
+### Layered Platform Plans (Active)
+
+| Plan ID | Type | Description |
+| :--- | :--- | :--- |
+| `master_parent_framework` | Master | Core Quad-Space invariants, 35+ capabilities (CAP-01–CAP-35) |
+| `master_parent_free_community` | Master | Free Community tier specifications |
+| `generic_multitenant_security_mesh` | Master | Multi-tenant ReBAC, adaptive authentication, Zero-Trust MFA, PII protection |
+| `enterprise_ui_design_system` | Master | Unified design tokens, component library, WCAG 2.1 AA |
+| `master_cloud_agnostic_infrastructure_substrate` | Master | Multi-cloud deployment mesh (OpenShift, GCP, AWS, Azure) |
+| `master_sequential_plan_orchestrator` | Master | Sequential plan zero-drift orchestration |
+| `domain_plan_assessment_space` | Master | Plan viability assessment and cost-benefit analysis |
+| `domain_saas_portal` | L1 | Enterprise SaaS portal and web platform |
+| `domain_intellij_pycharm_plugin` | L1 | IntelliJ/PyCharm IDE plugin |
+| `domain_vscode_plugin` | L1 | VSCode extension and LSP space |
+| `domain_tiered_wheel_packaging` | L1 | Rust binary and polyglot packaging |
+| `domain_npx_installer` | L1 | NPX instant execution bootstrapper |

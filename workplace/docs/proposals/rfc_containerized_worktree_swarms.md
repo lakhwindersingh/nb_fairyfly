@@ -59,7 +59,7 @@ flowchart TD
    - The LLM CLI is invoked with a pointer to the governing plan specification (e.g., `.nb/plan/master/parent-master-free-plan/detailed.md`).
    - Claude Code CLI automatically ingests `.percipience_claude_context.md` (or symlinked `CLAUDE.md`) to enforce project invariants.
 4. **Pre-Merge Verification Gate**:
-   - Before any code from the worktree is merged back into `main`, `./.nb/bin/percipience gate` executes inside the container to verify AST complexity, contract backward-compatibility, and test suite pass rates.
+   - Before any code from the worktree is merged back into `main`, `./percipience gate` executes inside the container to verify AST complexity, contract backward-compatibility, and test suite pass rates.
 
 ---
 
@@ -178,7 +178,7 @@ Below are the drafted backlog items designed to be reviewed and incorporated int
 
 ### `TODO-DEWS-07`: Percipience CLI Remote Dispatch Subcommand
 * **Component:** `.nb/bundles/package_plan_business/bin/percipience`, `.nb/bin/percipience`
-* **Description:** Add `./.nb/bin/percipience swarm dispatch --remote <fleet-url> --plan <path> --sync-back <target-wt>` to wrap bundle creation, API dispatch, progress polling, and local unbundle checkout into a seamless developer command.
+* **Description:** Add `./percipience swarm dispatch --remote <fleet-url> --plan <path> --sync-back <target-wt>` to wrap bundle creation, API dispatch, progress polling, and local unbundle checkout into a seamless developer command.
 * **Acceptance Criteria:** Single CLI command dispatches local plan, displays live remote container wave progress in terminal, and checks out verified code locally.
 
 ### `TODO-DEWS-08`: Portal Fleet Telemetry & Swarm Dashboard Tab

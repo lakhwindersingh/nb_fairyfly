@@ -1,6 +1,6 @@
 # Active Layered Domain Extensions
 
-> **Autonomously Synchronized**: 2026-09-19T16:00:00+00:00  
+> **Autonomously Synchronized**: 2026-12-11T00:00:00+00:00  
 > **Engine**: `agent_living_doc_architect` (CAP-21)  
 > **Diagram Validation**: ✅ Valid Mermaid
 
@@ -43,5 +43,25 @@ graph TD
     TierMatrix --> RBAC
     RBAC --> StripeWebhook
     StripeWebhook --> WCAG
+  end
+
+  subgraph SecurityMesh["Multi-Tenant Security Mesh (generic_multitenant_security_mesh)"]
+    ReBAC["OpenFGA/Zanzibar ReBAC Graph<br/>(Relationship Tuple Authorization)"]
+    ZeroTrust["Zero-Trust mTLS Authorization<br/>(SPIFFE/SPIRE Workload Identity)"]
+    PIIVault["NIST SP 800-38G FPE PII Vault<br/>(Format-Preserving Encryption)"]
+    FIPS["FIPS 140-3 KMS Envelope Encryption<br/>(CMEK Tenant Key Isolation)"]
+    ReBAC --> ZeroTrust
+    ZeroTrust --> PIIVault
+    PIIVault --> FIPS
+  end
+
+  subgraph EnterpriseUI["Enterprise UI Design System (enterprise_ui_design_system)"]
+    DesignTokens["Design Tokens & Theming Engine<br/>(CSS Custom Properties, Dark/Light Schemes)"]
+    CoreComponents["Core Component Library<br/>(Buttons, Inputs, Modals, Tables)"]
+    GovernanceWidgets["Complex Data & Governance Widgets<br/>(DAG Visualizer, Merkle Explorer, HITL Console)"]
+    UIDesignTokens["WCAG 2.1 AA Compliance<br/>(Colour Contrast & Accessibility Validation)"]
+    DesignTokens --> CoreComponents
+    CoreComponents --> GovernanceWidgets
+    GovernanceWidgets --> UIDesignTokens
   end
 ```

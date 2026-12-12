@@ -1,7 +1,7 @@
 # Agent Swarm Coordination & Governance Guide (Section 17.1)
 
 > **Governing Spec:** [`.nb/plan/master/parent-master-free-plan/detailed.md`](/.nb/plan/master/parent-master-free-plan/detailed.md) (Section 17.1)  
-> **Core Subsystems:** [`.nb/core/dynamic_dag_orchestrator.py`](/.nb/core/dynamic_dag_orchestrator.py), [`.nb/core/self_reflection_engine.py`](/.nb/core/self_reflection_engine.py), [`.nb/core/agent_memory_engine.py`](/.nb/core/agent_memory_engine.py), [`.nb/core/agent_capability_guard.py`](/.nb/core/agent_capability_guard.py), [`.nb/core/tool_contract_validator.py`](/.nb/core/tool_contract_validator.py)  
+> **Core Subsystems:** [`workplace/core/workflow_orchestrator.py`](/workplace/core/workflow_orchestrator.py), [`workplace/core/self_reflection_engine.py`](/workplace/core/self_reflection_engine.py), [`workplace/core/agent_memory_engine.py`](/workplace/core/agent_memory_engine.py), [`workplace/core/agent_capability_guard.py`](/workplace/core/agent_capability_guard.py), [`workplace/core/tool_contract_validator.py`](/workplace/core/tool_contract_validator.py)  
 > **Portal Dashboard:** Tab 15 (`#swarm-governance`) on `http://localhost:3000`  
 
 ---

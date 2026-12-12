@@ -70,9 +70,10 @@ All core platform pillars were strictly safeguarded during this reorganization:
 - All 7 custom autonomous delivery flows (`basic_autonomous_cicd.yaml`, `commercial_packaging_provisioning_flow.yaml`, `enterprise_sdlc.yaml`, `intellij_pycharm_plugin_delivery_flow.yaml`, etc.) and 29 specialist agents verified intact.
 - Multi-pass Reflexion prompt prefix pinning in `derivation_prompt.md` verified pure.
 
-### 5. Runtime Logic & Engines (`.nb/core/`)
-- All 71 core Python modules in `.nb/core/` operational.
-- Unified `AgentMemoryEngine` directory resolution in `.nb/core/agent_memory_engine.py` and `workplace/core/agent_memory_engine.py`.
+### 5. Runtime Logic & Engines (`workplace/core/`)
+- All 51 core Python modules in `workplace/core/` operational.
+- Unified `AgentMemoryEngine` directory resolution in `workplace/core/agent_memory_engine.py`.
+- Note: `.nb/core/` Python runtime path was consolidated into `workplace/core/` during the Q4 2026 reorganization.
 
 ---
 

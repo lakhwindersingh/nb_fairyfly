@@ -5,7 +5,7 @@
 > **Target Release:** Q4 2026 – Q3 2027  
 > **Status:** Production Architecture & Engineering Methodology  
 > **Governing Spec:** [`.nb/plan/archive/old_structure/CEaasS/play_3_enterprise_context_engineering_os_plan.md`](/.nb/plan/archive/old_structure/CEaasS/play_3_enterprise_context_engineering_os_plan.md)  
-> **Core Engine:** [`.nb/core/token_optimizer_suite.py`](/.nb/core/token_optimizer_suite.py)  
+> **Core Engine:** [`workplace/core/tree_sitter_daemon.py`](/workplace/core/tree_sitter_daemon.py)  
 
 ---
 
@@ -102,17 +102,17 @@ Token compression settings are centrally configured in [`.nb/config/token_compre
 ### 3.2. CLI Management Commands
 ```bash
 # Check current configuration and active strategies
-./.nb/bin/percipience tokens status
+./percipience tokens status
 
 # Switch compression preset mode
-./.nb/bin/percipience tokens set-mode aggressive
+./percipience tokens set-mode aggressive
 
 # Enable / Disable specific strategy
-./.nb/bin/percipience tokens set-strategy diagnostic_log_slicing on
-./.nb/bin/percipience tokens set-strategy git_diff_pruning on
+./percipience tokens set-strategy diagnostic_log_slicing on
+./percipience tokens set-strategy git_diff_pruning on
 
 # Optimize a single file or diff payload
-./.nb/bin/percipience tokens optimize --file .nb/core/auth.py
+./percipience tokens optimize --file .nb/core/auth.py
 ```
 
 ### 3.3. Web Portal Interactive Controls

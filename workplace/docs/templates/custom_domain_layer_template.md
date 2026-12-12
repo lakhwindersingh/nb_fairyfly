@@ -248,10 +248,10 @@ python3 .nb/plan/scripts/sync_plan_versions.py
 bash .nb/plan/scripts/validate.sh
 
 # 3. Package into sealed .nbpack envelope
-./.nb/bin/percipience layer pack \
+./percipience layer pack \
   --plan .nb/plan/{{LAYER_LEVEL}}/{{DOMAIN_SLUG}}/concise.md \
   --output .nb/bundles/{{DOMAIN_SLUG}}_domain.nbpack
 
 # 4. Run PR Gatekeeper verification
-./.nb/bin/percipience gate
+./percipience gate
 ```

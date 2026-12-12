@@ -11,11 +11,28 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-for p_dir in [REPO_ROOT, REPO_ROOT / ".nb", REPO_ROOT / ".nb" / "core", REPO_ROOT / "workplace"]:
+for p_dir in [
+    REPO_ROOT,
+    REPO_ROOT / ".nb",
+    REPO_ROOT / ".nb" / "core",
+    REPO_ROOT / ".nb" / "core_legacy",
+    REPO_ROOT / "workplace",
+]:
     p_str = str(p_dir)
-    if p_str in sys.path:
+    if p_dir.exists() and p_str in sys.path:
         sys.path.remove(p_str)
-    sys.path.insert(0, p_str)
+    if p_dir.exists():
+        sys.path.insert(0, p_str)
+
+# `workplace/core` and `.nb/core_legacy` both provide the `core` package in
+# this repo layout; extend the package path so legacy-only modules resolve.
+import core as _core_pkg  # type: ignore
+
+_legacy_core = REPO_ROOT / ".nb" / "core_legacy"
+if _legacy_core.exists():
+    _lp = str(_legacy_core)
+    if hasattr(_core_pkg, "__path__") and _lp not in _core_pkg.__path__:
+        _core_pkg.__path__.append(_lp)
 
 from core.ast_optimizer import ASTOptimizer
 from core.merkle_engine import MerkleEngine

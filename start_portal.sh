@@ -10,7 +10,7 @@ HOST="${PORTAL_HOST:-0.0.0.0}"
 LOG_LEVEL="${PORTAL_LOG_LEVEL:-info}"
 
 # Set required environment variables
-export PYTHONPATH=".:.nb:.nb/core:workplace:workplace/core"
+export PYTHONPATH=".:.nb:.nb/core:.nb/core_legacy:workplace:workplace/core"
 export PERCIPIENCE_DEV_MODE=1
 export PERCIPIENCE_TERMINAL_MODE=1
 
@@ -51,11 +51,17 @@ fi
 echo "🔄 Starting FastAPI server with uvicorn..."
 echo ""
 
+RELOAD_DIRS=(--reload-dir . --reload-dir ../core)
+# Watch legacy .nb core dirs if present (repo layout varies across versions)
+for d in ../../.nb/core ../../.nb/core_legacy; do
+    if [ -d "$d" ]; then
+        RELOAD_DIRS+=(--reload-dir "$d")
+    fi
+done
+
 cd workplace/portal && uvicorn server:app \
     --host "$HOST" \
     --port "$PORT" \
     --reload \
-    --reload-dir . \
-    --reload-dir ../core \
-    --reload-dir ../../.nb/core \
+    "${RELOAD_DIRS[@]}" \
     --log-level "$LOG_LEVEL"
