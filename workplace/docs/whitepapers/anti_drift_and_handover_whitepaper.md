@@ -1,3 +1,10 @@
+<div style="background:#0A1628;color:#fff;padding:12px 24px;border-radius:6px;margin-bottom:20px;display:flex;align-items:center;gap:16px;">
+  <strong style="font-size:1.1em;letter-spacing:0.04em;">NEUTRON BINARY LLC</strong>
+  <span style="opacity:0.5;margin:0 4px;">|</span>
+  <span style="opacity:0.85;">Percipience Context Engineering OS</span>
+  <span style="margin-left:auto;font-size:0.8em;opacity:0.6;">Whitepapers</span>
+</div>
+
 # Whitepaper: Anti-Drift & Multi-Agent Handover Integrity in Autonomous Software Engineering
 ## Mathematical Formulations, Cryptographic Token Verification, and Dual-Reconciliation Governance for Zero-Drift Swarms
 

@@ -1,3 +1,10 @@
+<div style="background:#0A1628;color:#fff;padding:12px 24px;border-radius:6px;margin-bottom:20px;display:flex;align-items:center;gap:16px;">
+  <strong style="font-size:1.1em;letter-spacing:0.04em;">NEUTRON BINARY LLC</strong>
+  <span style="opacity:0.5;margin:0 4px;">|</span>
+  <span style="opacity:0.85;">Percipience Context Engineering OS</span>
+  <span style="margin-left:auto;font-size:0.8em;opacity:0.6;">Reports</span>
+</div>
+
 # 🎯 Multi-Agent Quality & Continuous Evaluation Scorecard
 > **Audit Timestamp**: `2026-10-07T16:24:34.454194+00:00`  
 > **Overall Grade**: **`A+`** | **Merkle Anchor**: `RP_BENCHMARK_cf5b53e4a69f`
