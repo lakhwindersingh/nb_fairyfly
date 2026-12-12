@@ -5265,5 +5265,51 @@
     ],
     "error_message": null,
     "merkle_block_id": null
+  },
+  "job_dews_1797109856_52b67e": {
+    "job_id": "job_dews_1797109856_52b67e",
+    "status": "SUCCESS",
+    "plan_path": "/Users/lakhwinder/PycharmProjects/nb_fairyfly/.nb/plan/test/concise.md",
+    "target_module": "workplace/core",
+    "agent_id": "agent_unit_worker",
+    "created_at_utc": "2026-12-12T21:10:56.002225+00:00",
+    "updated_at_utc": "2026-12-12T21:10:59.867279+00:00",
+    "worker_slot_id": "worker_slot_01",
+    "bundle_sha256": null,
+    "result_bundle_path": "/Users/lakhwinder/PycharmProjects/nb_fairyfly/.nb/workspaces/bundles/bundle_9d6a57e4447c.bundle",
+    "result_bundle_sha256": "384ed979286a8836989eca233d04551baf7867f9cce065c014fc84f3aa3838cc",
+    "duration_ms": 462.2540473937988,
+    "exit_code": 0,
+    "logs": [
+      "[2026-12-12T21:10:56.002225+00:00] Job job_dews_1797109856_52b67e enqueued.",
+      "[2026-12-12T21:10:56.002237+00:00] Allocated to slot worker_slot_01 on runner-container-alpha-01.",
+      "[2026-12-12T21:10:56.002246+00:00] Acquired Redlock lease: worktree:workplace/core:agent_unit_worker (Token: redlock_worktree:workplace/core:agent_unit_worker_1797109856002).",
+      "[2026-12-12T21:10:59.867279+00:00] Execution completed with status: SUCCESS in 462.3ms."
+    ],
+    "error_message": null,
+    "merkle_block_id": null
+  },
+  "job_dews_1797109864_f473e4": {
+    "job_id": "job_dews_1797109864_f473e4",
+    "status": "SUCCESS",
+    "plan_path": ".nb/plan/test/concise.md",
+    "target_module": "workplace",
+    "agent_id": "agent_api_runner",
+    "created_at_utc": "2026-12-12T21:11:04.055914+00:00",
+    "updated_at_utc": "2026-12-12T21:11:07.587341+00:00",
+    "worker_slot_id": "worker_slot_01",
+    "bundle_sha256": null,
+    "result_bundle_path": "/Users/lakhwinder/PycharmProjects/nb_fairyfly/.nb/workspaces/bundles/bundle_8a19642ecfc6.bundle",
+    "result_bundle_sha256": "8bf4fd52f4c4b464be0ece2ef3f431a923484c6ac557bbacd4731072c6e746de",
+    "duration_ms": 379.14490699768066,
+    "exit_code": 0,
+    "logs": [
+      "[2026-12-12T21:11:04.055914+00:00] Job job_dews_1797109864_f473e4 enqueued.",
+      "[2026-12-12T21:11:04.055934+00:00] Allocated to slot worker_slot_01 on runner-container-alpha-01.",
+      "[2026-12-12T21:11:04.055946+00:00] Acquired Redlock lease: worktree:workplace:agent_api_runner (Token: redlock_worktree:workplace:agent_api_runner_1797109864055).",
+      "[2026-12-12T21:11:07.587341+00:00] Execution completed with status: SUCCESS in 379.1ms."
+    ],
+    "error_message": null,
+    "merkle_block_id": null
   }
 }

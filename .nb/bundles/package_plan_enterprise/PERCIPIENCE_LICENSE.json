@@ -1,5 +1,5 @@
 {
-  "license_id": "lic_plan_enterprise_d2f0f7c10a36",
+  "license_id": "lic_plan_enterprise_f3ee26ada413",
   "tenant_id": "tenant_acme_fintech",
   "tier": "plan_enterprise",
   "tier_name": "Enterprise Dedicated Tier",
@@ -18,15 +18,15 @@
     "private_vpc_deploy": true,
     "dedicated_slack_sla": true
   },
-  "issued_at": "2026-11-17T23:32:21.011930+00:00",
+  "issued_at": "2026-12-12T21:10:52.548072+00:00",
   "total_files": 225,
   "file_manifest": {
-    "bin/percipience": "aed5574b13597053b16897483ec6f86b87d09b13c067f14da080db19d4f3ce98",
+    "bin/percipience": "2fc5d91f8d3cdfa2fa1cee7537dcd1e92fb0ba373925c07391ae5168dad21e32",
     "config/issue_tracker_mcp.yaml": "546d180a261d0e56235bf769f92d8eb2727174579ae1c738a4c23b28346687ad",
     "config/billing_plans.yaml": "92bfb8e7c7d48ed41ee5e63429646c82cc7bbc6356683f9395149456d24b103c",
     "config/platform_config.yaml": "fc4901ae2de5b13791398d3c17ff224bf316446451dffe690f52ece6e95c1a7c",
     "config/token_compression_rules.yaml": "35b7186c3c82ed07ee1c8f98a6fc490c7988fdc7ce80f8b8c8f492dfed2b4c65",
-    "scripts/sync_plan_versions.py": "5de5ef5e11e85d6a63505cb9b2f6d95b7d5103abdb3f479576a4e208d168daf9",
+    "scripts/sync_plan_versions.py": "19ab6513b55e79ab1055f6f417eaff6f35638e522801cb601687549a721ecc58",
     "scripts/install_git_hook.sh": "f275ead56bcf424dd29833fb0b2a97dddd8510c6412f2b7d74de20cd5d3ba0e9",
     "hooks/pre-commit.sh": "f4a82234c2d988138e7863431b6f80d3cf6a868b97ce056c6b2d73c83e23bfa4",
     "core/__init__.py": "2b7ee8a6d9d196bdeee56c5ad4e0af9099e5650796445ef972090b6def5f8299",
@@ -46,7 +46,7 @@
     "core/config_manager.py": "169c4b7ae31d43458f01c7b60ff4eb907bab536127a0c2c9580ba527ac47dce5",
     "core/consensus_quorum_engine.py": "53caaad2c6b2ad377bc6a768e9473a4f7b7088c53e3de37e2c6a7dfac79138ca",
     "core/consolidation_synthesizer.py": "e2be2b6b7525c207676c38bcd46e50c651fcd8eb19c017e776efbfc2c538b946",
-    "core/container_plan_executor.py": "f8ab2a8a944767305c2338351a0c303ea27d934cdaa7d1816cf7160efd22a897",
+    "core/container_plan_executor.py": "1c1b0db87c0023da52eea25ff53c6810a9447bbc2127074cb9eeb37505989d1e",
     "core/context_gateway.py": "f51dbaa99f4fb37da683b2936c10bdd1faa725b682a274a699f8e15891591a9c",
     "core/contract_compatibility_checker.py": "552ffbac05e09a3e44bdae976360c2489f48276eeb1b5651cf618a131475c0d5",
     "core/dependency_cve_sentinel.py": "89e50447ebe50a6abc76c8ad2748ec605bedd66afdcebc8693f183343afad6fc",
@@ -78,7 +78,7 @@
     "core/pii_sanitizer.py": "9c2535f096aab621831ba3c5fd7f0b439cdaeb463421f641ce9dd791ffb8417a",
     "core/plan_dependency_resolver.py": "55b402ac133cf36519b98c30c5287a3d0f149b3dd94487c4733a88e61100ef3c",
     "core/plan_handover.py": "aa26dbe0c0ba6831b7af812cb9efa26e71d8084efd17673dee8e97a88f2420d0",
-    "core/plan_module_orchestrator.py": "efc07dec00bbf505aa7254ebfc93795ebf1ac8cd8bb4ef3e5f9a2f152c18a79b",
+    "core/plan_module_orchestrator.py": "e682d8fbfdbdb97f3c5c3b679ff67d1c141ddbae9962275564096a40a39e746e",
     "core/plugin_update_resolver.py": "9625a1773f5c964679343a627214de5836e3eddeea7b3ab4e0feddd75b7d1246",
     "core/poisoning_sentinel.py": "b3e8f304ef5efb5a5747bdbf744a93d3746fee58e49ba4be154e79f72dd417d7",
     "core/project_policy_engine.py": "b4362948eaef45154ac2a1d5c8091792fd12a73b9e39b18b8a2501e438761969",
@@ -244,8 +244,8 @@
     "agentic/workflows/wf_generic_multitenant_security_mesh_derivation.yaml": "563c4475bfdef0f62d32373edab3fd7fb0fa8ca498c59e66c6861eb6db667238",
     "agentic/workflows/wf_master_enterprise_ui_design_system_derivation.yaml": "00629be2a62d7864a04a81e7e0f3cfa73a4db85461f34f47d77b2a5f535a2edc",
     "agentic/workflows/wf_master_parent_framework_derivation.yaml": "decf10d8d73dbe792c1a0d9720364739260c824596d399e424f1a3bc9bf6fb4e",
-    "plan/claude-context-engineering-parent-master-plan.md": "6429578220aa7cb87642604b44b10f513c5c31402ecf48fb580af2a637c3e215",
-    "plan/claude-context-engineering-parent-master-free_plan.md": "24b71fe3ad5ccb9f8f102778325dbb490eab6b54d37f58c25bad456044aa86fb"
+    "plan/claude-context-engineering-parent-master-plan.md": "29d147ec59923497e8278c7765201bbcec4921223c5b93873320c698f4260414",
+    "plan/claude-context-engineering-parent-master-free_plan.md": "e8b7647e0653c18df162e1889274ff1c3eff7872a43b78fd31723abef98efcd6"
   },
-  "signature_sha256": "76a394e7ee9e0817243c24e4e7c83ed4e4b7e0d144b79acc0ff28a4ae77c17bb"
+  "signature_sha256": "93ed069fc8357e67d923514f5d0b36b5e29fcff379d5f03a9c1b1676fd035757"
 }

@@ -11,8 +11,8 @@
         "ed25519_private_b64": "QBMgXukembe1vLdfr5nBnWuktpfYzL95hqLn5RHBq2U=",
         "ed25519_public_b64": "u7B0mjZGVBo3wg4VjhWiSOauD3Gze59OJ6iMl/8tTxQ=",
         "aes_key_b64": "6Tv/mO5c3aD+N8K8qqezam1Uvvo0dQqvdnQaAcTjv5Y=",
-        "usage_count": 477,
-        "last_used_at": "2026-11-17T23:32:21.653148+00:00"
+        "usage_count": 480,
+        "last_used_at": "2026-12-12T21:10:53.193488+00:00"
       }
     ],
     "proj_crypto_arbitrage_01": [
@@ -1516,6 +1516,15 @@
       "key_id": "kms_key_tenant_acme_fintech_proj_fairyfly_core_9921_v1",
       "version": 1,
       "event_hash": "a92be74e9791259daae612c9039ad42b1f5864ba719c13db9c7774701252f050"
+    },
+    {
+      "timestamp": "2026-12-12T21:10:53.191545+00:00",
+      "action": "ENVELOPE_SEALED",
+      "tenant_id": "tenant_acme_fintech",
+      "project_id": "proj_fairyfly_core_9921",
+      "key_id": "kms_key_tenant_acme_fintech_proj_fairyfly_core_9921_v1",
+      "version": 1,
+      "event_hash": "cabb787d5d43fc459c71bb4f82a3f07500a9d9e0047676281929e7b88b9c4402"
     }
   ]
 }

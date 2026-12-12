@@ -1,4 +1,4 @@
-current_avg_reduction_pct: 51.08
+current_avg_reduction_pct: 51.12
 policy_adjustments:
 - rule: AST_PRUNING_AGGRESSIVENESS
   status: OPTIMAL
@@ -16,7 +16,7 @@ recommendations:
 - Prompt system_prompt.md prefix aligned for Anthropic 90% cache discount tier.
 target_reduction_pct: 55.0
 timestamp: '2026-09-17T13:22:03.097963+00:00'
-last_optimized: '2026-11-18T19:41:29.536959+00:00'
+last_optimized: '2026-12-12T21:11:15.219138+00:00'
 optimizations:
 - timestamp: '2026-09-17T18:08:09.748421+00:00'
   avg_reduction_pct: 48.92
@@ -2918,4 +2918,10 @@ optimizations:
   recommended_router_policy: COMPACT_FOR_DIFFS_FRONTIER_FOR_SYNTHESIS
 - timestamp: '2026-11-18T19:41:29.536967+00:00'
   avg_reduction_pct: 51.08
+  recommended_router_policy: COMPACT_FOR_DIFFS_FRONTIER_FOR_SYNTHESIS
+- timestamp: '2026-12-12T21:11:14.842348+00:00'
+  avg_reduction_pct: 51.12
+  recommended_router_policy: COMPACT_FOR_DIFFS_FRONTIER_FOR_SYNTHESIS
+- timestamp: '2026-12-12T21:11:15.219151+00:00'
+  avg_reduction_pct: 51.12
   recommended_router_policy: COMPACT_FOR_DIFFS_FRONTIER_FOR_SYNTHESIS

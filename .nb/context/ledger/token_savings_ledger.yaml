@@ -1,15 +1,15 @@
 version: 1.0.0
-last_updated: '2026-11-19T00:09:12.628456+00:00'
+last_updated: '2026-12-12T21:11:14.320501+00:00'
 performance_rev_share_pct: 15.0
 summary:
-  total_events: 82380
-  total_uncompressed_tokens: 105977455
-  total_pruned_tokens: 51805375
-  total_tokens_saved: 54172080
+  total_events: 82381
+  total_uncompressed_tokens: 105978455
+  total_pruned_tokens: 51805775
+  total_tokens_saved: 54172680
   average_reduction_pct: 51.12
-  total_gross_savings_usd: 162.5021
-  total_rev_share_fee_usd: 24.3916
-  total_net_savings_usd: 138.1098
+  total_gross_savings_usd: 162.5039
+  total_rev_share_fee_usd: 24.3919
+  total_net_savings_usd: 138.1113
 events:
 - event_id: tok_evt_20261119_000912_626357
   timestamp: '2026-11-19T00:09:12.626358+00:00'
@@ -311,3 +311,15 @@ events:
   gross_savings_usd: 0.000411
   rev_share_fee_usd: 6.2e-05
   net_savings_usd: 0.000349
+- event_id: tok_evt_20261212_211114_320419
+  timestamp: '2026-12-12T21:11:14.320440+00:00'
+  session_or_pr: test_todo_suite
+  file_path: workplace/core/test_sample.py
+  model_id: claude-3-5-sonnet-20241022
+  uncompressed_tokens: 1000
+  pruned_tokens: 400
+  tokens_saved: 600
+  reduction_percentage: 60.0
+  gross_savings_usd: 0.0018
+  rev_share_fee_usd: 0.00027
+  net_savings_usd: 0.00153
