@@ -28,6 +28,7 @@ use anyhow::{Context, Result};
 use chrono::Utc;
 use percipience_core::{MerkleLedger, SemanticParityVectors};
 use serde::{Deserialize, Serialize};
+use sha2::Digest;
 use std::path::{Path, PathBuf};
 
 /// Error emitted when an execution chain cannot be resolved.
@@ -431,7 +432,7 @@ fn ensure_ledger(path: &Path) -> Result<()> {
     payload.insert("version", serde_json::json!(2));
     let mut hasher = sha2::Sha256::new();
     hasher.update(serde_json::to_string(&payload)?.as_bytes());
-    let genesis_hash = hex::encode(sha2::Digest::finalize(hasher));
+    let genesis_hash = hex::encode(hasher.finalize());
 
     let doc = format!(
         "ledger_version: 7.2.0\nledger_chain:\n- hash_version: 2\n  block_id: 0\n  block_type: GENESIS\n  prev_block_hash: {prev_hash}\n  timestamp: '{timestamp}'\n  git_sha: {git_sha}\n  merkle_root: GENESIS_ROOT\n  current_block_hash: {genesis_hash}\n  recovery_point_id: null\n  action: GENESIS\n  block_hash: {genesis_hash}\nquarantined_tests: []\n",
