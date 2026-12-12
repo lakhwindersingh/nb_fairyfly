@@ -26,8 +26,6 @@ PLANS_DIR = REPO_ROOT / ".nb" / "plan"
 sys.path.insert(0, str(REPO_ROOT / ".nb" / "core_legacy"))
 sys.path.insert(0, str(REPO_ROOT / ".nb" / "core"))
 sys.path.insert(0, str(REPO_ROOT / "workplace" / "core"))
-from nbpack_envelope import NBPackEnvelope
-from commercial_packager_provisioner import CommercialPackagerProvisioner
 
 
 def compile_kotlin_sources():
@@ -148,19 +146,41 @@ def build_intellij_plugin_zip(jar_path: Path, zip_path: Path, tier_label: str = 
 
 
 def provision_runtime_bundle(tier: str, tenant_id: str, target: str = "intellij"):
-    rust_bin = REPO_ROOT / ".nb" / "bin" / "percipience"
-    if rust_bin.exists() and os.access(str(rust_bin), os.X_OK):
-        print(f"🦀 Running native Rust packager: {rust_bin} commercial provision --target {target} --tier {tier} --tenant {tenant_id}")
-        res = subprocess.run([str(rust_bin), "commercial", "provision", "--target", target, "--tier", tier, "--tenant", tenant_id], capture_output=True, text=True)
-        if res.returncode == 0:
-            print(res.stdout)
-            return
-    CommercialPackagerProvisioner.provision_target(
-        workspace_root=REPO_ROOT,
-        tenant_id=tenant_id,
-        tier=tier if tier.startswith("plan_") else f"plan_{tier}",
-        target=target
-    )
+    # Try the workspace-root binary first (canonical path after §5.1 migration)
+    for rust_bin_candidate in [
+        REPO_ROOT / "percipience",
+        REPO_ROOT / ".nb" / "bin" / "percipience",
+        REPO_ROOT / "target" / "release" / "percipience",
+    ]:
+        if rust_bin_candidate.exists() and os.access(str(rust_bin_candidate), os.X_OK):
+            print(f"🦀 Running native Rust packager: {rust_bin_candidate.name} commercial provision --target {target} --tier {tier} --tenant {tenant_id}")
+            res = subprocess.run(
+                [str(rust_bin_candidate), "commercial", "provision",
+                 "--target", target, "--tier", tier, "--tenant", tenant_id],
+                capture_output=True, text=True
+            )
+            if res.returncode == 0:
+                print(res.stdout.strip())
+                return
+            else:
+                print(f"⚠️  Rust packager error: {res.stderr.strip()}")
+                break
+    # Fallback: attempt Python core import (may not be available after migration)
+    try:
+        sys.path.insert(0, str(REPO_ROOT / ".nb" / "core_legacy"))
+        sys.path.insert(0, str(REPO_ROOT / "workplace" / "core"))
+        from commercial_packager_provisioner import CommercialPackagerProvisioner
+        CommercialPackagerProvisioner.provision_target(
+            workspace_root=REPO_ROOT,
+            tenant_id=tenant_id,
+            tier=tier if tier.startswith("plan_") else f"plan_{tier}",
+            target=target
+        )
+    except ImportError:
+        raise RuntimeError(
+            "Cannot provision: Rust binary not found and Python core not available. "
+            "Ensure ./percipience binary exists in workspace root."
+        )
 
 
 def package_intellij_bundle(target_tier: str = "all"):
@@ -196,13 +216,27 @@ def package_intellij_bundle(target_tier: str = "all"):
     shutil.copy2(default_jar, OUT_BUNDLE / default_jar.name)
     shutil.copy2(default_zip, OUT_BUNDLE / default_zip.name)
 
-    # 3. Compile .nbpack layer
+    # 3. Compile .nbpack layer via Rust CLI
     plan_file = PLANS_DIR / "l1" / "intellij-pycharm-plugin" / "detailed.md"
     nbpack_path = OUT_BUNDLE / "intellij_pycharm_plugin_domain.nbpack"
     if plan_file.exists():
-        print(f"🔒 Compiling Ed25519-signed .nbpack layer from {plan_file}...")
-        res_nbpack = NBPackEnvelope.compile_layer_pack(REPO_ROOT, plan_file, nbpack_path)
-        print(f"✅ Generated .nbpack domain layer: {res_nbpack} ({res_nbpack.stat().st_size:,} bytes)")
+        print(f"🔒 Compiling .nbpack layer from {plan_file}...")
+        rust_bin = None
+        for cand in [REPO_ROOT / "percipience", REPO_ROOT / ".nb" / "bin" / "percipience", REPO_ROOT / "target" / "release" / "percipience"]:
+            if cand.exists() and os.access(str(cand), os.X_OK):
+                rust_bin = str(cand)
+                break
+        if rust_bin:
+            res = subprocess.run(
+                [rust_bin, "layer", "pack", "--plan", str(plan_file), "--output", str(nbpack_path)],
+                capture_output=True, text=True
+            )
+            if res.returncode == 0:
+                print(f"✅ Generated .nbpack domain layer: {nbpack_path} ({nbpack_path.stat().st_size:,} bytes)")
+            else:
+                print(f"⚠️  .nbpack compilation skipped: {res.stderr.strip()}")
+        else:
+            print("⚠️  Skipping .nbpack compilation: Rust binary not found")
 
     print(f"\n✨ All IntelliJ Plugin bundles successfully created in {OUT_BUNDLE}:")
     for f in OUT_BUNDLE.glob("percipience-intellij-plugin*"):

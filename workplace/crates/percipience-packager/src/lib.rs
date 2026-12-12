@@ -493,7 +493,7 @@ impl PackagerProvisioner {
         // 6. Write version.json
         let version_manifest = serde_json::json!({
             "manifest_schema": 1,
-            "plugin_version": "1.3.0",
+            "plugin_version": "1.4.0",
             "platform_version": "7.5.0",
             "runtime_type": "rust_native_static",
             "tier": format!("plan_{}", tier.as_str()),

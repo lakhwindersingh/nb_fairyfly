@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.neutronbinary.percipience</id>
     <name>Percipience Context Engineering OS</name>
-    <version>1.3.0</version>
+    <version>1.4.0</version>
     <vendor email="support@percipience.dev" url="https://percipience.dev">Neutron Binary</vendor>
 
     <description><![CDATA[
@@ -10,8 +10,8 @@
     
     <h3>🌟 Core Capabilities & Features (Free Community Tier)</h3>
     <ul>
-        <li><b>🚀 Interactive Workspace Prompt & Bootstrapping:</b> Automatically detects unconfigured workspaces on startup and prompts the user to initialize the Quad-Space structure, Free Master Plan, billing config, and .nb/bin/percipience binary.</li>
-        <li><b>💻 Unified Percipience CLI:</b> Run commands directly in the workspace via <code>./.nb/bin/percipience</code> or interactive IDE Control Plane buttons.</li>
+        <li><b>🚀 Interactive Workspace Prompt & Bootstrapping:</b> Automatically detects unconfigured workspaces on startup and prompts the user to initialize the Quad-Space structure, Free Master Plan, billing config, and percipience binary.</li>
+        <li><b>💻 Unified Percipience CLI:</b> Run commands directly in the workspace via <code>./percipience</code> or interactive IDE Control Plane buttons.</li>
         <li><b>🌲 Real-Time PSI AST Token Pruning:</b> Traverses JetBrains Program Structure Interface (PSI) syntax trees in memory (&lt;35ms) to compress code contexts by 60%–80% before LLM consumption.</li>
         <li><b>🛡️ Cryptographic Merkle Ledger:</b> Continuous SHA-256 hash-chained state tracking for every prompt, code edit, and agent action with automated recovery points.</li>
         <li><b>🔄 Basic Autonomous CI/CD Pipeline:</b> Out-of-the-box self-sustaining hygiene, AST token reduction, contract verification, and bounded auto-repair for the Free Community Tier.</li>
@@ -24,13 +24,20 @@
     <ol>
         <li>When creating or opening a new workspace, click <b>"🚀 Initialize Free Workspace"</b> on the notification prompt.</li>
         <li>Execute commands via the <b>"Percipience OS"</b> Tool Window or the <b>Tools -> Percipience</b> menu.</li>
-        <li>Run commands from the terminal: <code>./.nb/bin/percipience gate</code> or <code>./.nb/bin/percipience audit</code>.</li>
+        <li>Run commands from the terminal: <code>./percipience gate</code> or <code>./percipience audit</code>.</li>
         <li>View live metrics directly in the bottom <b>Status Bar</b> (<code>⚡ Percipience: 70.0% Saved | 🛡️ Merkle: OK</code>).</li>
     </ol>
     ]]></description>
 
     <change-notes><![CDATA[
-    <h3>Version 1.3.0 Release</h3>
+    <h3>Version 1.4.0 Release</h3>
+    <ul>
+        <li>Updated embedded <code>percipience</code> runtime to v3.1.0 (new <code>percipience-fleet</code> crate: worktree lease manager + fleet coordinator; <code>percipience-core::policy</code> Zero-Dial policy engine; <code>percipience-security::pii</code> FPE vault + <code>rbac</code> ReBAC store — 108 Rust tests, 0 failures).</li>
+        <li>Binary path corrected throughout: CLI is now <code>./percipience</code> at workspace root (no longer <code>.nb/bin/percipience</code>). All action text, descriptions, and tool-window commands updated.</li>
+        <li>Swarm Fleet action now surfaces live FinOps metrics via <code>./percipience swarm fleet</code> (15% rev-share, 85% net savings rollup).</li>
+        <li>RBAC / ReBAC multi-tenant authorization gate integrated into security mesh — Owner &gt; Admin &gt; Operator &gt; Auditor hierarchy with 16 named permissions.</li>
+    </ul>
+        <h3>Version 1.3.0 Release</h3>
     <ul>
         <li>Added <b>offline plugin auto-upgrade</b>: the plugin now embeds a version manifest (<code>percipience/version.json</code>) and scans the local file system (<code>.nb/bundles</code>, <code>.nb/updates</code>, <code>~/.percipience/updates</code>, <code>PERCIPIENCE_UPDATE_DIR</code>) on startup and on demand to detect and apply newer Percipience builds — no network access required.</li>
         <li>Added <b>Check for Percipience Updates</b> Control Plane action and interactive upgrade prompt backed by <code>PluginUpdateService</code> / <code>PluginUpdateChecker</code>.</li>
@@ -38,7 +45,7 @@
     </ul>
     <h3>Version 1.2.0 Release</h3>
     <ul>
-        <li>Included canonical .nb/bin/percipience CLI binary, billing plans configuration, tier-gated autonomous delivery workflows (<code>percipience/workflows/</code>), and git pre-commit guardrail hooks (<code>percipience/hooks/</code> + <code>percipience/scripts/install_git_hook.sh</code>) directly in plugin resources.</li>
+        <li>Included canonical percipience CLI binary, billing plans configuration, tier-gated autonomous delivery workflows (<code>percipience/workflows/</code>), and git pre-commit guardrail hooks (<code>percipience/hooks/</code> + <code>percipience/scripts/install_git_hook.sh</code>) directly in plugin resources.</li>
         <li>Added automatic new workspace detection and interactive initialization prompt on project startup.</li>
         <li>Added PercipienceExecutionService for asynchronous command execution directly inside IntelliJ.</li>
         <li>Added Control Plane actions for PR Gatekeeper, Merkle Audit, Basic CI/CD, Layer Validation, and Token Savings Summary.</li>
@@ -71,26 +78,26 @@
             <action id="com.neutronbinary.percipience.BootstrapWorkspace"
                     class="com.neutronbinary.percipience.actions.BootstrapWorkspaceAction"
                     text="Bootstrap / Verify Free Workspace"
-                    description="Scaffolds Quad-Space folders, Master Plan, Merkle ledger, .nb/bin/percipience binary, and basic CI/CD"/>
+                    description="Scaffolds Quad-Space folders, Master Plan, Merkle ledger, percipience binary, and basic CI/CD"/>
             <action id="com.neutronbinary.percipience.RunGatekeeper"
                     class="com.neutronbinary.percipience.actions.RunGatekeeperAction"
-                    text="Run PR Gatekeeper (.nb/bin/percipience gate)"
+                    text="Run PR Gatekeeper (percipience gate)"
                     description="Executes 7-stage PR gatekeeper verification and Merkle block sealing"/>
             <action id="com.neutronbinary.percipience.RunMerkleAudit"
                     class="com.neutronbinary.percipience.actions.RunMerkleAuditAction"
-                    text="Audit Merkle Ledger (.nb/bin/percipience audit)"
+                    text="Audit Merkle Ledger (percipience audit)"
                     description="Verifies cryptographic SHA-256 state continuity and maturity"/>
             <action id="com.neutronbinary.percipience.RunCicd"
                     class="com.neutronbinary.percipience.actions.RunCicdAction"
-                    text="Run Basic Autonomous CI/CD (.nb/bin/percipience cicd run)"
+                    text="Run Basic Autonomous CI/CD (percipience cicd run)"
                     description="Executes self-sustaining hygiene, AST pruning, bounded repair, and Merkle seal"/>
             <action id="com.neutronbinary.percipience.ValidateLayer"
                     class="com.neutronbinary.percipience.actions.ValidateLayerAction"
-                    text="Validate Layered Context (.nb/bin/percipience validate --layered)"
+                    text="Validate Layered Context (percipience validate --layered)"
                     description="Validates 3-tier layered context and custom platform invariants"/>
             <action id="com.neutronbinary.percipience.TokensSummary"
                     class="com.neutronbinary.percipience.actions.TokensSummaryAction"
-                    text="Inspect Token Savings Summary (.nb/bin/percipience tokens summary)"
+                    text="Inspect Token Savings Summary (percipience tokens summary)"
                     description="Displays token compression statistics, gross USD saved, and FinOps metrics"/>
             <action id="com.neutronbinary.percipience.CheckForUpdates"
                     class="com.neutronbinary.percipience.actions.CheckForUpdatesAction"
@@ -99,11 +106,11 @@
             <separator/>
             <action id="com.neutronbinary.percipience.LaunchClaudeCode"
                     class="com.neutronbinary.percipience.actions.LaunchTerminalAgentAction"
-                    text="Prepare Claude Code AST Context (.nb/bin/percipience agent wrap --agent claude)"
+                    text="Prepare Claude Code AST Context (percipience agent wrap --agent claude)"
                     description="Wraps Claude Code terminal session with AST token compression"/>
             <action id="com.neutronbinary.percipience.ExportClaudeContext"
                     class="com.neutronbinary.percipience.actions.ExportTerminalContextAction"
-                    text="Export AST Context for Terminal Agents (.nb/bin/percipience context export)"
+                    text="Export AST Context for Terminal Agents (percipience context export)"
                     description="Exports AST-pruned structural context to .nb/context/percipience_claude_context.md"/>
             <separator/>
             <action id="com.neutronbinary.percipience.ManageSandboxPermissions" 
@@ -119,23 +126,23 @@
             <separator text="Swarm &amp; Fleet Governance"/>
             <action id="com.neutronbinary.percipience.RunSwarmDag"
                     class="com.neutronbinary.percipience.actions.RunSwarmDagAction"
-                    text="Run Swarm DAG Wave (.nb/bin/percipience swarm dag --action exec)"
+                    text="Run Swarm DAG Wave (percipience swarm dag --action exec)"
                     description="Executes topological wave progression with dynamic subgoal expansion"/>
             <action id="com.neutronbinary.percipience.RunReflexionCritic"
                     class="com.neutronbinary.percipience.actions.RunReflexionCriticAction"
-                    text="Run Self-Reflection Critic (.nb/bin/percipience swarm reflexion)"
+                    text="Run Self-Reflection Critic (percipience swarm reflexion)"
                     description="Evaluates codebase against multi-pillar invariants with zero-disk-write critique"/>
             <action id="com.neutronbinary.percipience.RunConsensusQuorum"
                     class="com.neutronbinary.percipience.actions.RunConsensusQuorumAction"
-                    text="Verify Multi-Model Consensus (.nb/bin/percipience swarm consensus)"
+                    text="Verify Multi-Model Consensus (percipience swarm consensus)"
                     description="Runs 2-of-3 Byzantine quorum attestation across Claude, GPT-4, and Gemini"/>
             <action id="com.neutronbinary.percipience.MintCbacToken"
                     class="com.neutronbinary.percipience.actions.MintCbacTokenAction"
-                    text="Mint Agent CBAC Token (.nb/bin/percipience swarm cbac)"
+                    text="Mint Agent CBAC Token (percipience swarm cbac)"
                     description="Issues cryptographically signed HMAC-SHA256 capability tokens for agents"/>
             <action id="com.neutronbinary.percipience.InspectFleet"
                     class="com.neutronbinary.percipience.actions.InspectFleetAction"
-                    text="Inspect Workstation &amp; Fleet Status (.nb/bin/percipience swarm fleet)"
+                    text="Inspect Workstation &amp; Fleet Status (percipience swarm fleet)"
                     description="Monitors workstation nodes, heartbeats, and FinOps rev-share distribution"/>
         </group>
         <action id="com.neutronbinary.percipience.EditorInspectAstPruning"

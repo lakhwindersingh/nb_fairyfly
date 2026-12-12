@@ -1,5 +1,40 @@
 ---
-sessionId: session-260913-master-parent-plan
+capability_rating: "Master"
+plan_type: "master_parent_plan"
+plan_id: "master_parent_framework"
+name: "Percipience Parent Master Context Engineering & Poly-Module Orchestration Framework"
+parent_master_plan: "self"
+tier_mapping:
+  tier_0: "Platform Genesis & Core Tooling (.nb/config/, .nb/core/)"
+  tier_1: "System Invariants, Architecture Blueprints & Schemas (.nb/context/)"
+  tier_2: "Enterprise Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
+  tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
+  tier_4: "Workspace Execution, Code Generation & Automated Testing (workplace/)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  rust_edition: "2021 (>= 1.80.0)"
+  cargo_workspaces: true
+  compilation_target: "single static binary .nb/bin/percipience"
+  package_manager: "cargo / uv"
+  dependency_specs: ["Cargo.toml", "pyproject.toml"]
+shared_infrastructure:
+  - "Percipience Autonomous Agentic Swarm & Worktree Orchestrator (.nb/core/)"
+  - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
+  - "AST Token Reduction & Context Engineering Engine (60%-80% Token Pruning)"
+  - "Autonomous Closed-Loop CI/CD Triad (Self-Sustaining, Self-Recovering, Self-Improving)"
+  - "Cryptographic Package Sealing & Enclave Hydration (.nbpack)"
+plan_dag:
+  layer: 0
+  predecessors: []
+  successors: [domain_intellij_pycharm_plugin, domain_npx_installer, domain_saas_portal, domain_tiered_wheel_packaging, domain_vscode_plugin, generic_multitenant_security_mesh, master_cloud_agnostic_infrastructure_substrate, master_enterprise_ui_design_system, master_parent_free_community, master_plan_assessment, master_sequential_plan_orchestrator, percipience_master_test_plan]
+  emits:
+    capabilities: [CAP-01, CAP-02, CAP-03, CAP-04, CAP-05, CAP-06, CAP-07, CAP-08, CAP-09, CAP-10, CAP-11, CAP-12, CAP-13, CAP-14, CAP-15, CAP-16, CAP-17, CAP-18, CAP-19, CAP-20, CAP-21, CAP-22, CAP-23, CAP-24, CAP-25, CAP-26, CAP-27, CAP-28, CAP-29, CAP-30, CAP-31, CAP-32, CAP-33, CAP-34, CAP-35, CAP-36, CAP-37, IMPL-1.1, IMPL-1.2, IMPL-2.1, IMPL-2.2, IMPL-3.1, IMPL-4.1, IMPL-5.1]
+    specs: [.nb/context/contracts/framework_telemetry_schema.json, .nb/context/contracts/master_parent_framework_contract.yaml, .nb/context/rules/parent_framework_invariants.md, .nb/context/rules/zero_trust_mesh_security_rules.md]
 ---
 
 # Requirements
@@ -17,9 +52,9 @@ The following capabilities are mandatory and active across all deployments (Free
 
 ---
 
-### Core Foundational Capabilities (CAP-01 to CAP-36)
+### Core Foundational Capabilities (CAP-01 to CAP-37)
 
-This parent plan introduces **thirty-six (36)** core foundational capabilities (each referenced by a stable identifier `CAP-01` through `CAP-36`, in list order below) required for high-efficiency, zero-drift, tamper-evident, multi-module scalable, and cost-optimized AI-driven software engineering:
+This parent plan introduces **thirty-seven (37)** core foundational capabilities (each referenced by a stable identifier `CAP-01` through `CAP-37`, in list order below) required for high-efficiency, zero-drift, tamper-evident, multi-module scalable, and cost-optimized AI-driven software engineering:
 
 1. **CAP-01: Autonomous Operations on Multi-Format Minimum Viable Set (MVS) Inputs**: An auto-intelligent derivation engine that consumes sparse initial user inputs across multiple standardized formats (Markdown feature specifications, OpenAPI contracts, AsyncAPI event streams, ADR blueprints, structured Jira/Linear issue exports, and UI/UX design tokens) in `user/inputs/` (or `input/templates/`), normalizing them into a canonical Abstract Semantic Graph (ASG) to autonomously bootstrap, derive, scaffold, test, build, and document the complete project without human intervention unless explicit ambiguity gates are triggered.
 2. **CAP-02: Context Poisoning Detection, Recovery Point Rollback & Incremental Replay Engine**: A resilient state control engine that continuously audits context purity. If context poisoning, hallucination drift, or invalid state propagation occurs, the engine rewinds project artifacts, git commit history, and agent state to a verified clean recovery point (`recovery_point`), quarantines and removes the poisoning culprit in `user/hitl/poisoning_quarantine.md`, and replays subsequent valid incremental enhancements seamlessly.
@@ -76,6 +111,7 @@ ightarrow$ Reflection) persisted in `agentic/trajectories/` for post-mortem debu
     - **Enterprise Dedicated ($9,999/mo)**: Unlimited seats/worktrees/PR audits, Private VPC deployment, WORM egress audit vault, multi-tenant RBAC gateway, mTLS IoT provisioning, 24/7 Slack SLA.
     - **Multi-IDE & Portal Provisioning**: Automatically packages and deploys licensed runtime bundles to IntelliJ IDEA / PyCharm (`src/main/resources/percipience/`), VSCode (`percipience_runtime/`), and SaaS Portal Multi-Tenant Gateway (`tenant_hierarchy.json`), sealed with SHA-256 digital signatures and cryptographic Merkle state ledger blocks.
 35. **Autonomous Requirement Ambiguity Resolution & Interactive Clarification RFCs (`CAP-35`) (`AmbiguityResolver`)**: Quantitative entropy analysis of input requests detecting vague buzzwords, missing technical anchors, and drafting structured clarification RFCs in `user/hitl/clarification_requests/` before unblocking autonomous implementation.
+37. **CAP-37: Unified Agent Rule Projection & Mandatory Post-Task / Post-Compression Rule Synchronization (`IMPL-3.1`) (`rulesync`)**: A deterministic multi-tool projection layer that treats `.rulesync/` as the single canonical source of agent operating policy and materializes it into every supported AI coding surface — Claude Code (`CLAUDE.md`, `.claude/`), Codex CLI (`AGENTS.md`, `.codex/`), GitHub Copilot, Cursor, Gemini CLI, OpenCode, Cline, Zed, JetBrains AI Assistant, JetBrains Junie, and the rest of the `rulesync` target matrix — via `rulesync generate --targets "*" --features "*"` across all eleven features (`rules`, `ignore`, `mcp`, `models`, `commands`, `subagents`, `skills`, `hooks`, `permissions`, `checks`, `workflows`). It is **MANDATORY** and executes twice per heavy-task cycle: (1) **after every heavy task**, publishing newly authored rules, commands, subagents, skills and permission policies to every tool surface; and (2) **after the context-compression step** (`CAP-03` / `CAP-25`), because compression rewrites the canonical rule, contract and plan projections and would otherwise leave every non-Claude tool holding a stale copy of the rules it compressed. Generation is byte-deterministic and idempotent (unchanged outputs are never rewritten), drift is detected with `rulesync generate --check --targets "*" --features "*"` (exit code 1 when the tree is out of date, plus the versioned `plan` mutation report under `--json`), and a drifted projection halts the sealing hook with `RULESYNC_PROJECTION_DRIFT`. `rulesync` projects policy but never authors it: the `.rulesync/` tree is itself reconciled with `.nb/context/**` and `.nb/agentic/**` by `IMPL-2.2`, so the internal registry synchronizer and the external rule projector stay two halves of one convergence guarantee.
 
 
 ---
@@ -1014,7 +1050,48 @@ The synchronizer is deterministic and idempotent, preserves existing symbolic ke
 
 For non-Claude providers the platform block is nested under a `percipience` namespace so provider-native keys are never clobbered. The target table is data-driven and trivially extensible to additional agents. The synchronizer is invoked directly (`./percipience registry sync`) or through the plan orchestrator (`percipience plan orchestrate`, which reconciles registries after generation).
 
-#### 5. Sequential Plan Module Orchestration (`CAP-35`, `CAP-36`)
+#### 5. Rulesync Unified Agent Rule Projection (`CAP-37`, `IMPL-3.1`)
+
+`IMPL-2.2` keeps each tool's *registry sections* faithful to `.nb/context/**` and `.nb/agentic/**`. **Rulesync** is the complementary external projection layer: it keeps each tool's *rule and capability surfaces* faithful to a single canonical `.rulesync/` tree. The two are deliberate halves of one guarantee — the internal synchronizer governs what Percipience knows, and rulesync governs what every agent reads.
+
+**Canonical source of truth.** `.rulesync/` is the only place agent operating policy is authored; generated tool files are build artifacts and are never hand-edited:
+
+```text
+.rulesync/
+├── rules/          # shared + per-target project/global rules
+├── mcp.json        # MCP server registry (mirrors CAP-15 tool bindings)
+├── models.json     # capability-tier model pins (mirrors CAP-04 tiering)
+├── commands/       # slash commands
+├── subagents/      # subagent manifests
+├── skills/         # skill bundles
+├── hooks/          # per-tool hook bindings
+├── permissions/    # allow/deny policy per tool
+├── checks/         # post-edit verification commands
+├── workflows/      # multi-step agent workflows
+└── rulesync.jsonc  # target + feature selection
+```
+
+**Projection target matrix.** `rulesync generate --targets "*" --features "*"` renders all eleven features for every supported target, including Claude Code (`CLAUDE.md`, `.claude/rules/`, `.claude/settings.json`), Codex CLI (`AGENTS.md`, `.codex/`), GitHub Copilot (`.github/copilot-instructions.md`), Cursor (`.cursor/rules/`), Gemini CLI, OpenCode / OpenCode V1, Cline, Zed, JetBrains AI Assistant, JetBrains Junie, Amp, Warp, Qwen Code, Kiro, and the shared `AGENTS.md` open standard. Generation is deterministic and idempotent: an unchanged input never rewrites an output, so the command is safe to run on every task and cheap in a hook.
+
+**Mandatory lifecycle placement.** Rulesync is not advisory tooling. It runs at two points in every heavy-task cycle, and the second run is strictly ordered **after** context compression and **before** the Merkle seal:
+
+```mermaid
+graph LR
+  A["Heavy task<br/>(step_execution)"] --> B["rulesync generate<br/>(post-task projection)"]
+  B --> C["Context compression<br/>CAP-03 / CAP-25<br/>AST + ConversationMemoryCompactor"]
+  C --> D["rulesync generate<br/>(post-compression projection)"]
+  D --> E["rulesync generate --check<br/>(drift gate, exit 1 on diff)"]
+  E -- "clean" --> F["sealing_hook<br/>(Merkle block append)"]
+  E -- "drift" --> G["RULESYNC_PROJECTION_DRIFT<br/>bounded heal N ≤ 3, then HITL"]
+```
+
+1. **After every heavy task** (`post_execution` / `post_compression`): any task that mutates source, contracts, plans, model pins, or agent assets republishes the projection before handoff, so the next agent — in any tool — starts from the new policy rather than the previous one.
+2. **After context compression** (mandatory ordering): compression (`CAP-03` AST pruning, `CAP-25` `ConversationMemoryCompactor`, static prefix pinning) prunes and rewrites the canonical context and plan projections. Regenerating rulesync *before* compression is a contract violation, because the compressed output would never reach the tool surfaces and each tool would silently diverge from the compressed truth it is supposed to enforce.
+3. **Before the seal** (`pre_merge_gate` / `sealing_hook`): `rulesync generate --check --targets "*" --features "*"` must exit zero. A non-empty mutation plan halts the sealing hook with `RULESYNC_PROJECTION_DRIFT`, reports the offending paths from the versioned `plan` object, and routes to the bounded self-healing loop ($N \le 3$) before HITL quarantine.
+
+**Toolchain and failure semantics.** The runner is pinned and reproducible: `npx --yes rulesync@<pinned-version>` in CI, or the checksum-verified single binary / Homebrew tap on developer machines. A missing or unusable runner is `RULESYNC_UNAVAILABLE` — a gate failure, never a silent skip. `rulesync` only projects: `generate` never mutates `.rulesync/`, never invents policy, and never reorders or rewrites governed rule text; `rulesync doctor --strict` is available as a read-only configuration diagnostic, and `rulesync generate --dry-run` previews the exact write/delete plan without touching disk.
+
+#### 6. Sequential Plan Module Orchestration (`CAP-35`, `CAP-36`)
 Native Rust `SubmoduleOrchestrator` in `crates/percipience-orchestrator/src/submodule_orchestrator.rs` (CLI `percipience plan orchestrate` / `percipience plan bundle`) turns a governing master plan into an executable, sequentially-orchestrated agent swarm:
 - **Discovery**: Resolves the plan through its `MANIFEST.yaml`, then enumerates submodules from both the declared `modules:` list and the recursive `modules/**/*.md` tree (excluding `README.md`); declared-but-missing modules are reported explicitly.
 - **Synthesis**: Generates, per module, a dedicated agent manifest (`agent_<module_id>.yaml`), a context rule (`.nb/context/rules/<module_id>_rules.md`), and a sequential derivation workflow (root → modules in dependency order → `platform.merkle_ledger` seal) at `.nb/agentic/workflows/wf_<plan_id>_derivation.yaml`.
@@ -1457,7 +1534,7 @@ The framework integrates natively with JetBrains IDEs via the `mod_intellij_plug
 
 ### Comprehensive Component Inventory & Production Manifest
 
-To guarantee enterprise rigor and zero ambiguity, every architectural component specified across the 21 core capabilities (`CAP-01`..`CAP-27`) is enumerated below with its intended Quad-Space location. The **Target State** column reflects the planned lifecycle stage for each artifact (`Planned | Scaffolded | Implemented | Verified`); because this is a design document, most artifacts are `Planned` until validated by the benchmark and test harness (see *Benchmark & Metrics Provenance* below). It must not be read as an assertion that the component is already built and verified.
+To guarantee enterprise rigor and zero ambiguity, every architectural component specified across the core capabilities (`CAP-01`..`CAP-37`) is enumerated below with its intended Quad-Space location. The **Target State** column reflects the planned lifecycle stage for each artifact (`Planned | Scaffolded | Implemented | Verified`); because this is a design document, most artifacts are `Planned` until validated by the benchmark and test harness (see *Benchmark & Metrics Provenance* below). It must not be read as an assertion that the component is already built and verified.
 
 | Space | Subsystem / Component | Path | Format & Engine | Verification Mechanism | Target State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -1558,6 +1635,9 @@ To guarantee enterprise rigor and zero ambiguity, every architectural component 
 | **`crates/`**   | Sequential Plan Module Orchestrator | `crates/percipience-orchestrator/src/plan_module_orchestrator.rs` | Rust Native Crate | Plan submodule discovery, agent/rule/workflow synthesis & tiered bundling | **Verified** |
 | **`agentic/`** | Registry Synchronizer Agent Manifest | `.nb/agentic/custom/agents/agent_registry_synchronizer.yaml` | YAML Specification | Gatekeeper preflight registry & hook reconciliation guard (`IMPL-2.2`) | **Verified** |
 | **`.nb/`**     | Multi-LLM Settings Projections | `settings.json`, `.claude/settings.json`, `.gemini/settings.json`, `.aider.conf.yml`, `.cursor/settings.json` | JSON / YAML | `percipience`-namespaced registry projection for every supported coding agent | **Verified** |
+| **`.rulesync/`** | Rulesync Canonical Agent Rule Source | `.rulesync/` (`rules/`, `commands/`, `subagents/`, `skills/`, `hooks/`, `permissions/`, `checks/`, `workflows/`, `mcp.json`, `models.json`, `rulesync.jsonc`) | JSONC + Markdown | `rulesync doctor --strict` config diagnosis + `rulesync generate --check` source validation | **Planned** |
+| **root / tool surfaces** | Rulesync Generated Agent Projections | `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/`, `.cursor/`, `.gemini/`, `.github/copilot-instructions.md`, `opencode.json`, `.zed/` | Generated Markdown / JSON / TOML | `rulesync generate --check --targets "*" --features "*"` (exit 1 on drift) before `sealing_hook` | **Planned** |
+| **`agentic/`** | Rulesync Projection Hook | `.nb/agentic/workflows/pr_gatekeeper.yaml` (`step_rulesync_sync`) + `post_execution` / `post_compression` lifecycle hooks | YAML Workflow Hook | Post-task and post-compression projection strictly before Merkle seal (`CAP-37` / `IMPL-3.1`) | **Planned** |
 
 ---
 

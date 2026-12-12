@@ -8,9 +8,9 @@
     "max_worktrees": 1,
     "tier": "Free"
   },
-  "issued_at": "2026-11-19T02:43:30.292317+00:00",
-  "license_id": "2557adbe-92af-4c57-a44c-f67fbaab6ab4",
-  "license_signature": "sha256:4977c180d7b6209f1aaaad527c46a4a34d951cbf71fff7a7cc36c0b070c12a45",
+  "issued_at": "2026-12-12T21:04:45.186948+00:00",
+  "license_id": "5013c7c9-1094-4816-b4d2-363f4a130d3a",
+  "license_signature": "sha256:bf7c3b4ae50ec601fb383a930f0254ff9685ad2d1d6710b796a6f397a96e7973",
   "status": "PROVISIONED",
   "tenant_id": "tenant_community_default",
   "tier": "free"
