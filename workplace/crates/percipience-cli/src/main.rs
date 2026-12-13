@@ -41,8 +41,11 @@ enum Commands {
     },
     /// Run 7-Stage Pre-Merge Gatekeeper verification
     Gate,
-    /// Validate 6-Vector Semantic Parity
+    /// Validate 6-Vector Semantic Parity (check | report)
     Drift {
+        #[command(subcommand)]
+        sub: Option<DriftCommands>,
+        /// Legacy form: exit non-zero when the parity gate fails
         #[arg(long)]
         enforce_gate: bool,
     },
@@ -157,6 +160,28 @@ enum RulesyncCommands {
     PostCompression {
         #[arg(long, default_value = ".")]
         repo_root: String,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum DriftCommands {
+    /// Calculate the composite 6-vector semantic parity score (S_SP)
+    Check {
+        /// Exit non-zero when the composite score is below this threshold
+        #[arg(long, default_value_t = 0.95)]
+        fail_if_below: f64,
+        /// Emit the scorecard as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Detailed breakdown across all six parity vectors
+    Report {
+        /// Include weights, weighted contributions, classification, and remediation
+        #[arg(long)]
+        verbose: bool,
+        /// Emit the scorecard as JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -420,19 +445,40 @@ async fn main() -> Result<()> {
                 }
             }
         }
-        Commands::Drift { enforce_gate } => {
+        Commands::Drift { sub, enforce_gate } => {
             let eval = ParityEvaluation::evaluate(SemanticParityVectors::default());
-            println!("📊 Composite 6-Vector Semantic Parity Score: {:.3}", eval.composite_score);
-            println!("   • AST Parity: {:.2}", eval.vectors.ast_parity);
-            println!("   • Contract Parity: {:.2}", eval.vectors.contract_parity);
-            println!("   • Behavior Parity: {:.2}", eval.vectors.behavior_parity);
-            println!("   • Handover Parity: {:.2}", eval.vectors.handover_parity);
-            println!("   • Doc Parity: {:.2}", eval.vectors.doc_parity);
-            println!("   • Supply Chain Parity: {:.2}", eval.vectors.supply_chain_parity);
-            println!("   Gate Status: {}", eval.gate_status);
 
-            if enforce_gate && eval.gate_status != "PASSED" {
-                anyhow::bail!("Semantic parity gate rejected: score < 0.950");
+            match sub {
+                Some(DriftCommands::Check { fail_if_below, json }) => {
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(&eval)?);
+                    } else {
+                        print_drift_report(&eval, false);
+                    }
+
+                    if eval.composite_score < fail_if_below || eval.gate_status != "PASSED" {
+                        anyhow::bail!(
+                            "Semantic parity gate rejected: composite {:.3} (threshold {:.3}, gate {})",
+                            eval.composite_score,
+                            fail_if_below,
+                            eval.gate_status
+                        );
+                    }
+                }
+                Some(DriftCommands::Report { verbose, json }) => {
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(&eval)?);
+                    } else {
+                        print_drift_report(&eval, verbose);
+                    }
+                }
+                None => {
+                    print_drift_report(&eval, false);
+
+                    if enforce_gate && eval.gate_status != "PASSED" {
+                        anyhow::bail!("Semantic parity gate rejected: score < 0.950");
+                    }
+                }
             }
         }
         Commands::Parity { sub } => match sub {
@@ -962,5 +1008,113 @@ fn discover_plan_dirs(root: &Path) -> Vec<std::path::PathBuf> {
     }
     dirs.sort();
     dirs
+}
+
+/// Canonical weight/score rows for the six semantic parity vectors.
+fn parity_vector_rows(eval: &ParityEvaluation) -> [(&'static str, f64, f64); 6] {
+    [
+        ("AST symbols", 0.20, eval.vectors.ast_parity),
+        ("Wire contracts", 0.25, eval.vectors.contract_parity),
+        ("Behavior tests", 0.20, eval.vectors.behavior_parity),
+        ("Handover integrity", 0.15, eval.vectors.handover_parity),
+        ("Living docs", 0.10, eval.vectors.doc_parity),
+        ("Supply chain", 0.10, eval.vectors.supply_chain_parity),
+    ]
+}
+
+/// Classification and remediation guidance for a composite S_SP score.
+fn parity_classification(score: f64) -> (&'static str, &'static str) {
+    if score >= 0.95 {
+        ("ALIGNED_MERGE_READY", "None. Safe for PR merge and Merkle sealing.")
+    } else if score >= 0.85 {
+        (
+            "RECONCILIATION_REQUIRED",
+            "Trigger the Dual-Reconciliation loop (revert or evolve mode).",
+        )
+    } else {
+        (
+            "CRITICAL_DRIFT_QUARANTINED",
+            "Immediate surgical rollback to Recovery Point RP_k.",
+        )
+    }
+}
+
+fn print_drift_report(eval: &ParityEvaluation, verbose: bool) {
+    println!("📊 Composite 6-Vector Semantic Parity Score: {:.3}", eval.composite_score);
+    println!("   • AST Parity: {:.2}", eval.vectors.ast_parity);
+    println!("   • Contract Parity: {:.2}", eval.vectors.contract_parity);
+    println!("   • Behavior Parity: {:.2}", eval.vectors.behavior_parity);
+    println!("   • Handover Parity: {:.2}", eval.vectors.handover_parity);
+    println!("   • Doc Parity: {:.2}", eval.vectors.doc_parity);
+    println!("   • Supply Chain Parity: {:.2}", eval.vectors.supply_chain_parity);
+    println!("   Gate Status: {}", eval.gate_status);
+
+    if verbose {
+        println!();
+        println!("   Vector breakdown (weight × score = contribution):");
+        for (name, weight, score) in parity_vector_rows(eval) {
+            println!("     - {name:<20} {weight:.2} × {score:.2} = {:.3}", weight * score);
+        }
+
+        let (classification, action) = parity_classification(eval.composite_score);
+        println!();
+        println!("   Classification: {classification}");
+        println!("   Recommended action: {action}");
+        println!(
+            "   Threshold: {:.3} (contract and supply-chain vectors must also equal 1.00)",
+            ParityEvaluation::THRESHOLD
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_drift_report_verbose() {
+        let cli = Cli::try_parse_from(["percipience", "drift", "report", "--verbose"]).unwrap();
+        match cli.command {
+            Commands::Drift { sub: Some(DriftCommands::Report { verbose, json }), .. } => {
+                assert!(verbose);
+                assert!(!json);
+            }
+            other => panic!("unexpected parse: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_drift_check_with_threshold() {
+        let cli = Cli::try_parse_from([
+            "percipience",
+            "drift",
+            "check",
+            "--fail-if-below",
+            "0.9",
+        ])
+        .unwrap();
+        match cli.command {
+            Commands::Drift { sub: Some(DriftCommands::Check { fail_if_below, .. }), .. } => {
+                assert!((fail_if_below - 0.9).abs() < 1e-9);
+            }
+            other => panic!("unexpected parse: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_legacy_drift_enforce_gate() {
+        let cli = Cli::try_parse_from(["percipience", "drift", "--enforce-gate"]).unwrap();
+        match cli.command {
+            Commands::Drift { sub: None, enforce_gate: true } => {}
+            other => panic!("unexpected parse: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn classification_thresholds_match_policy() {
+        assert_eq!(parity_classification(0.99).0, "ALIGNED_MERGE_READY");
+        assert_eq!(parity_classification(0.90).0, "RECONCILIATION_REQUIRED");
+        assert_eq!(parity_classification(0.50).0, "CRITICAL_DRIFT_QUARANTINED");
+    }
 }
 
