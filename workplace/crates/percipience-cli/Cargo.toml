@@ -6,6 +6,12 @@ authors.workspace = true
 license.workspace = true
 description = "Canonical single binary CLI for Percipience Context Engineering OS"
 
+[features]
+default = ["local", "control-center", "saas"]
+local = ["percipience-server/local"]
+control-center = ["percipience-server/control-center"]
+saas = ["percipience-server/saas"]
+
 [[bin]]
 name = "percipience"
 path = "src/main.rs"

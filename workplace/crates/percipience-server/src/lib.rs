@@ -1,4 +1,11 @@
 mod api;
+#[cfg(feature = "control-center")]
+pub mod control_center;
+#[cfg(feature = "local")]
+pub mod local;
+#[cfg(feature = "saas")]
+pub mod saas;
+pub mod state;
 
 use axum::{
     http::{header, StatusCode},
@@ -6,23 +13,46 @@ use axum::{
     routing::{get, post},
     Router,
 };
+pub use state::{AppState, PortalConfig, PortalMode};
 
 const PORTAL_HTML: &str = include_str!("../assets/index.html");
 const PORTAL_CSS: &str = include_str!("../assets/portal.css");
 const PORTAL_JS: &str = include_str!("../assets/portal.js");
 
+/// Returns the portal variants compiled into this binary.
+pub fn enabled_variants() -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if cfg!(feature = "local") {
+        out.push("local");
+    }
+    if cfg!(feature = "control-center") {
+        out.push("control-center");
+    }
+    if cfg!(feature = "saas") {
+        out.push("saas");
+    }
+    out
+}
+
 pub fn create_router() -> Router {
-    Router::new()
+    create_router_with_config(PortalConfig::default())
+}
+
+pub fn create_router_with_config(config: PortalConfig) -> Router {
+    let mode = config.mode;
+    let state = AppState::new(config);
+
+    let mut router = Router::new()
         .route("/", get(index_handler))
         .route("/app", get(index_handler))
         .route("/dashboard", get(index_handler))
-        .route("/capabilities", get(index_handler))
-        .route("/reports/multi-agentic-comparison", get(index_handler))
         .route("/static/portal.css", get(css_handler))
         .route("/static/portal.js", get(js_handler))
         .route("/health", get(api::health_handler))
         .route("/api/health", get(api::health_handler))
+        .route("/api/portal/mode", get(api::mode_handler))
         .route("/api/portal/overview", get(api::overview_handler))
+        .route("/api/events", get(api::events_handler))
         .route("/api/commercial/tiers", get(api::tiers_handler))
         .route("/api/observability/workflows", get(api::workflows_handler))
         .route("/api/plan/dag", get(api::plan_dag_handler))
@@ -31,13 +61,58 @@ pub fn create_router() -> Router {
         .route("/api/tokens/summary", get(api::tokens_summary_handler))
         .route("/api/drift/parity", get(api::drift_parity_handler))
         .route("/api/merkle/epochs", get(api::merkle_epochs_handler))
-        .route("/api/capabilities", get(api::capabilities_handler))
-        .route("/api/comparatives", get(api::comparatives_handler))
-        .route(
-            "/api/reports/multi-agentic-comparison",
-            get(api::multi_agentic_report_handler),
-        )
-        .route("/api/security/pii-mask", post(api::pii_mask_handler))
+        .route("/api/security/pii-mask", post(api::pii_mask_handler));
+
+    #[cfg(feature = "local")]
+    if mode.includes_local() {
+        router = router
+            .route("/workspace", get(index_handler))
+            .route("/api/workspace/status", get(local::workspace_status_handler))
+            .route("/api/workspace/heartbeat/emit", post(local::emit_heartbeat_handler))
+            .route("/api/workspace/remote/gate", post(local::remote_gate_handler))
+            .route("/api/workspace/remote/rulesync", post(local::remote_rulesync_handler))
+            .route("/api/workspace/remote/quarantine", post(local::remote_quarantine_handler))
+            .route("/api/workspace/remote/worktree", post(local::remote_worktree_handler));
+    }
+
+    #[cfg(feature = "control-center")]
+    if mode.includes_control_center() {
+        router = router
+            .route("/control-center", get(index_handler))
+            .route("/api/fleet/heartbeat", post(control_center::fleet_heartbeat_handler))
+            .route("/api/fleet/nodes", get(control_center::fleet_nodes_handler))
+            .route("/api/fleet/compliance", get(control_center::fleet_compliance_handler))
+            .route("/api/fleet/dispatch", post(control_center::fleet_dispatch_handler))
+            .route(
+                "/api/control-center/license/import",
+                post(control_center::import_license_handler),
+            )
+            .route(
+                "/api/control-center/licenses",
+                get(control_center::list_imported_licenses_handler),
+            );
+    }
+
+    #[cfg(feature = "saas")]
+    if mode.includes_saas() {
+        router = router
+            .route("/capabilities", get(index_handler))
+            .route("/reports/multi-agentic-comparison", get(index_handler))
+            .route("/onboarding", get(index_handler))
+            .route("/api/capabilities", get(saas::capabilities_handler))
+            .route("/api/comparatives", get(saas::comparatives_handler))
+            .route(
+                "/api/reports/multi-agentic-comparison",
+                get(saas::multi_agentic_report_handler),
+            )
+            .route("/api/saas/accounts", get(saas::list_accounts_handler))
+            .route("/api/saas/accounts", post(saas::create_account_handler))
+            .route("/api/saas/licenses/status", get(saas::list_licenses_handler))
+            .route("/api/saas/licenses/mint", post(saas::mint_license_handler))
+            .route("/api/saas/licenses/revoke", post(saas::revoke_license_handler));
+    }
+
+    router.with_state(state)
 }
 
 async fn index_handler() -> impl IntoResponse {
@@ -121,16 +196,12 @@ mod tests {
         let app = create_router();
         for uri in [
             "/api/commercial/tiers",
+            "/api/portal/mode",
             "/api/portal/overview",
             "/api/tokens/summary",
             "/api/drift/parity",
             "/api/merkle/epochs",
             "/api/observability/workflows",
-            "/api/capabilities",
-            "/api/comparatives",
-            "/api/reports/multi-agentic-comparison",
-            "/capabilities",
-            "/reports/multi-agentic-comparison",
         ] {
             let response = app
                 .clone()
@@ -139,6 +210,126 @@ mod tests {
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK, "failed on {uri}");
         }
+    }
+
+    #[tokio::test]
+    async fn test_local_mode_excludes_control_center_and_saas_routes() {
+        let app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Local,
+            ..Default::default()
+        });
+
+        let ok_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/workspace/status")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ok_res.status(), StatusCode::OK);
+
+        // (b) control-center and (c) saas routes must NOT be mounted in local mode
+        for forbidden in ["/api/fleet/nodes", "/api/saas/accounts", "/api/capabilities"] {
+            let res = app
+                .clone()
+                .oneshot(Request::builder().uri(forbidden).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::NOT_FOUND, "expected 404 for {forbidden}");
+        }
+    }
+
+    #[cfg(feature = "control-center")]
+    #[tokio::test]
+    async fn test_control_center_heartbeat_and_pull_command_dispatch() {
+        let app = create_router_with_config(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        });
+
+        // 1. Dispatch command for node-alpha
+        let dispatch = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/fleet/dispatch")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"target_node_id":"node-alpha","action":"gate","args":{}}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(dispatch.status(), StatusCode::ACCEPTED);
+
+        // 2. Heartbeat from node-alpha ingests node AND receives the queued command
+        let hb = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/fleet/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"node_id":"node-alpha","hostname":"macbook","timestamp":"2026-12-14T19:00:00Z","cpu_load_pct":10.0,"mem_used_mb":512,"active_worktrees":2,"tokens_saved_delta":1500,"gross_savings_usd_delta":0.0045}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(hb.status(), StatusCode::OK);
+        let hb_body = String::from_utf8(
+            to_bytes(hb.into_body(), usize::MAX).await.unwrap().to_vec(),
+        )
+        .unwrap();
+        assert!(hb_body.contains("node-alpha"));
+        assert!(hb_body.contains("\"action\":\"gate\""));
+    }
+
+    #[cfg(feature = "saas")]
+    #[tokio::test]
+    async fn test_saas_account_and_license_lifecycle() {
+        let app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Saas,
+            ..Default::default()
+        });
+
+        let acct = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/accounts")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"org_name":"Acme Fintech","admin_email":"ops@acme.io","tier":"enterprise"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(acct.status(), StatusCode::CREATED);
+
+        let mint = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/licenses/mint")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"tenant_id":"tenant_acme_fintech","tier":"enterprise"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(mint.status(), StatusCode::CREATED);
     }
 
     #[tokio::test]

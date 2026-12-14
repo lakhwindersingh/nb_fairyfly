@@ -8,6 +8,9 @@
 
   const SURFACE_TITLES = {
     showcase: "Product Showcase",
+    workspace: "Local Workspace Portal (a)",
+    "control-center": "Enterprise Control Center (b)",
+    onboarding: "SaaS Onboarding & Licensing (c)",
     capabilities: "Capabilities Matrix",
     comparison: "Multi-Agentic Code Generation Report",
     governance: "Admin & Governance Console",
@@ -357,21 +360,39 @@
 
   async function refreshAll() {
     try {
-      const [overview, tiers, dag, audit, rulesync, tokens, parity, merkle, workflows, caps, comps, report] =
-        await Promise.all([
-          fetchJson("/api/portal/overview"),
-          fetchJson("/api/commercial/tiers"),
-          fetchJson("/api/plan/dag"),
-          fetchJson("/api/plan/audit-headers"),
-          fetchJson("/api/rulesync/status"),
-          fetchJson("/api/tokens/summary"),
-          fetchJson("/api/drift/parity"),
-          fetchJson("/api/merkle/epochs"),
-          fetchJson("/api/observability/workflows"),
-          fetchJson("/api/capabilities"),
-          fetchJson("/api/comparatives"),
-          fetchJson("/api/reports/multi-agentic-comparison"),
-        ]);
+      const modeInfo = await fetchJson("/api/portal/mode");
+      const active = modeInfo.active_surfaces || {};
+      document.querySelectorAll("[data-variant]").forEach((el) => {
+        const v = el.getAttribute("data-variant");
+        const allowed =
+          (v === "local" && active.local) ||
+          (v === "control-center" && active.control_center) ||
+          (v === "saas" && active.saas);
+        el.hidden = !allowed;
+      });
+
+      const basePromises = [
+        fetchJson("/api/portal/overview"),
+        fetchJson("/api/commercial/tiers"),
+        fetchJson("/api/plan/dag"),
+        fetchJson("/api/plan/audit-headers"),
+        fetchJson("/api/rulesync/status"),
+        fetchJson("/api/tokens/summary"),
+        fetchJson("/api/drift/parity"),
+        fetchJson("/api/merkle/epochs"),
+        fetchJson("/api/observability/workflows"),
+      ];
+
+      const [overview, tiers, dag, audit, rulesync, tokens, parity, merkle, workflows] =
+        await Promise.all(basePromises);
+
+      const [wsStatus, fleetNodes, caps, comps, report] = await Promise.all([
+        active.local ? fetchJson("/api/workspace/status").catch(() => null) : null,
+        active.control_center ? fetchJson("/api/fleet/nodes").catch(() => null) : null,
+        active.saas ? fetchJson("/api/capabilities").catch(() => null) : null,
+        active.saas ? fetchJson("/api/comparatives").catch(() => null) : null,
+        active.saas ? fetchJson("/api/reports/multi-agentic-comparison").catch(() => null) : null,
+      ]);
 
       scheduleRender(() => {
         renderOverview(overview);
@@ -384,9 +405,32 @@
           "badge " + (rulesync.clean ? "badge-gain" : "badge-warn");
         document.getElementById("rulesync-detail").textContent = JSON.stringify(rulesync, null, 2);
         renderOperations(tokens, parity, merkle, workflows);
-        initCapabilities(caps, comps);
-        document.getElementById("report-source-path").textContent = report.source_path;
-        document.getElementById("report-content").innerHTML = renderMarkdown(report.markdown);
+
+        if (wsStatus) {
+          document.getElementById("workspace-status-json").textContent = JSON.stringify(wsStatus, null, 2);
+        }
+        if (fleetNodes) {
+          const nodes = fleetNodes.nodes || [];
+          document.getElementById("fleet-nodes-tbody").innerHTML = nodes.length
+            ? nodes
+                .map(
+                  (n) => `<tr>
+                    <td class="tabular-nums"><strong>${escapeHtml(n.node_id)}</strong></td>
+                    <td>${escapeHtml(n.hostname)}</td>
+                    <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
+                    <td class="tabular-nums">${n.active_worktrees}</td>
+                    <td class="tabular-nums">${Number(n.total_tokens_saved).toLocaleString()}</td>
+                    <td class="tabular-nums">$${Number(n.total_gross_savings_usd).toFixed(4)}</td>
+                  </tr>`
+                )
+                .join("")
+            : `<tr><td colspan="6">No fleet heartbeats ingested yet.</td></tr>`;
+        }
+        if (caps && comps) initCapabilities(caps, comps);
+        if (report) {
+          document.getElementById("report-source-path").textContent = report.source_path;
+          document.getElementById("report-content").innerHTML = renderMarkdown(report.markdown);
+        }
       });
     } catch (err) {
       document.getElementById("inspector-json").textContent = `Refresh error: ${err.message}`;
@@ -486,10 +530,68 @@
   document.getElementById("cap-search").addEventListener("input", renderCapabilitiesGrid);
   document.getElementById("cap-category").addEventListener("change", renderCapabilitiesGrid);
 
+  document.getElementById("btn-emit-heartbeat").addEventListener("click", async () => {
+    const res = await fetchJson("/api/workspace/heartbeat/emit", { method: "POST" });
+    document.getElementById("workspace-status-json").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-remote-gate").addEventListener("click", async () => {
+    const res = await fetchJson("/api/workspace/remote/gate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    document.getElementById("workspace-status-json").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-remote-rulesync").addEventListener("click", async () => {
+    const res = await fetchJson("/api/workspace/remote/rulesync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    document.getElementById("workspace-status-json").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-fleet-dispatch").addEventListener("click", async () => {
+    const target_node_id = document.getElementById("dispatch-node-id").value || "node-alpha";
+    const action = document.getElementById("dispatch-action").value;
+    const res = await fetchJson("/api/fleet/dispatch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target_node_id, action, args: {} }),
+    });
+    document.getElementById("fleet-dispatch-result").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-create-account").addEventListener("click", async () => {
+    const org_name = document.getElementById("saas-org-name").value || "Acme Corp";
+    const admin_email = document.getElementById("saas-admin-email").value || "ops@acme.io";
+    const tier = document.getElementById("saas-tier").value;
+    const res = await fetchJson("/api/saas/accounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ org_name, admin_email, tier }),
+    });
+    document.getElementById("saas-account-result").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-mint-license").addEventListener("click", async () => {
+    const tenant_id = document.getElementById("lic-tenant-id").value || "tenant_acme_corp";
+    const tier = document.getElementById("lic-tier").value;
+    const res = await fetchJson("/api/saas/licenses/mint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenant_id, tier }),
+    });
+    document.getElementById("saas-license-result").textContent = JSON.stringify(res, null, 2);
+  });
+
   initTabs();
   const path = window.location.pathname;
   const initialSurface =
-    path === "/capabilities"
+    path === "/workspace"
+      ? "workspace"
+      : path === "/control-center"
+      ? "control-center"
+      : path === "/onboarding"
+      ? "onboarding"
+      : path === "/capabilities"
       ? "capabilities"
       : path === "/reports/multi-agentic-comparison"
       ? "comparison"

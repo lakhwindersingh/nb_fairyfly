@@ -1,0 +1,213 @@
+use chrono::{DateTime, Utc};
+use hmac::{Hmac, Mac};
+use percipience_fleet::{FleetCoordinator, FleetNodeStatus, HeartbeatPacket};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::Sha256;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use uuid::Uuid;
+
+type HmacSha256 = Hmac<Sha256>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PortalMode {
+    All,
+    Local,
+    ControlCenter,
+    Saas,
+}
+
+impl PortalMode {
+    pub fn parse_str(s: &str) -> anyhow::Result<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "all" => Ok(Self::All),
+            "local" => Ok(Self::Local),
+            "control-center" | "control_center" | "cc" => Ok(Self::ControlCenter),
+            "saas" => Ok(Self::Saas),
+            other => anyhow::bail!(
+                "Unknown portal mode '{other}'. Expected: local, control-center, saas, or all"
+            ),
+        }
+    }
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Local => "local",
+            Self::ControlCenter => "control-center",
+            Self::Saas => "saas",
+        }
+    }
+
+    pub fn includes_local(&self) -> bool {
+        cfg!(feature = "local") && matches!(self, Self::All | Self::Local)
+    }
+
+    pub fn includes_control_center(&self) -> bool {
+        cfg!(feature = "control-center") && matches!(self, Self::All | Self::ControlCenter)
+    }
+
+    pub fn includes_saas(&self) -> bool {
+        cfg!(feature = "saas") && matches!(self, Self::All | Self::Saas)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PortalConfig {
+    pub mode: PortalMode,
+    pub node_id: String,
+    pub control_center_url: Option<String>,
+    pub hmac_secret: String,
+}
+
+impl Default for PortalConfig {
+    fn default() -> Self {
+        let mode = if cfg!(feature = "control-center") || cfg!(feature = "saas") {
+            PortalMode::All
+        } else {
+            PortalMode::Local
+        };
+        Self {
+            mode,
+            node_id: format!("node-{}", &Uuid::new_v4().to_string()[..8]),
+            control_center_url: None,
+            hmac_secret: std::env::var("PERCIPIENCE_PORTAL_SECRET")
+                .unwrap_or_else(|_| "percipience-portal-dev-secret-v3".to_string()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RemoteCommand {
+    pub command_id: String,
+    pub target_node_id: String,
+    pub action: String,
+    pub args: Value,
+    pub nonce: String,
+    pub issued_at: DateTime<Utc>,
+    pub signature: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorkspaceComplianceSnapshot {
+    pub node_id: String,
+    pub repo_name: String,
+    pub plan_count: usize,
+    pub headers_uniform: bool,
+    pub rulesync_clean: bool,
+    pub parity_score: f64,
+    pub merkle_blocks: u64,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SaasAccount {
+    pub tenant_id: String,
+    pub org_name: String,
+    pub admin_email: String,
+    pub tier: String,
+    pub created_at: DateTime<Utc>,
+    pub bootstrap_command: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MintedLicense {
+    pub license_id: String,
+    pub tenant_id: String,
+    pub tier: String,
+    pub max_seats: u32,
+    pub issued_at: DateTime<Utc>,
+    pub revoked: bool,
+    pub signature: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PortalEvent {
+    pub id: String,
+    pub timestamp: DateTime<Utc>,
+    pub variant: String,
+    pub kind: String,
+    pub message: String,
+}
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config: PortalConfig,
+    pub fleet: Arc<Mutex<FleetCoordinator>>,
+    pub quarantined: Arc<Mutex<bool>>,
+    pub heartbeats_emitted: Arc<Mutex<u64>>,
+    pub last_heartbeat: Arc<Mutex<Option<HeartbeatPacket>>>,
+    pub pending_commands: Arc<Mutex<HashMap<String, Vec<RemoteCommand>>>>,
+    pub compliance_snapshots: Arc<Mutex<HashMap<String, WorkspaceComplianceSnapshot>>>,
+    pub saas_accounts: Arc<Mutex<Vec<SaasAccount>>>,
+    pub minted_licenses: Arc<Mutex<Vec<MintedLicense>>>,
+    pub imported_licenses: Arc<Mutex<Vec<MintedLicense>>>,
+    pub events: Arc<Mutex<Vec<PortalEvent>>>,
+}
+
+impl AppState {
+    pub fn new(config: PortalConfig) -> Self {
+        Self {
+            config,
+            fleet: Arc::new(Mutex::new(FleetCoordinator::new())),
+            quarantined: Arc::new(Mutex::new(false)),
+            heartbeats_emitted: Arc::new(Mutex::new(0)),
+            last_heartbeat: Arc::new(Mutex::new(None)),
+            pending_commands: Arc::new(Mutex::new(HashMap::new())),
+            compliance_snapshots: Arc::new(Mutex::new(HashMap::new())),
+            saas_accounts: Arc::new(Mutex::new(Vec::new())),
+            minted_licenses: Arc::new(Mutex::new(Vec::new())),
+            imported_licenses: Arc::new(Mutex::new(Vec::new())),
+            events: Arc::new(Mutex::new(Vec::new())),
+        }
+    }
+
+    pub fn record_event(&self, variant: &str, kind: &str, message: impl Into<String>) {
+        if let Ok(mut evs) = self.events.lock() {
+            evs.push(PortalEvent {
+                id: Uuid::new_v4().to_string(),
+                timestamp: Utc::now(),
+                variant: variant.to_string(),
+                kind: kind.to_string(),
+                message: message.into(),
+            });
+            if evs.len() > 100 {
+                let drain_count = evs.len() - 100;
+                evs.drain(0..drain_count);
+            }
+        }
+    }
+
+    pub fn sign_payload(&self, payload: &str) -> String {
+        let mut mac = HmacSha256::new_from_slice(self.config.hmac_secret.as_bytes())
+            .expect("HMAC accepts any key length");
+        mac.update(payload.as_bytes());
+        hex::encode(mac.finalize().into_bytes())
+    }
+
+    pub fn verify_signature(&self, payload: &str, signature: &str) -> bool {
+        self.sign_payload(payload) == signature
+    }
+
+    pub fn fleet_node_statuses(&self) -> Vec<(String, FleetNodeStatus)> {
+        self.fleet
+            .lock()
+            .map(|f| {
+                let mut out = Vec::new();
+                for status in [
+                    FleetNodeStatus::Healthy,
+                    FleetNodeStatus::Healing,
+                    FleetNodeStatus::Offline,
+                    FleetNodeStatus::Quarantined,
+                ] {
+                    for n in f.nodes_with_status(&status) {
+                        out.push((n.node_id.clone(), n.status.clone()));
+                    }
+                }
+                out
+            })
+            .unwrap_or_default()
+    }
+}

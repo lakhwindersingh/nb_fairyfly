@@ -6,6 +6,13 @@ authors.workspace = true
 license.workspace = true
 description = "High-throughput asynchronous HTTP and WebSocket telemetry server"
 
+[features]
+default = ["local", "control-center", "saas"]
+local = []
+control-center = []
+saas = []
+full = ["local", "control-center", "saas"]
+
 [dependencies]
 percipience-core = { path = "../percipience-core" }
 percipience-orchestrator = { path = "../percipience-orchestrator" }
@@ -19,6 +26,11 @@ tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true
+chrono.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hex.workspace = true
+uuid.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

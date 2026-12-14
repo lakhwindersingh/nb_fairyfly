@@ -103,7 +103,12 @@ This document is a **Layerable Domain-Specific Context Engineering Plan** design
      4. Real-Time Swarm Worktree Status & CI/CD Telemetry
      5. Context Maturity Scorecard (6D Radar Chart)
      6. Commercial Package Provisioner & Tier Licensing Control Plane
-   - Real-time WebSocket event bus streaming live subagent actions, AST file modifications, and PR Gatekeeper evaluations.
+   - Real-time WebSocket/SSE event bus streaming live subagent actions, AST file modifications, and PR Gatekeeper evaluations.
+
+6. **Three-Variant Portal Refactoring & IDE Plugin Isolation**:
+   - **Variant (a) Local Workspace Portal (`--mode local`, Cargo feature `local`)**: Runs on developer workstations/CI runners; emits `HeartbeatPacket`s to the Control Center, exposes local observability endpoints, and accepts HMAC-signed remote management commands (`gate`, `rulesync`, `docs-sync`, `quarantine`, `worktree`) via HTTP or pull-based command polling piggybacked on heartbeats. **IDE plugins (IntelliJ/PyCharm, VS Code) MUST only bundle Variant (a) and explicitly exclude Variants (b) and (c).**
+   - **Variant (b) Enterprise Control Center (`--mode control-center`, Cargo feature `control-center`)**: Central command plane ingesting heartbeats (`POST /api/fleet/heartbeat`), consolidating workspace compliance heatmaps, dispatching remote commands (`POST /api/fleet/dispatch`), and importing offline `.nblic` license bundles.
+   - **Variant (c) SaaS Internet-Facing Portal (`--mode saas`, Cargo feature `saas`)**: Public marketing showcase, Capabilities Matrix, Comparative Matrix, Architecture Reports, self-serve enterprise account creation (`POST /api/saas/accounts`) with one-line CLI bootstrap generation, and Ed25519 tier license minting/revocation (`POST /api/saas/licenses/mint`, `/revoke`, `/status`).
 
 ---
 

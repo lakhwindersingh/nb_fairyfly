@@ -134,6 +134,28 @@ impl PackagerProvisioner {
         }))
     }
 
+    /// Locates the local-only release binary for IDE plugin bundles (excluding control-center & saas)
+    pub fn find_local_only_binary(repo_root: &Path) -> Result<PathBuf> {
+        let local_candidates = [
+            repo_root.join("target/release/percipience-local"),
+            repo_root.join(".nb/bin/percipience-local"),
+        ];
+        for cand in &local_candidates {
+            if cand.exists() && cand.is_file() {
+                return Ok(cand.clone());
+            }
+        }
+        Self::find_native_binary(repo_root)
+    }
+
+    pub fn is_ide_plugin_target(target_name: &str) -> bool {
+        let lower = target_name.to_ascii_lowercase();
+        lower.contains("intellij")
+            || lower.contains("pycharm")
+            || lower.contains("vscode")
+            || lower.contains("ide")
+    }
+
     /// Locates the native release binary within the workspace
     pub fn find_native_binary(repo_root: &Path) -> Result<PathBuf> {
         let candidates = [
@@ -315,8 +337,14 @@ impl PackagerProvisioner {
         let mut total_files_copied = 0;
 
         // 1. Locate and deploy native release binary
-        let binary_src = Self::find_native_binary(repo_root)
-            .context("Failed to locate release percipience binary")?;
+        // IDE plugin targets prefer the local-only binary (excluding control-center & saas).
+        let is_ide = Self::is_ide_plugin_target(target_name);
+        let binary_src = if is_ide {
+            Self::find_local_only_binary(repo_root)
+        } else {
+            Self::find_native_binary(repo_root)
+        }
+        .context("Failed to locate release percipience binary")?;
         let bin_bytes = fs::read(&binary_src)
             .with_context(|| format!("Failed to read binary at {:?}", binary_src))?;
 
@@ -516,12 +544,21 @@ impl PackagerProvisioner {
         lic_hasher.update(format!("{}:{}:{}", tenant_id, tier.as_str(), license_id));
         let license_signature = hex::encode(lic_hasher.finalize());
 
+        let portal_variant = if is_ide { "local" } else { "all" };
+        let excluded_variants: Vec<&str> = if is_ide {
+            vec!["control-center", "saas"]
+        } else {
+            vec![]
+        };
+
         let license_manifest = serde_json::json!({
             "tenant_id": tenant_id,
             "tier": tier.as_str(),
             "license_id": license_id,
             "status": "PROVISIONED",
             "capabilities": caps,
+            "portal_variant": portal_variant,
+            "excluded_portal_variants": excluded_variants,
             "license_signature": format!("sha256:{}", license_signature),
             "issued_at": Utc::now().to_rfc3339()
         });
@@ -530,6 +567,22 @@ impl PackagerProvisioner {
             serde_json::to_string_pretty(&license_manifest)?,
         )?;
         total_files_copied += 1;
+
+        if is_ide {
+            let portal_policy = serde_json::json!({
+                "portal_variant": "local",
+                "included_variants": ["local"],
+                "excluded_variants": ["control-center", "saas"],
+                "env": {
+                    "PERCIPIENCE_PORTAL_MODE": "local"
+                }
+            });
+            fs::write(
+                bundle_dir.join("portal_policy.json"),
+                serde_json::to_string_pretty(&portal_policy)?,
+            )?;
+            total_files_copied += 1;
+        }
 
         // 8. Sanity check: Ensure 0 Python files remain
         let mut clean_pure_rust = true;
@@ -653,5 +706,42 @@ mod tests {
         assert!(out_dir.join("version.json").exists());
         assert!(out_dir.join("tenant_license.json").exists());
         assert!(out_dir.join("config/platform_config.yaml").exists());
+    }
+
+    #[test]
+    fn test_ide_plugin_bundles_include_only_local_variant() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+
+        let bin_dir = root.join("target/release");
+        fs::create_dir_all(&bin_dir).unwrap();
+        fs::write(bin_dir.join("percipience"), b"full-binary").unwrap();
+        fs::write(bin_dir.join("percipience-local"), b"local-only-binary").unwrap();
+        fs::create_dir_all(root.join(".nb/config")).unwrap();
+        fs::write(root.join(".nb/config/platform_config.yaml"), b"mode: prod").unwrap();
+
+        for target in ["intellij", "vscode"] {
+            let out_dir = root.join(format!("out_{target}"));
+            let report = PackagerProvisioner::provision_directory_bundle(
+                root,
+                &out_dir,
+                target,
+                CommercialTier::Enterprise,
+                "tenant_ide",
+            )
+            .unwrap();
+            assert!(report.success);
+            assert_eq!(fs::read(out_dir.join("bin/percipience")).unwrap(), b"local-only-binary");
+
+            let policy: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(out_dir.join("portal_policy.json")).unwrap())
+                    .unwrap();
+            assert_eq!(policy["portal_variant"], "local");
+            assert_eq!(policy["included_variants"], serde_json::json!(["local"]));
+            assert_eq!(
+                policy["excluded_variants"],
+                serde_json::json!(["control-center", "saas"])
+            );
+        }
     }
 }

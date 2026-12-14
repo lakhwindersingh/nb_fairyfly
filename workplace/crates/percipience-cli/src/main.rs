@@ -73,6 +73,15 @@ enum Commands {
     Server {
         #[arg(short, long, default_value = "127.0.0.1:8080")]
         bind: String,
+        /// Portal variant mode: local, control-center, saas, or all
+        #[arg(long, env = "PERCIPIENCE_PORTAL_MODE")]
+        mode: Option<String>,
+        /// Local node identifier for heartbeat emission
+        #[arg(long)]
+        node_id: Option<String>,
+        /// Enterprise Control Center URL for outbound heartbeat emission
+        #[arg(long)]
+        control_center_url: Option<String>,
     },
     /// Run automated test suites across all tiers
     Test {
@@ -640,9 +649,34 @@ async fn main() -> Result<()> {
                 println!("✅ All capabilities unlocked & provisioned successfully.");
             }
         },
-        Commands::Server { bind } => {
-            println!("🌐 Starting Percipience Axum Gateway on http://{bind}");
-            let app = percipience_server::create_router();
+        Commands::Server {
+            bind,
+            mode,
+            node_id,
+            control_center_url,
+        } => {
+            let mut cfg = percipience_server::PortalConfig::default();
+            if let Some(m) = mode {
+                let parsed = percipience_server::PortalMode::parse_str(&m)?;
+                if parsed == percipience_server::PortalMode::ControlCenter && !cfg!(feature = "control-center") {
+                    anyhow::bail!("Portal variant 'control-center' is excluded from this binary");
+                }
+                if parsed == percipience_server::PortalMode::Saas && !cfg!(feature = "saas") {
+                    anyhow::bail!("Portal variant 'saas' is excluded from this binary");
+                }
+                cfg.mode = parsed;
+            }
+            if let Some(nid) = node_id {
+                cfg.node_id = nid;
+            }
+            if let Some(cc) = control_center_url {
+                cfg.control_center_url = Some(cc);
+            }
+            println!(
+                "🌐 Starting Percipience Axum Gateway (mode: {}) on http://{bind}",
+                cfg.mode.as_str()
+            );
+            let app = percipience_server::create_router_with_config(cfg);
             let listener = tokio::net::TcpListener::bind(&bind).await?;
             axum::serve(listener, app).await?;
         }
@@ -1357,7 +1391,7 @@ mod tests {
             &["percipience", "workflow", "replay", "--workflow", "w", "--step", "s", "--input-hash", "h", "--ledger", "wf.yaml"],
             &["percipience", "commercial", "package", "--tier", "free", "--tenant", "t", "--target", "vscode"],
             &["percipience", "commercial", "provision", "--tier", "enterprise", "--tenant", "t", "--target", "intellij"],
-            &["percipience", "server", "--bind", "127.0.0.1:8080"],
+            &["percipience", "server", "--bind", "127.0.0.1:8080", "--mode", "local"],
             &["percipience", "test", "--tier", "business", "--ai-triage"],
             &["percipience", "plan", "orchestrate", "--plan-dir", "p", "--output", "o.json"],
             &["percipience", "plan", "bundle", "--plan-dir", "p"],

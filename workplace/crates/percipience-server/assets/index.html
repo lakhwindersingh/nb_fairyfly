@@ -25,11 +25,23 @@
             <span aria-hidden="true">🌐</span>
             <span class="nav-text">Product Showcase</span>
           </button>
-          <button type="button" class="nav-item" data-nav-surface="capabilities">
+          <button type="button" class="nav-item" data-nav-surface="workspace" data-variant="local">
+            <span aria-hidden="true">💻</span>
+            <span class="nav-text">Local Workspace</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="control-center" data-variant="control-center">
+            <span aria-hidden="true">🛰️</span>
+            <span class="nav-text">Control Center</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="onboarding" data-variant="saas">
+            <span aria-hidden="true">🔑</span>
+            <span class="nav-text">SaaS Onboarding</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="capabilities" data-variant="saas">
             <span aria-hidden="true">⚡</span>
             <span class="nav-text">Capabilities Matrix</span>
           </button>
-          <button type="button" class="nav-item" data-nav-surface="comparison">
+          <button type="button" class="nav-item" data-nav-surface="comparison" data-variant="saas">
             <span aria-hidden="true">📑</span>
             <span class="nav-text">Multi-Agentic Report</span>
           </button>
@@ -162,6 +174,94 @@
                 <tr><td colspan="7">Loading tiers...</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Variant (a): Local Workspace Portal -->
+      <section data-surface-panel="workspace" hidden>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0; font-size:18px;">Local Workspace Telemetry &amp; Remote Control</h2>
+              <p style="margin:4px 0 0; color:var(--text-secondary);">Variant (a): Local heartbeat emission, observability, and remote workspace actions.</p>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-primary" id="btn-emit-heartbeat">Emit Heartbeat</button>
+              <button type="button" class="btn" id="btn-remote-gate">Run Gate</button>
+              <button type="button" class="btn" id="btn-remote-rulesync">Run Rulesync</button>
+            </div>
+          </div>
+          <pre id="workspace-status-json" class="mono-box">Loading workspace status...</pre>
+        </div>
+      </section>
+
+      <!-- Variant (b): Enterprise Control Center -->
+      <section data-surface-panel="control-center" hidden>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0; font-size:18px;">Enterprise Fleet Control Center</h2>
+              <p style="margin:4px 0 0; color:var(--text-secondary);">Variant (b): Consolidated node heartbeats, compliance heatmap, and remote command dispatch.</p>
+            </div>
+            <div class="toolbar-group">
+              <input type="text" id="dispatch-node-id" class="input-control" placeholder="Target node_id (e.g. node-alpha)" />
+              <select id="dispatch-action" class="select-control">
+                <option value="gate">gate</option>
+                <option value="rulesync">rulesync</option>
+                <option value="quarantine">quarantine</option>
+                <option value="worktree">worktree</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="btn-fleet-dispatch">Dispatch Command</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-top: 12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Node ID</th>
+                  <th>Hostname</th>
+                  <th>Status</th>
+                  <th>Worktrees</th>
+                  <th>Tokens Saved</th>
+                  <th>Gross Savings</th>
+                </tr>
+              </thead>
+              <tbody id="fleet-nodes-tbody">
+                <tr><td colspan="6">No fleet heartbeats ingested yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre id="fleet-dispatch-result" class="mono-box" style="margin-top: 12px;">Ready to dispatch signed commands.</pre>
+        </div>
+      </section>
+
+      <!-- Variant (c): SaaS Onboarding & License Management -->
+      <section data-surface-panel="onboarding" hidden>
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="margin:0; font-size:18px;">Enterprise Account Creation</h2>
+            <input type="text" id="saas-org-name" class="input-control" placeholder="Organization Name (e.g. Acme Fintech)" />
+            <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
+            <select id="saas-tier" class="select-control">
+              <option value="free">Free Community</option>
+              <option value="team">Team</option>
+              <option value="business">Business</option>
+              <option value="enterprise" selected>Enterprise Dedicated</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btn-create-account">Create Account &amp; Bootstrap CLI</button>
+            <pre id="saas-account-result" class="mono-box">Submit to generate tenant ID and CLI bootstrap command.</pre>
+          </div>
+          <div class="card">
+            <h2 style="margin:0; font-size:18px;">Ed25519 License Management</h2>
+            <input type="text" id="lic-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_fintech)" />
+            <select id="lic-tier" class="select-control">
+              <option value="team">Team</option>
+              <option value="business">Business</option>
+              <option value="enterprise" selected>Enterprise Dedicated</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btn-mint-license">Mint License</button>
+            <pre id="saas-license-result" class="mono-box">No licenses minted in this session.</pre>
           </div>
         </div>
       </section>

@@ -1,4 +1,5 @@
-use axum::{http::StatusCode, Json};
+use crate::state::AppState;
+use axum::{extract::State, http::StatusCode, Json};
 use percipience_core::SemanticParityVectors;
 use percipience_orchestrator::{ParityGate, PlanDagResolver, RulesyncProjector};
 use percipience_packager::CommercialTier;
@@ -6,13 +7,6 @@ use percipience_security::pii::{PiiField, PiiVault};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::Path;
-
-const CAPABILITIES_JSON: &str =
-    include_str!("../../../portal/content/capabilities.json");
-const COMPARATIVES_JSON: &str =
-    include_str!("../../../portal/content/comparative_matrix.json");
-const MULTI_AGENTIC_REPORT_MD: &str =
-    include_str!("../../../docs/reports/multi_agentic_code_generation_comparison.md");
 
 #[derive(Deserialize)]
 pub struct PiiMaskRequest {
@@ -215,28 +209,26 @@ pub async fn drift_parity_handler() -> Json<Value> {
     }))
 }
 
+pub async fn mode_handler(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({
+        "mode": state.config.mode.as_str(),
+        "node_id": state.config.node_id,
+        "enabled_variants": crate::enabled_variants(),
+        "active_surfaces": {
+            "local": state.config.mode.includes_local(),
+            "control_center": state.config.mode.includes_control_center(),
+            "saas": state.config.mode.includes_saas(),
+        }
+    }))
+}
+
+pub async fn events_handler(State(state): State<AppState>) -> Json<Value> {
+    let events = state.events.lock().unwrap().clone();
+    Json(json!({ "events": events }))
+}
+
 pub async fn merkle_epochs_handler() -> Json<Value> {
     Json(read_merkle_summary())
-}
-
-pub async fn capabilities_handler() -> Json<Value> {
-    let val: Value =
-        serde_json::from_str(CAPABILITIES_JSON).unwrap_or_else(|_| json!({ "capabilities": [] }));
-    Json(val)
-}
-
-pub async fn comparatives_handler() -> Json<Value> {
-    let val: Value =
-        serde_json::from_str(COMPARATIVES_JSON).unwrap_or_else(|_| json!({ "categories": [] }));
-    Json(val)
-}
-
-pub async fn multi_agentic_report_handler() -> Json<Value> {
-    Json(json!({
-        "title": "Multi-Agentic Code Generation: Percipience Compared with CodeRabbit, Anthropic/OpenAI Scion/Pando, and Similar Solutions",
-        "source_path": "workplace/docs/reports/multi_agentic_code_generation_comparison.md",
-        "markdown": MULTI_AGENTIC_REPORT_MD
-    }))
 }
 
 pub async fn pii_mask_handler(Json(req): Json<PiiMaskRequest>) -> Json<Value> {

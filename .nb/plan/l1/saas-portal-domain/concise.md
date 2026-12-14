@@ -128,3 +128,17 @@ graph TD
 
 - **Portal Visualizer**: `resources.html` provides a dedicated subtab for inspecting the 7 delivery flows with interactive DAG progression, executor chips, and stage-handled contract schemas.
 - **Endpoints**: `/api/observability/workflows` and `/api/observability/contract-detail` serve workflow metadata, stage DAGs, and raw contract contents.
+
+---
+
+## 5. Three-Variant Portal Refactoring (`percipience-server`)
+
+`crates/percipience-server/` is refactored into three composable runtime variants selectable via `--mode <local|control-center|saas>` and gated at compile time via Cargo features (`local`, `control-center`, `saas`):
+
+1. **(a) Local Workspace Portal (`--mode local`, feature `local`)**:
+   - Emits signed `HeartbeatPacket` telemetry (`percipience-fleet`) to the Enterprise Control Center, serves local workspace observability endpoints (`/api/workspace/status`, `/api/plan/dag`, `/api/tokens/summary`, `/api/merkle/epochs`, `/api/events` SSE), and executes HMAC/OIDC-authenticated remote management actions (`gate`, `rulesync`, `docs-sync`, `quarantine`, `worktree`) via direct API or NAT-friendly pull-based command polling piggybacked on heartbeats.
+   - **IDE Plugin Isolation Invariant**: IntelliJ IDEA, PyCharm, VS Code, and other IDE plugin bundles **MUST** compile/package **only** the `(a) local` variant (`--no-default-features --features local`) and explicitly exclude `(b) control-center` and `(c) saas`.
+2. **(b) Enterprise Control Center (`--mode control-center`, feature `control-center`)**:
+   - Ingests heartbeats (`POST /api/fleet/heartbeat`), consolidates workspace-level compliance (`plan audit-headers`, `rulesync check`, `S_SP` parity), dispatches remote commands (`POST /api/fleet/dispatch`), enforces RBAC/ReBAC & PII guardrails, and supports offline `.nblic` license bundle import.
+3. **(c) SaaS Internet-Facing Portal (`--mode saas`, feature `saas`)**:
+   - Serves public marketing showcase, Capabilities Matrix (`CAP-01`..`CAP-39+`), Comparative Matrix, Architecture Reports (`multi_agentic_code_generation_comparison.md`), self-serve enterprise account onboarding (`POST /api/saas/accounts`) with CLI bootstrap generation, and Ed25519 license minting/revocation (`POST /api/saas/licenses/mint`, `/revoke`, `/status`).
