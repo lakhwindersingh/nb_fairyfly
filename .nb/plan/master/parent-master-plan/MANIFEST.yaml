@@ -121,6 +121,13 @@ plan_dag:
     - .nb/context/contracts/master_parent_framework_contract.yaml
     - .nb/context/rules/parent_framework_invariants.md
     - .nb/context/rules/zero_trust_mesh_security_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - Autonomous Operations on MVS Inputs (CAP-01)
 - Context Poisoning Detection & Rollback (CAP-02)
@@ -140,15 +147,6 @@ key_capabilities:
 - Sequential Plan Module Orchestration & Tiered Bundling — **PHASE 2 ✅**
 - Unified Agent Rule Projection & Mandatory Post-Task / Post-Compression Sync (CAP-37
   / IMPL-3.1) — **PHASE 3 ✅**
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_parent_framework_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_parent_framework
   pre_execution: percipience check --ast-prune --schema-lint

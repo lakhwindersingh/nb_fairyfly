@@ -62,6 +62,13 @@ plan_dag:
     - .nb/context/contracts/infra_telemetry_schema.json
     - .nb/context/rules/cloud_agnostic_substrate_invariants.md
     - .nb/context/rules/zero_trust_mesh_network_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - 'target_platforms: [''openshift_onprem'', ''gcp_gke_and_cloudrun'', ''aws_eks_and_fargate'',
   ''azure_aks_and_container_apps'']'
@@ -74,15 +81,6 @@ key_capabilities:
 - 'relational_persistence: postgresql_mysql_liquibase_expand_contract'
 - 'observability: opentelemetry_collector_prometheus_grafana'
 - 'finops_optimization: arm64_graviton_spot_preemptible_keda_autoscaling'
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_infrastructure_mesh_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_infrastructure
   pre_execution: percipience check --ast-prune --schema-lint

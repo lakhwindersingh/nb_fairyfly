@@ -348,6 +348,14 @@ enum PlanCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Audit plan headers for uniform maturity, semantic_parity, autonomous_execution, and plan_dag blocks
+    AuditHeaders {
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -639,6 +647,7 @@ async fn main() -> Result<()> {
                 json,
                 validate_only,
             } => {
+                PlanDagResolver::enforce_uniform_headers(&plan_root)?;
                 let dag = PlanDagResolver::discover(&plan_root)?;
                 if json {
                     println!("{}", serde_json::to_string_pretty(&dag)?);
@@ -686,6 +695,7 @@ async fn main() -> Result<()> {
                 json,
                 pending_only,
             } => {
+                PlanDagResolver::enforce_uniform_headers(&plan_root)?;
                 let dag = PlanDagResolver::discover(&plan_root)?;
                 let steps = if pending_only {
                     dag.pending_steps(&plan)?
@@ -722,6 +732,7 @@ async fn main() -> Result<()> {
                 ledger,
                 json,
             } => {
+                PlanDagResolver::enforce_uniform_headers(&plan_root)?;
                 let dag = PlanDagResolver::discover(&plan_root)?;
                 let mut dag_ledger = PlanDagLedger::load(Path::new(&ledger))?;
                 let steps = dag.resolve_steps(&plan)?;
@@ -789,6 +800,39 @@ async fn main() -> Result<()> {
                 } else {
                     println!(
                         "✅ '{plan}' implemented: predecessor chain resolved and executed in order."
+                    );
+                }
+            }
+            PlanCommands::AuditHeaders { plan_root, json } => {
+                let report = PlanDagResolver::evaluate_headers(&plan_root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else if report.uniform {
+                    println!(
+                        "✅ Plan headers uniform across all {} plan(s) in '{}' (maturity, semantic_parity, autonomous_execution, plan_dag verified).",
+                        report.total_plans, report.plan_root
+                    );
+                } else {
+                    println!(
+                        "❌ {} of {} plan(s) in '{}' have non-uniform headers:",
+                        report.non_uniform_plans, report.total_plans, report.plan_root
+                    );
+                    for issue in &report.issues {
+                        println!("   • [{}] {}", issue.plan_id, issue.file);
+                        if !issue.missing_blocks.is_empty() {
+                            println!("     - Missing blocks: {}", issue.missing_blocks.join(", "));
+                        }
+                        if !issue.incomplete_fields.is_empty() {
+                            println!("     - Incomplete fields: {}", issue.incomplete_fields.join(", "));
+                        }
+                        println!("     - {}", issue.remediation_prompt);
+                    }
+                }
+                if !report.uniform {
+                    anyhow::bail!(
+                        "{}: {} plan(s) require uniform header blocks before DAG integration",
+                        percipience_orchestrator::ERR_PLAN_HEADER_NON_UNIFORM,
+                        report.non_uniform_plans
                     );
                 }
             }
@@ -1115,6 +1159,51 @@ mod tests {
         assert_eq!(parity_classification(0.99).0, "ALIGNED_MERGE_READY");
         assert_eq!(parity_classification(0.90).0, "RECONCILIATION_REQUIRED");
         assert_eq!(parity_classification(0.50).0, "CRITICAL_DRIFT_QUARANTINED");
+    }
+
+    #[test]
+    fn parses_all_cli_commands_and_options() {
+        let cases: &[&[&str]] = &[
+            &["percipience", "bootstrap", "--repo-root", ".", "--sequence", "seq.yaml", "--dry-run"],
+            &["percipience", "audit", "--ledger", "custom.yaml"],
+            &["percipience", "gate"],
+            &["percipience", "drift", "check", "--fail-if-below", "0.95", "--json"],
+            &["percipience", "drift", "report", "--verbose", "--json"],
+            &["percipience", "parity", "recalculate", "--all", "--plan-root", ".nb/plan"],
+            &["percipience", "parity", "recalculate", "--plan-dir", "p"],
+            &["percipience", "tokens", "summary"],
+            &["percipience", "tokens", "reconcile", "--projected", "p.yaml", "--actual", "a.yaml"],
+            &["percipience", "workflow", "state", "--ledger", "wf.yaml"],
+            &["percipience", "workflow", "replay", "--workflow", "w", "--step", "s", "--input-hash", "h", "--ledger", "wf.yaml"],
+            &["percipience", "commercial", "package", "--tier", "free", "--tenant", "t", "--target", "vscode"],
+            &["percipience", "commercial", "provision", "--tier", "enterprise", "--tenant", "t", "--target", "intellij"],
+            &["percipience", "server", "--bind", "127.0.0.1:8080"],
+            &["percipience", "test", "--tier", "business", "--ai-triage"],
+            &["percipience", "plan", "orchestrate", "--plan-dir", "p", "--output", "o.json"],
+            &["percipience", "plan", "bundle", "--plan-dir", "p"],
+            &["percipience", "plan", "dag", "--plan-root", ".nb/plan", "--json", "--validate-only"],
+            &["percipience", "plan", "resolve", "domain_saas_portal", "--plan-root", ".nb/plan", "--json", "--pending-only"],
+            &["percipience", "plan", "implement", "domain_saas_portal", "--plan-root", ".nb/plan", "--dry-run", "--ledger", "l.json", "--json"],
+            &["percipience", "plan", "audit-headers", "--plan-root", ".nb/plan", "--json"],
+            &["percipience", "registry", "sync", "--repo-root", "."],
+            &["percipience", "agent", "quota", "--agent", "a", "--tokens", "100", "--manifest", "m.yaml"],
+            &["percipience", "layer", "pack", "--plan", "p", "--output", "o"],
+            &["percipience", "layer", "apply", "--pack", "p", "--in-memory-only"],
+            &["percipience", "pack", "--plan", "p"],
+            &["percipience", "swarm", "dag", "--action", "exec"],
+            &["percipience", "swarm", "reflexion"],
+            &["percipience", "swarm", "consensus", "--proposal", "p"],
+            &["percipience", "swarm", "cbac"],
+            &["percipience", "swarm", "fleet", "--simulate-pulse"],
+            &["percipience", "rulesync", "generate", "--targets", "*", "--features", "*", "--check", "--dry-run", "--repo-root", "."],
+            &["percipience", "rulesync", "check", "--targets", "*", "--features", "*", "--repo-root", "."],
+            &["percipience", "rulesync", "doctor", "--repo-root", "."],
+            &["percipience", "rulesync", "post-execution", "--repo-root", "."],
+            &["percipience", "rulesync", "post-compression", "--repo-root", "."],
+        ];
+        for argv in cases {
+            Cli::try_parse_from(*argv).unwrap_or_else(|e| panic!("failed to parse {argv:?}: {e}"));
+        }
     }
 }
 

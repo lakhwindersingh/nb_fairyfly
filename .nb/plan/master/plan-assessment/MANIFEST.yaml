@@ -58,6 +58,13 @@ plan_dag:
     - .nb/context/contracts/plan_assessment_rubric_contract.yaml
     - .nb/context/rules/deterministic_scoring_rules.md
     - .nb/context/rules/plan_assessment_invariants.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - 'assessment_dimensions: 7'
 - 'hard_gate_interlocks: 6'
@@ -65,15 +72,6 @@ key_capabilities:
 - 'percipience_workflow_audit: True'
 - 'security_mesh_compliance: True'
 - 'token_economics_profiling: True'
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_plan_assessment_evaluator
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_plan_assessment
   pre_execution: percipience check --ast-prune --schema-lint

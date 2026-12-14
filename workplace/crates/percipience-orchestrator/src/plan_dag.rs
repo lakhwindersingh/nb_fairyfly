@@ -42,6 +42,18 @@ pub const ERR_PLAN_DAG_UNKNOWN_PLAN: &str = "PLAN_DAG_UNKNOWN_PLAN";
 /// Error code emitted when a predecessor is not implemented and the caller
 /// asked only for the target.
 pub const ERR_PLAN_DAG_UNIMPLEMENTED_PREDECESSOR: &str = "PLAN_DAG_UNIMPLEMENTED_PREDECESSOR";
+/// Error code emitted when a plan's markdown headers or manifest lack uniform
+/// required DAG integration blocks (`maturity`, `semantic_parity`,
+/// `autonomous_execution`, `plan_dag`).
+pub const ERR_PLAN_HEADER_NON_UNIFORM: &str = "PLAN_HEADER_NON_UNIFORM";
+
+/// Required top-level YAML front-matter blocks for uniform DAG integration.
+pub const UNIFORM_HEADER_BLOCKS: &[&str] = &[
+    "maturity",
+    "semantic_parity",
+    "autonomous_execution",
+    "plan_dag",
+];
 
 /// The subset of a predecessor's emitted surface this plan consumes.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -461,6 +473,312 @@ impl PlanDagResolver {
         dag.validate()?;
         Ok(dag)
     }
+
+    /// Inspect every plan directory under `plan_root` and evaluate whether
+    /// `concise.md`, `detailed.md`, and `MANIFEST.yaml` carry uniform header
+    /// blocks (`maturity`, `semantic_parity`, `autonomous_execution`, `plan_dag`).
+    pub fn evaluate_headers<P: AsRef<Path>>(plan_root: P) -> Result<PlanHeaderAuditReport> {
+        let plan_root = plan_root.as_ref();
+        if !plan_root.is_dir() {
+            bail!(
+                "{ERR_PLAN_DAG_INVALID}: plan root '{}' is not a directory",
+                plan_root.display()
+            );
+        }
+
+        let plan_dirs = collect_plan_dirs(plan_root)?;
+        let mut issues = Vec::new();
+
+        for plan_dir in &plan_dirs {
+            let plan_id = resolve_plan_id_for_dir(plan_dir);
+            let rel_dir = plan_dir
+                .strip_prefix(plan_root)
+                .unwrap_or(plan_dir)
+                .display()
+                .to_string();
+
+            let manifest_path = plan_dir.join("MANIFEST.yaml");
+            if manifest_path.is_file() {
+                if let Ok(raw) = fs::read_to_string(&manifest_path) {
+                    if let Ok(val) = serde_yaml::from_str::<serde_yaml::Value>(&raw) {
+                        if let Some(issue) = check_yaml_header_mapping(
+                            &plan_id,
+                            &format!("{rel_dir}/MANIFEST.yaml"),
+                            &val,
+                        ) {
+                            issues.push(issue);
+                        }
+                    }
+                }
+            } else {
+                issues.push(PlanHeaderIssue {
+                    plan_id: plan_id.clone(),
+                    file: format!("{rel_dir}/MANIFEST.yaml"),
+                    missing_blocks: UNIFORM_HEADER_BLOCKS.iter().map(|s| s.to_string()).collect(),
+                    incomplete_fields: vec!["MANIFEST.yaml is missing".to_string()],
+                    remediation_prompt: format!(
+                        "ACTION_REQUIRED: Create '{rel_dir}/MANIFEST.yaml' with schema v3.0.0 blocks (maturity, semantic_parity, autonomous_execution, plan_dag) and run `python3 .nb/plan/scripts/build_plan_dag.py`."
+                    ),
+                });
+            }
+
+            for doc in ["concise.md", "detailed.md"] {
+                let doc_path = plan_dir.join(doc);
+                let rel_file = format!("{rel_dir}/{doc}");
+                if !doc_path.is_file() {
+                    continue;
+                }
+                let raw = fs::read_to_string(&doc_path)
+                    .with_context(|| format!("reading {}", doc_path.display()))?;
+                match extract_markdown_frontmatter(&raw) {
+                    Some(Ok(val)) => {
+                        if let Some(issue) = check_yaml_header_mapping(&plan_id, &rel_file, &val) {
+                            issues.push(issue);
+                        }
+                    }
+                    Some(Err(err)) => {
+                        issues.push(PlanHeaderIssue {
+                            plan_id: plan_id.clone(),
+                            file: rel_file.clone(),
+                            missing_blocks: UNIFORM_HEADER_BLOCKS
+                                .iter()
+                                .map(|s| s.to_string())
+                                .collect(),
+                            incomplete_fields: vec![format!("invalid YAML front-matter: {err}")],
+                            remediation_prompt: format!(
+                                "ACTION_REQUIRED: Fix YAML front-matter syntax in '{rel_file}' and ensure it includes maturity, semantic_parity, autonomous_execution, and plan_dag blocks."
+                            ),
+                        });
+                    }
+                    None => {
+                        issues.push(PlanHeaderIssue {
+                            plan_id: plan_id.clone(),
+                            file: rel_file.clone(),
+                            missing_blocks: UNIFORM_HEADER_BLOCKS
+                                .iter()
+                                .map(|s| s.to_string())
+                                .collect(),
+                            incomplete_fields: vec!["missing YAML front-matter (--- ... ---)".to_string()],
+                            remediation_prompt: format!(
+                                "ACTION_REQUIRED: Add YAML front-matter to '{rel_file}' containing maturity, semantic_parity, autonomous_execution, and plan_dag blocks, then run `python3 .nb/plan/scripts/build_plan_dag.py`."
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+
+        Ok(PlanHeaderAuditReport {
+            plan_root: plan_root.display().to_string(),
+            total_plans: plan_dirs.len(),
+            non_uniform_plans: issues
+                .iter()
+                .map(|i| i.plan_id.clone())
+                .collect::<BTreeSet<_>>()
+                .len(),
+            uniform: issues.is_empty(),
+            issues,
+        })
+    }
+
+    /// Force evaluation of plan headers and fail with `PLAN_HEADER_NON_UNIFORM`
+    /// and actionable remediation instructions for agents/users if any plan
+    /// lacks uniform `maturity`, `semantic_parity`, `autonomous_execution`, or
+    /// `plan_dag` blocks.
+    pub fn enforce_uniform_headers<P: AsRef<Path>>(plan_root: P) -> Result<PlanHeaderAuditReport> {
+        let report = Self::evaluate_headers(plan_root)?;
+        if !report.uniform {
+            let mut summary = String::new();
+            for issue in &report.issues {
+                summary.push_str(&format!(
+                    "\n  - [{}] {} (missing blocks: {:?}; incomplete: {:?})\n    -> {}",
+                    issue.plan_id,
+                    issue.file,
+                    issue.missing_blocks,
+                    issue.incomplete_fields,
+                    issue.remediation_prompt
+                ));
+            }
+            bail!(
+                "{ERR_PLAN_HEADER_NON_UNIFORM}: {} plan(s) have non-uniform headers and must be updated before DAG integration:{summary}",
+                report.non_uniform_plans
+            );
+        }
+        Ok(report)
+    }
+}
+
+/// Diagnostic entry for a single plan file with non-uniform or incomplete headers.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanHeaderIssue {
+    pub plan_id: String,
+    pub file: String,
+    pub missing_blocks: Vec<String>,
+    pub incomplete_fields: Vec<String>,
+    pub remediation_prompt: String,
+}
+
+/// Aggregate header uniformity evaluation report across a plan root.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanHeaderAuditReport {
+    pub plan_root: String,
+    pub total_plans: usize,
+    pub non_uniform_plans: usize,
+    pub uniform: bool,
+    pub issues: Vec<PlanHeaderIssue>,
+}
+
+fn collect_plan_dirs(root: &Path) -> Result<Vec<PathBuf>> {
+    let mut dirs = BTreeSet::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir)
+            .with_context(|| format!("reading directory {}", dir.display()))?
+            .flatten()
+        {
+            let path = entry.path();
+            if path.is_dir() {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if name == "templates" || name == "archive" || name == "scripts" {
+                    continue;
+                }
+                stack.push(path);
+            } else if matches!(
+                path.file_name().and_then(|n| n.to_str()),
+                Some("MANIFEST.yaml") | Some("concise.md") | Some("detailed.md")
+            ) {
+                if let Some(parent) = path.parent() {
+                    if parent != root {
+                        dirs.insert(parent.to_path_buf());
+                    }
+                }
+            }
+        }
+    }
+    Ok(dirs.into_iter().collect())
+}
+
+fn resolve_plan_id_for_dir(plan_dir: &Path) -> String {
+    let manifest_path = plan_dir.join("MANIFEST.yaml");
+    if let Ok(raw) = fs::read_to_string(&manifest_path) {
+        if let Ok(val) = serde_yaml::from_str::<serde_yaml::Value>(&raw) {
+            if let Some(id) = val.get("plan_id").and_then(|v| v.as_str()) {
+                return id.to_string();
+            }
+        }
+    }
+    for doc in ["detailed.md", "concise.md"] {
+        if let Ok(raw) = fs::read_to_string(plan_dir.join(doc)) {
+            if let Some(Ok(val)) = extract_markdown_frontmatter(&raw) {
+                if let Some(id) = val.get("plan_id").and_then(|v| v.as_str()) {
+                    return id.to_string();
+                }
+            }
+        }
+    }
+    plan_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("unknown_plan")
+        .to_string()
+}
+
+fn extract_markdown_frontmatter(raw: &str) -> Option<std::result::Result<serde_yaml::Value, String>> {
+    let trimmed = raw.strip_prefix("---\n").or_else(|| raw.strip_prefix("---\r\n"))?;
+    let end_idx = trimmed
+        .find("\n---")
+        .or_else(|| trimmed.find("\r\n---"))?;
+    let yaml_slice = &trimmed[..end_idx];
+    Some(serde_yaml::from_str::<serde_yaml::Value>(yaml_slice).map_err(|e| e.to_string()))
+}
+
+fn check_yaml_header_mapping(
+    plan_id: &str,
+    rel_file: &str,
+    val: &serde_yaml::Value,
+) -> Option<PlanHeaderIssue> {
+    let mut missing_blocks = Vec::new();
+    let mut incomplete_fields = Vec::new();
+
+    match val.get("maturity") {
+        Some(m) if m.is_mapping() => {
+            for k in ["stage", "implementation_status", "test_coverage", "production_ready"] {
+                if m.get(k).is_none() {
+                    incomplete_fields.push(format!("maturity.{k}"));
+                }
+            }
+        }
+        _ => missing_blocks.push("maturity".to_string()),
+    }
+
+    match val.get("semantic_parity") {
+        Some(sp) if sp.is_mapping() => {
+            for k in ["composite_score", "vectors"] {
+                if sp.get(k).is_none() {
+                    incomplete_fields.push(format!("semantic_parity.{k}"));
+                }
+            }
+        }
+        _ => missing_blocks.push("semantic_parity".to_string()),
+    }
+
+    match val.get("autonomous_execution") {
+        Some(ae) if ae.is_mapping() => {
+            for k in [
+                "orchestrator_agent",
+                "execution_engine",
+                "worktree_isolation",
+                "max_healing_loops",
+                "handoff_protocol",
+                "anti_drift_gate",
+            ] {
+                if ae.get(k).is_none() {
+                    incomplete_fields.push(format!("autonomous_execution.{k}"));
+                }
+            }
+        }
+        _ => missing_blocks.push("autonomous_execution".to_string()),
+    }
+
+    match val.get("plan_dag") {
+        Some(pd) if pd.is_mapping() => {
+            for k in ["layer", "predecessors", "successors", "emits"] {
+                if pd.get(k).is_none() {
+                    incomplete_fields.push(format!("plan_dag.{k}"));
+                }
+            }
+        }
+        _ => missing_blocks.push("plan_dag".to_string()),
+    }
+
+    if missing_blocks.is_empty() && incomplete_fields.is_empty() {
+        return None;
+    }
+
+    let mut actions = Vec::new();
+    if !missing_blocks.is_empty() {
+        actions.push(format!(
+            "add missing block(s) [{}]",
+            missing_blocks.join(", ")
+        ));
+    }
+    if !incomplete_fields.is_empty() {
+        actions.push(format!(
+            "populate missing field(s) [{}]",
+            incomplete_fields.join(", ")
+        ));
+    }
+
+    Some(PlanHeaderIssue {
+        plan_id: plan_id.to_string(),
+        file: rel_file.to_string(),
+        missing_blocks,
+        incomplete_fields,
+        remediation_prompt: format!(
+            "ACTION_REQUIRED: Update '{rel_file}' to {}; then run `python3 .nb/plan/scripts/build_plan_dag.py` and `percipience plan audit-headers`.",
+            actions.join(" and ")
+        ),
+    })
 }
 
 fn collect_manifests(root: &Path) -> Result<Vec<PathBuf>> {
@@ -728,5 +1046,113 @@ plan_dag:
         ledger.save(&path).unwrap();
         let reloaded = PlanDagLedger::load(&path).unwrap();
         assert!(reloaded.entries.contains_key("leaf"));
+    }
+
+    #[test]
+    fn header_evaluator_flags_missing_blocks_and_passes_uniform_plans() {
+        let tmp = TempDir::new().unwrap();
+        let plan_dir = tmp.path().join("l1/sample-plan");
+        fs::create_dir_all(&plan_dir).unwrap();
+        fs::write(
+            plan_dir.join("MANIFEST.yaml"),
+            r#"
+schema_version: "3.0.0"
+plan_id: sample_plan
+maturity:
+  stage: IMPLEMENTATION_READY
+  implementation_status: production_runtime
+  test_coverage: 100
+  production_ready: true
+semantic_parity:
+  composite_score: 0.99
+  gate_status: PASSED
+  vectors: {}
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
+plan_dag:
+  layer: 0
+  predecessors: []
+  successors: []
+  emits: { capabilities: [], specs: [] }
+"#,
+        )
+        .unwrap();
+        fs::write(
+            plan_dir.join("detailed.md"),
+            r#"---
+plan_id: sample_plan
+maturity:
+  stage: IMPLEMENTATION_READY
+  implementation_status: production_runtime
+  test_coverage: 100
+  production_ready: true
+semantic_parity:
+  composite_score: 0.99
+  gate_status: PASSED
+  vectors: {}
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
+---
+# Sample
+"#,
+        )
+        .unwrap();
+
+        let report = PlanDagResolver::evaluate_headers(tmp.path()).unwrap();
+        assert!(!report.uniform);
+        assert_eq!(report.issues.len(), 1);
+        assert_eq!(report.issues[0].missing_blocks, vec!["plan_dag".to_string()]);
+        assert!(report.issues[0].remediation_prompt.contains("ACTION_REQUIRED"));
+
+        let err = PlanDagResolver::enforce_uniform_headers(tmp.path())
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(ERR_PLAN_HEADER_NON_UNIFORM));
+
+        // Now add plan_dag to detailed.md and verify it passes
+        fs::write(
+            plan_dir.join("detailed.md"),
+            r#"---
+plan_id: sample_plan
+maturity:
+  stage: IMPLEMENTATION_READY
+  implementation_status: production_runtime
+  test_coverage: 100
+  production_ready: true
+semantic_parity:
+  composite_score: 0.99
+  gate_status: PASSED
+  vectors: {}
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
+plan_dag:
+  layer: 0
+  predecessors: []
+  successors: []
+  emits: { capabilities: [], specs: [] }
+---
+# Sample
+"#,
+        )
+        .unwrap();
+
+        let ok = PlanDagResolver::enforce_uniform_headers(tmp.path()).unwrap();
+        assert!(ok.uniform);
+        assert!(ok.issues.is_empty());
     }
 }

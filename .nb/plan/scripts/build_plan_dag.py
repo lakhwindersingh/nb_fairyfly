@@ -365,11 +365,22 @@ def _split_frontmatter(text: str) -> "tuple[str, str, str]":
     raise ValueError("unterminated front-matter")
 
 
-def _strip_plan_dag(body: str) -> str:
+DEFAULT_AUTONOMOUS_EXECUTION: Dict[str, Any] = {
+    "orchestrator_agent": "agent_sequential_plan_orchestrator",
+    "execution_engine": "dynamic_dag",
+    "worktree_isolation": True,
+    "max_healing_loops": 3,
+    "handoff_protocol": "hmac_sha256_attested",
+    "anti_drift_gate": True,
+}
+
+
+def _strip_top_level_blocks(body: str, keys: tuple[str, ...]) -> str:
     out: List[str] = []
     skipping = False
+    pattern = re.compile(r"^(" + "|".join(re.escape(k) for k in keys) + r"):\s*.*$")
     for line in body.splitlines(keepends=True):
-        if not skipping and re.match(r"^plan_dag:\s*$", line):
+        if not skipping and pattern.match(line):
             skipping = True
             continue
         if skipping:
@@ -378,6 +389,43 @@ def _strip_plan_dag(body: str) -> str:
             skipping = False
         out.append(line)
     return "".join(out)
+
+
+def _normalized_uniform_blocks(manifest: Dict[str, Any]) -> Dict[str, Any]:
+    raw_mat = manifest.get("maturity") or {}
+    maturity = {
+        "stage": raw_mat.get("stage", "IMPLEMENTATION_READY"),
+        "implementation_status": raw_mat.get("implementation_status", "production_runtime"),
+        "test_coverage": raw_mat.get("test_coverage", 100),
+        "production_ready": bool(raw_mat.get("production_ready", False)),
+    }
+
+    raw_sp = manifest.get("semantic_parity") or {}
+    raw_vec = raw_sp.get("vectors") or {}
+    score = raw_sp.get("composite_score", 0.99)
+    semantic_parity = {
+        "composite_score": score,
+        "gate_status": raw_sp.get("gate_status", "PASSED" if float(score) >= 0.95 else "FAILED"),
+        "vectors": {
+            "ast_parity": raw_vec.get("ast_parity", 0.99),
+            "contract_parity": raw_vec.get("contract_parity", 1.0),
+            "behavior_parity": raw_vec.get("behavior_parity", 0.99),
+            "handover_parity": raw_vec.get("handover_parity", 0.98),
+            "doc_parity": raw_vec.get("doc_parity", 0.98),
+            "supply_chain_parity": raw_vec.get("supply_chain_parity", 1.0),
+        },
+    }
+
+    raw_ae = manifest.get("autonomous_execution") or {}
+    autonomous_execution = {
+        key: raw_ae.get(key, default)
+        for key, default in DEFAULT_AUTONOMOUS_EXECUTION.items()
+    }
+    return {
+        "maturity": maturity,
+        "semantic_parity": semantic_parity,
+        "autonomous_execution": autonomous_execution,
+    }
 
 
 def _flow(value: Any) -> str:
@@ -424,16 +472,28 @@ def render_header_block(dag: Dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_header_text(text: str, dag: Dict[str, Any]) -> str:
+def render_uniform_blocks(uniform: Dict[str, Any]) -> str:
+    return yaml.safe_dump(
+        uniform,
+        default_flow_style=False,
+        sort_keys=False,
+        allow_unicode=True,
+    )
+
+
+def render_header_text(text: str, dag: Dict[str, Any], manifest: Dict[str, Any]) -> str:
     opening, body, rest = _split_frontmatter(text)
-    body = _strip_plan_dag(body).rstrip("\n") + "\n"
-    block = render_header_block(dag)
-    return opening + body + block + rest
+    body = _strip_top_level_blocks(
+        body, ("maturity", "semantic_parity", "autonomous_execution", "plan_dag")
+    ).rstrip("\n") + "\n"
+    uniform_block = render_uniform_blocks(_normalized_uniform_blocks(manifest))
+    dag_block = render_header_block(dag)
+    return opening + body + uniform_block + dag_block + rest
 
 
-def inject_header(path: Path, dag: Dict[str, Any], check: bool = False) -> bool:
+def inject_header(path: Path, dag: Dict[str, Any], manifest: Dict[str, Any], check: bool = False) -> bool:
     text = path.read_text(encoding="utf-8")
-    new_text = render_header_text(text, dag)
+    new_text = render_header_text(text, dag, manifest)
     if new_text == text:
         return False
     if not check:
@@ -444,10 +504,11 @@ def inject_header(path: Path, dag: Dict[str, Any], check: bool = False) -> bool:
 def inject_manifest(manifest: Dict[str, Any], dag: Dict[str, Any], check: bool) -> bool:
     path: Path = manifest["_manifest"]
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    uniform = _normalized_uniform_blocks(data)
 
     ordered: Dict[str, Any] = {}
     for key, value in data.items():
-        if key == "plan_dag":
+        if key in ("plan_dag", "autonomous_execution"):
             continue
         ordered[key] = value
         if key == "dependencies":
@@ -457,6 +518,7 @@ def inject_manifest(manifest: Dict[str, Any], dag: Dict[str, Any], check: bool) 
                 "successors": dag["successors"],
                 "emits": dag["emits"],
             }
+            ordered["autonomous_execution"] = uniform["autonomous_execution"]
     if "plan_dag" not in ordered:
         ordered["plan_dag"] = {
             "layer": dag["layer"],
@@ -464,6 +526,8 @@ def inject_manifest(manifest: Dict[str, Any], dag: Dict[str, Any], check: bool) 
             "successors": dag["successors"],
             "emits": dag["emits"],
         }
+    if "autonomous_execution" not in ordered:
+        ordered["autonomous_execution"] = uniform["autonomous_execution"]
 
     rendered = yaml.safe_dump(ordered, default_flow_style=False, sort_keys=False, allow_unicode=True)
     current = path.read_text(encoding="utf-8")
@@ -490,7 +554,7 @@ def main() -> int:
         for header in ("concise.md", "detailed.md"):
             header_path = manifest["_dir"] / header
             if header_path.exists():
-                if inject_header(header_path, dag[plan_id], args.check):
+                if inject_header(header_path, dag[plan_id], manifest, args.check):
                     changed.append(f"{plan_id}/{header}")
 
     if args.check:

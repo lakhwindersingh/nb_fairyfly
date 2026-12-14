@@ -54,21 +54,19 @@ plan_dag:
     - .nb/context/contracts/npx_manifest_contract.yaml
     - .nb/context/rules/npx_zero_dependency_invariants.md
     - .nb/context/rules/reproducible_tarball_attestations.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - Zero-Install Ephemeral PR Gatekeeper Execution
 - Single-Command Quad-Space Initialization (<3s)
 - Automated Claude / MCP Protocol Server Provisioning
 - Multi-Platform Native Binary Resolution & Caching Engine
 - Enterprise Air-Gapped & Proxy (.npmrc) Support
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_npx_distribution_engineer
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module l1_npx_bootstrap
   pre_execution: percipience check --ast-prune --schema-lint

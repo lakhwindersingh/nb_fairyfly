@@ -78,6 +78,13 @@ plan_dag:
     - .nb/context/contracts/saas_portal_rpc_contract.yaml
     - .nb/context/rules/multitenant_isolation_invariants.md
     - .nb/context/rules/portal_rbac_security_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - Modern Frontend & Corporate Web Systems (Next.js 14 App Router)
 - Multi-Tenant SaaS Portals & PostgreSQL Row-Level Security
@@ -85,15 +92,6 @@ key_capabilities:
 - Decoupled API Gateways & Stripe Usage Billing Handlers
 - Observability Hub Dashboard & Real-Time Telemetry Feeds
 - WCAG 2.1 AA & Core Web Vitals Quality Harnesses
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_saas_portal_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module l1_saas_portal
   post_execution: cargo test -p percipience-server

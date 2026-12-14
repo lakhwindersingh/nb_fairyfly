@@ -55,21 +55,19 @@ plan_dag:
     - .nb/context/contracts/vscode_telemetry_schema.json
     - .nb/context/rules/ide_boundary_invariants.md
     - .nb/context/rules/zero_trust_sandbox_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - VSCode Extension API & VSIX Packaging Architecture
 - Language Server Protocol (LSP 3.17) Client-Server Subsystem
 - Secure Webview Panel & Interactive Visualizer
 - In-Editor CodeLens Triggers on Contracts & Workflows
 - Activity Bar Navigation & Status Bar FinOps Meters
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_vscode_lsp_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module l1_vscode_extension
   pre_execution: percipience check --ast-prune --schema-lint

@@ -317,6 +317,13 @@ class PlanDagValidator:
                         f"[{rel_path}] {plan_id}: {doc} front-matter plan_dag drifted from MANIFEST.yaml (run scripts/build_plan_dag.py)"
                     )
 
+                for required_block in ("maturity", "semantic_parity", "autonomous_execution"):
+                    if not isinstance(front.get(required_block), dict):
+                        self.errors.append(
+                            f"[{rel_path}] {plan_id}: {doc} front-matter missing '{required_block}' "
+                            f"(ACTION_REQUIRED: add '{required_block}' or run python3 .nb/plan/scripts/build_plan_dag.py)"
+                        )
+
     def run(self) -> bool:
         print(f"🔍 Validating Plan Manifests in: {self.plan_root}")
         self.discover_plans()

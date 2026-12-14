@@ -58,18 +58,16 @@ plan_dag:
     - .nb/context/contracts/security_mesh_wire_contract.yaml
     - .nb/context/rules/cryptographic_token_invariants.md
     - .nb/context/rules/zero_trust_mesh_invariants.md
-key_capabilities:
-- Generic Bleeding-Edge Multi-Tenant RBAC, Adaptive Authentication, Zero-Trust MFA
-  & PII Protection Mesh Core Engine & Runtime Governance
 autonomous_execution:
   orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_zero_trust_security_architect
   execution_engine: dynamic_dag
   worktree_isolation: true
   max_healing_loops: 3
   handoff_protocol: hmac_sha256_attested
   anti_drift_gate: true
-  finops_metering: true
+key_capabilities:
+- Generic Bleeding-Edge Multi-Tenant RBAC, Adaptive Authentication, Zero-Trust MFA
+  & PII Protection Mesh Core Engine & Runtime Governance
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_security_mesh
   pre_execution: percipience check --ast-prune --schema-lint

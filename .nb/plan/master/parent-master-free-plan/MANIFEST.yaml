@@ -91,6 +91,13 @@ plan_dag:
     - .nb/context/contracts/free_tier_capability_contract.yaml
     - .nb/context/rules/community_tier_isolation_invariants.md
     - .nb/context/rules/open_source_governance_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - Single Canonical Gatekeeper Binary (.nb/bin/percipience) (CAP-36)
 - Embedded Free Tier Plugin Assets & Startup Notification (CAP-36)
@@ -107,15 +114,6 @@ key_capabilities:
   ONLY**
 - Mandatory Rulesync Agent Rule Projection — Local, Zero-Cost (CAP-37 / IMPL-3.1)
   — **FREE TIER ✅**
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_community_framework_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_parent_free
   pre_execution: percipience check --ast-prune --schema-lint

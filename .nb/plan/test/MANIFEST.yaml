@@ -60,6 +60,13 @@ plan_dag:
     - .nb/context/contracts/test_telemetry_schema.json
     - .nb/context/rules/test_pyramid_invariants.md
     - .nb/context/rules/zero_regression_security_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - 18-Subsystem Test Pyramid
 - 4-Tier Commercial Capability Regression Matrix
@@ -69,15 +76,6 @@ key_capabilities:
 - Playwright 1.48+ Web Quality & WCAG 2.1 AA CI
 - Terraform Multi-Cloud IaC Assertion
 - Automated AI Failure Diagnosis & Surgical Patching
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_test_governance_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module test_governance
   post_execution: cargo test --workspace

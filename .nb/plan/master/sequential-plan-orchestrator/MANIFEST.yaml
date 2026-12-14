@@ -82,6 +82,13 @@ plan_dag:
     - .nb/context/contracts/plan_orchestrator_wire_contract.yaml
     - .nb/context/rules/acyclic_dag_invariants.md
     - .nb/context/rules/state_transition_invariants.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - Sequential Topological Execution
 - Token Budget Phased Gating
@@ -98,15 +105,6 @@ key_capabilities:
 - Autonomous Living Docs Synthesis
 - Differential Skippability Engine
 - Target Plan Boundary Resolver
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_orchestrator_core_engineer
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module master_orchestrator
   pre_execution: percipience check --ast-prune --schema-lint

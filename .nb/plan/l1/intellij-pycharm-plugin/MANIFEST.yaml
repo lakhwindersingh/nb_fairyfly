@@ -59,6 +59,13 @@ plan_dag:
     - .nb/context/contracts/psi_ast_telemetry_schema.json
     - .nb/context/rules/psi_threading_invariants.md
     - .nb/context/rules/zero_trust_sandbox_rules.md
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
 key_capabilities:
 - JetBrains Platform SDK & ToolWindow Control Plane
 - Dynamic Tier-Aware Control Plane Action Button Matrix
@@ -71,15 +78,6 @@ key_capabilities:
 - In-Editor Annotators, Gutter Icons & Quick-Fix Intentions
 - JCEF Chromium Embedded Living Visualizer
 - Coroutine-based Background CLI Execution Service
-autonomous_execution:
-  orchestrator_agent: agent_sequential_plan_orchestrator
-  specialist_agent: agent_jetbrains_psi_architect
-  execution_engine: dynamic_dag
-  worktree_isolation: true
-  max_healing_loops: 3
-  handoff_protocol: hmac_sha256_attested
-  anti_drift_gate: true
-  finops_metering: true
 lifecycle_hooks:
   pre_spawn: percipience worktree lease --module l1_jetbrains_plugin
   pre_execution: percipience check --ast-prune --schema-lint
