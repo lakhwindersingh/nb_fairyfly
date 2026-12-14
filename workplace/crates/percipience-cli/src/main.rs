@@ -116,6 +116,29 @@ enum Commands {
         #[command(subcommand)]
         sub: RulesyncCommands,
     },
+    /// Autonomous living documentation & Mermaid architecture sync (CAP-21)
+    Docs {
+        #[command(subcommand)]
+        sub: DocsCommands,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum DocsCommands {
+    /// Synchronize living documentation and optionally validate Mermaid diagram blocks
+    Sync {
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+        /// Validate all ```mermaid diagram blocks across docs and plans
+        #[arg(long)]
+        validate_mermaid: bool,
+        /// Force full documentation & diagram re-validation
+        #[arg(long)]
+        force: bool,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -1017,8 +1040,165 @@ async fn main() -> Result<()> {
                 println!("   🔒 Drift gate PASSED ({} artifacts verified); seal may proceed", gate.unchanged);
             }
         },
+        Commands::Docs { sub } => match sub {
+            DocsCommands::Sync {
+                repo_root,
+                validate_mermaid,
+                force,
+                json,
+            } => {
+                run_docs_sync(Path::new(&repo_root), validate_mermaid, force, json)?;
+            }
+        },
     }
 
+    Ok(())
+}
+
+fn collect_markdown_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if path.file_name().and_then(|n| n.to_str()) == Some("archive") {
+                    continue;
+                }
+                collect_markdown_files(&path, out);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("md") {
+                out.push(path);
+            }
+        }
+    }
+}
+
+fn validate_mermaid_blocks(path: &Path, content: &str) -> (usize, Vec<String>) {
+    const VALID_HEADERS: &[&str] = &[
+        "graph",
+        "flowchart",
+        "sequenceDiagram",
+        "stateDiagram",
+        "stateDiagram-v2",
+        "classDiagram",
+        "erDiagram",
+        "gantt",
+        "pie",
+        "gitGraph",
+        "journey",
+        "mindmap",
+        "timeline",
+        "xychart-beta",
+        "quadrantChart",
+        "requirementDiagram",
+        "C4Context",
+        "%%{",
+    ];
+    let mut blocks = 0usize;
+    let mut errors = Vec::new();
+    let mut in_mermaid = false;
+    let mut block_start = 0usize;
+    let mut lines_buf: Vec<&str> = Vec::new();
+
+    for (idx, line) in content.lines().enumerate() {
+        let trimmed = line.trim();
+        if !in_mermaid && trimmed.starts_with("```mermaid") {
+            in_mermaid = true;
+            block_start = idx + 1;
+            lines_buf.clear();
+        } else if in_mermaid && trimmed.starts_with("```") {
+            blocks += 1;
+            let first_non_empty = lines_buf
+                .iter()
+                .map(|l| l.trim())
+                .find(|l| !l.is_empty() && !l.starts_with("%%"));
+            match first_non_empty {
+                None => errors.push(format!("{}:{}: empty mermaid block", path.display(), block_start)),
+                Some(hdr) => {
+                    if !VALID_HEADERS.iter().any(|h| hdr.starts_with(h)) {
+                        errors.push(format!(
+                            "{}:{}: unrecognized mermaid diagram header '{}'",
+                            path.display(),
+                            block_start,
+                            hdr
+                        ));
+                    }
+                }
+            }
+            in_mermaid = false;
+            lines_buf.clear();
+        } else if in_mermaid {
+            lines_buf.push(line);
+        }
+    }
+    if in_mermaid {
+        errors.push(format!(
+            "{}:{}: unterminated mermaid code fence",
+            path.display(),
+            block_start
+        ));
+    }
+    (blocks, errors)
+}
+
+fn run_docs_sync(
+    repo_root: &Path,
+    validate_mermaid: bool,
+    force: bool,
+    json_out: bool,
+) -> Result<()> {
+    let mut md_files = Vec::new();
+    for rel in ["workplace/docs", ".nb/plan"] {
+        let p = repo_root.join(rel);
+        if p.exists() {
+            collect_markdown_files(&p, &mut md_files);
+        }
+    }
+    md_files.sort();
+
+    let mut mermaid_blocks = 0usize;
+    let mut errors = Vec::new();
+    for path in &md_files {
+        if let Ok(content) = std::fs::read_to_string(path) {
+            if validate_mermaid {
+                let (count, mut errs) = validate_mermaid_blocks(path, &content);
+                mermaid_blocks += count;
+                errors.append(&mut errs);
+            }
+        }
+    }
+
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "status": if errors.is_empty() { "IN_SYNC" } else { "FAILED" },
+                "force": force,
+                "validate_mermaid": validate_mermaid,
+                "markdown_files_scanned": md_files.len(),
+                "mermaid_blocks_validated": mermaid_blocks,
+                "errors": errors,
+            }))?
+        );
+    } else {
+        println!(
+            "📚 Synchronizing Living Documentation (CAP-21){}...",
+            if force { " [FORCE]" } else { "" }
+        );
+        println!("   • Markdown files scanned: {}", md_files.len());
+        if validate_mermaid {
+            println!("   • Mermaid diagrams validated: {}", mermaid_blocks);
+        }
+        if errors.is_empty() {
+            println!("✅ Living documentation is synchronized and valid.");
+        } else {
+            for err in &errors {
+                println!("   ❌ {err}");
+            }
+        }
+    }
+
+    if !errors.is_empty() {
+        anyhow::bail!("DOCS_SYNC_FAILED: {} mermaid/documentation error(s)", errors.len());
+    }
     Ok(())
 }
 
@@ -1200,6 +1380,7 @@ mod tests {
             &["percipience", "rulesync", "doctor", "--repo-root", "."],
             &["percipience", "rulesync", "post-execution", "--repo-root", "."],
             &["percipience", "rulesync", "post-compression", "--repo-root", "."],
+            &["percipience", "docs", "sync", "--validate-mermaid", "--force", "--repo-root", "."],
         ];
         for argv in cases {
             Cli::try_parse_from(*argv).unwrap_or_else(|e| panic!("failed to parse {argv:?}: {e}"));

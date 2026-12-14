@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en" data-theme="enterprise-dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Percipience Portal — Neutron Binary Context Engineering</title>
+  <link rel="stylesheet" href="/static/portal.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell" data-sidebar="expanded" data-surface="showcase" data-zen="false">
+    <!-- 3-State Collapsible Sidebar (240px / 64px / 0px) -->
+    <aside class="sidebar" aria-label="Workspace Navigation">
+      <div>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">NB</div>
+          <div class="brand-text">
+            <div>Percipience</div>
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Rust Portal v3.1</div>
+          </div>
+        </div>
+
+        <nav class="nav-group" aria-label="Surfaces">
+          <div class="nav-label">Surfaces</div>
+          <button type="button" class="nav-item" data-nav-surface="showcase" aria-current="page">
+            <span aria-hidden="true">🌐</span>
+            <span class="nav-text">Product Showcase</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="capabilities">
+            <span aria-hidden="true">⚡</span>
+            <span class="nav-text">Capabilities Matrix</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="comparison">
+            <span aria-hidden="true">📑</span>
+            <span class="nav-text">Multi-Agentic Report</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="governance">
+            <span aria-hidden="true">🛡️</span>
+            <span class="nav-text">Admin &amp; Governance</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-surface="operations">
+            <span aria-hidden="true">📊</span>
+            <span class="nav-text">Operations &amp; FinOps</span>
+          </button>
+        </nav>
+
+        <nav class="nav-group" aria-label="Quick Actions">
+          <div class="nav-label">Tools</div>
+          <button type="button" class="nav-item" id="nav-cmd-palette">
+            <span aria-hidden="true">⌘</span>
+            <span class="nav-text">Command Palette</span>
+          </button>
+          <button type="button" class="nav-item" id="nav-inspector">
+            <span aria-hidden="true">🔎</span>
+            <span class="nav-text">Inspector Drawer</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer-meta" style="font-size: 11px; color: var(--text-muted); padding: 8px;">
+        <div>Axum / Tokio Runtime</div>
+        <div id="sidebar-health-badge" class="tabular-nums" style="margin-top: 4px;">Engine: Connecting...</div>
+      </div>
+    </aside>
+
+    <!-- Sticky Topbar -->
+    <header class="topbar">
+      <div class="toolbar-group">
+        <button type="button" class="btn" id="btn-toggle-sidebar" title="Cycle Sidebar (Ctrl/Cmd + B)">
+          ☰ <span class="kbd">⌘B</span>
+        </button>
+        <span id="surface-breadcrumb" style="font-weight: 600;">Product Showcase</span>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" class="btn" id="btn-cmd-palette" title="Command Palette (Ctrl/Cmd + K)">
+          Search / Run <span class="kbd">⌘K</span>
+        </button>
+
+        <label for="theme-select" class="sr-only" style="position:absolute;left:-9999px;">Theme</label>
+        <select id="theme-select" class="select-control" aria-label="Color Theme">
+          <option value="corporate-light">Corporate Light</option>
+          <option value="enterprise-dark" selected>Enterprise Slate Dark</option>
+          <option value="pro-oled">High-Contrast OLED</option>
+        </select>
+
+        <button type="button" class="btn" id="btn-toggle-inspector" title="Toggle Inspector (Ctrl/Cmd + I)">
+          Inspector <span class="kbd">⌘I</span>
+        </button>
+        <button type="button" class="btn" id="btn-toggle-zen" title="Zen Focus Mode (Ctrl/Cmd + Shift + F)">
+          Zen
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Fluid Workspace -->
+    <main class="main" id="main-workspace">
+      <!-- KPI Pulse Strip (Rule of 3/4 correlated summary metrics) -->
+      <section class="grid-4" aria-label="Platform Telemetry Pulse">
+        <article class="card">
+          <div class="kpi-label">Plan DAG &amp; Headers</div>
+          <div id="kpi-plans" class="kpi-value tabular-nums">—</div>
+          <div id="kpi-plans-badge" class="badge badge-accent">Loading...</div>
+        </article>
+        <article class="card">
+          <div class="kpi-label">Token Savings (FinOps)</div>
+          <div id="kpi-tokens" class="kpi-value tabular-nums">—</div>
+          <div id="kpi-tokens-badge" class="badge badge-gain">AST Pruned</div>
+        </article>
+        <article class="card">
+          <div class="kpi-label">Anti-Drift Parity</div>
+          <div id="kpi-parity" class="kpi-value tabular-nums">—</div>
+          <div id="kpi-parity-badge" class="badge badge-gain">6-Vector Gate</div>
+        </article>
+        <article class="card">
+          <div class="kpi-label">Merkle &amp; Rulesync</div>
+          <div id="kpi-merkle" class="kpi-value tabular-nums">—</div>
+          <div id="kpi-merkle-badge" class="badge badge-accent">SHA-256 Sealed</div>
+        </article>
+      </section>
+
+      <!-- Surface A: Public Product Showcase -->
+      <section data-surface-panel="showcase">
+        <div class="hero-card">
+          <div class="toolbar-group">
+            <span class="badge badge-accent">PURE RUST GATEWAY</span>
+            <span class="badge badge-gain">ENTERPRISE UI DESIGN SYSTEM</span>
+          </div>
+          <h1 class="hero-title">Neutron Binary Percipience Portal</h1>
+          <p style="margin: 0; max-width: 72ch; color: var(--text-secondary);">
+            Unified context engineering, layerable plan DAG orchestration, cryptographic Merkle sealing,
+            and multi-tier commercial governance — served natively by Axum &amp; Tokio with zero Python runtime overhead.
+          </p>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-primary btn-lg" data-jump-surface="governance">
+              Open Governance Console
+            </button>
+            <button type="button" class="btn btn-lg" data-jump-surface="operations">
+              Inspect Live FinOps &amp; Drift
+            </button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Commercial Tier Matrix</h2>
+            <span class="badge badge-accent">Live from percipience-packager</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tier</th>
+                  <th>Identifier</th>
+                  <th>Seats</th>
+                  <th>Monthly Price</th>
+                  <th>Custom Agents</th>
+                  <th>Sealed NBPack</th>
+                  <th>Multi-Cloud</th>
+                </tr>
+              </thead>
+              <tbody id="tiers-tbody">
+                <tr><td colspan="7">Loading tiers...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Surface D: Capabilities & Comparative Matrix -->
+      <section data-surface-panel="capabilities" hidden>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h2 style="margin:0; font-size:20px;">Platform Capabilities Catalog</h2>
+              <p style="margin:4px 0 0; color:var(--text-secondary);">
+                Full CAP-01..CAP-39+ capability inventory &amp; competitive benchmark matrix.
+              </p>
+            </div>
+            <div class="toolbar-group">
+              <input type="search" id="cap-search" class="input-control" placeholder="Filter capabilities (code, title, CLI)..." />
+              <select id="cap-category" class="select-control" aria-label="Capability Category">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+          </div>
+          <div id="capabilities-grid" class="grid-3" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h2 style="margin:0; font-size:18px;">Comparative Matrix (Percipience vs. Alternatives)</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category / Feature</th>
+                  <th>Percipience</th>
+                  <th>Cursor</th>
+                  <th>LangChain</th>
+                  <th>Arize Phoenix</th>
+                </tr>
+              </thead>
+              <tbody id="comparatives-tbody">
+                <tr><td colspan="5">Loading comparative matrix...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Surface E: Multi-Agentic Code Generation Comparison Report -->
+      <section data-surface-panel="comparison" hidden>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span class="badge badge-accent">ARCHITECTURE REPORT</span>
+            <span id="report-source-path" class="kbd">workplace/docs/reports/multi_agentic_code_generation_comparison.md</span>
+          </div>
+          <article id="report-content" class="report-body">Loading report...</article>
+        </div>
+      </section>
+
+      <!-- Surface B: Enterprise Admin & Governance Console -->
+      <section data-surface-panel="governance" hidden>
+        <div class="card">
+          <div class="tablist" role="tablist" aria-label="Governance Workspaces">
+            <button type="button" class="tab-btn" role="tab" id="tab-dag" aria-controls="panel-dag" aria-selected="true">
+              Plan DAG &amp; Uniform Headers
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-rulesync" aria-controls="panel-rulesync" aria-selected="false">
+              Rulesync Projection Matrix
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-security" aria-controls="panel-security" aria-selected="false">
+              Security Mesh &amp; PII Guard
+            </button>
+          </div>
+
+          <div id="panel-dag" role="tabpanel" aria-labelledby="tab-dag">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin: 12px 0;">
+              <strong>Layerable Plan Dependency DAG</strong>
+              <span id="dag-header-status" class="badge badge-gain">Checking headers...</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Plan ID</th>
+                    <th>Layer</th>
+                    <th>Status</th>
+                    <th>Predecessors</th>
+                    <th>Successors</th>
+                  </tr>
+                </thead>
+                <tbody id="dag-tbody">
+                  <tr><td colspan="5">Loading plan DAG...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="panel-rulesync" role="tabpanel" aria-labelledby="tab-rulesync" hidden>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin: 12px 0;">
+              <strong>CAP-37 Rulesync Drift Gate</strong>
+              <span id="rulesync-status-badge" class="badge badge-accent">Checking...</span>
+            </div>
+            <pre id="rulesync-detail" class="mono-box">Loading rulesync projection state...</pre>
+          </div>
+
+          <div id="panel-security" role="tabpanel" aria-labelledby="tab-security" hidden>
+            <div class="grid-2" style="margin-top: 12px;">
+              <div>
+                <strong>Interactive PII Masking &amp; Redaction (percipience-security)</strong>
+                <p style="color: var(--text-secondary); margin: 6px 0 12px;">
+                  Test live Rust PII classification &amp; masking across emails, tokens, and card numbers.
+                </p>
+                <textarea id="pii-input" class="input-control" rows="4" style="width:100%; padding:10px;">Contact admin@neutronbinary.io with token ghp_1234567890abcdef1234567890abcdef1234 or card 4111-2222-3333-4444.</textarea>
+                <div class="toolbar-group" style="margin-top: 8px;">
+                  <button type="button" class="btn btn-primary" id="btn-pii-mask">Mask PII</button>
+                </div>
+              </div>
+              <div>
+                <strong>Redacted Output</strong>
+                <pre id="pii-output" class="mono-box" style="margin-top: 10px;">Click "Mask PII" to test live Rust redaction.</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Surface C: Analytics & Operations Workspace -->
+      <section data-surface-panel="operations" hidden>
+        <div class="card">
+          <div class="tablist" role="tablist" aria-label="Operations Workspaces">
+            <button type="button" class="tab-btn" role="tab" id="tab-finops" aria-controls="panel-finops" aria-selected="true">
+              Token FinOps &amp; Savings
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-parity" aria-controls="panel-parity" aria-selected="false">
+              6-Vector Semantic Parity
+            </button>
+            <button type="button" class="tab-btn" role="tab" id="tab-merkle" aria-controls="panel-merkle" aria-selected="false">
+              Merkle Ledger &amp; Workflows
+            </button>
+          </div>
+
+          <div id="panel-finops" role="tabpanel" aria-labelledby="tab-finops">
+            <div id="finops-grid" class="grid-3" style="margin-top: 12px;"></div>
+          </div>
+
+          <div id="panel-parity" role="tabpanel" aria-labelledby="tab-parity" hidden>
+            <div id="parity-grid" class="grid-3" style="margin-top: 12px;"></div>
+          </div>
+
+          <div id="panel-merkle" role="tabpanel" aria-labelledby="tab-merkle" hidden>
+            <pre id="merkle-detail" class="mono-box" style="margin-top: 12px;">Loading Merkle ledger &amp; workflows...</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Contextual Fly-In Inspector Drawer (Cmd/Ctrl + I) -->
+  <aside id="inspector-drawer" class="drawer" hidden aria-label="Context Inspector Drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Context Inspector</strong>
+      <button type="button" class="btn" id="btn-close-inspector">Close (Esc)</button>
+    </div>
+    <p style="margin:0; color:var(--text-secondary); font-size:12px;">
+      Live Rust API diagnostics &amp; active session telemetry.
+    </p>
+    <pre id="inspector-json" class="mono-box">Fetching /api/portal/overview...</pre>
+    <button type="button" class="btn btn-primary" id="btn-refresh-all">Refresh Live Data</button>
+  </aside>
+
+  <!-- Native Command Palette <dialog> (Cmd/Ctrl + K) -->
+  <dialog id="cmd-dialog" class="cmd-dialog" aria-label="Command Palette">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong>Quick Command Palette</strong>
+      <button type="button" class="btn" id="btn-close-cmd">Esc</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button type="button" class="btn" data-cmd-surface="showcase">Switch to 🌐 Product Showcase</button>
+      <button type="button" class="btn" data-cmd-surface="capabilities">Switch to ⚡ Capabilities Matrix</button>
+      <button type="button" class="btn" data-cmd-surface="comparison">Switch to 📑 Multi-Agentic Report</button>
+      <button type="button" class="btn" data-cmd-surface="governance">Switch to 🛡️ Admin &amp; Governance Console</button>
+      <button type="button" class="btn" data-cmd-surface="operations">Switch to 📊 Operations &amp; FinOps Workspace</button>
+      <button type="button" class="btn" data-cmd-theme="corporate-light">Theme: Corporate Light</button>
+      <button type="button" class="btn" data-cmd-theme="enterprise-dark">Theme: Enterprise Slate Dark</button>
+      <button type="button" class="btn" data-cmd-theme="pro-oled">Theme: High-Contrast OLED</button>
+      <button type="button" class="btn btn-primary" id="cmd-refresh">Refresh All Telemetry</button>
+    </div>
+  </dialog>
+
+  <button type="button" id="zen-exit-fab" class="btn btn-primary zen-exit-fab" hidden>
+    Exit Zen Mode (⌘⇧F)
+  </button>
+
+  <script src="/static/portal.js" defer></script>
+</body>
+</html>

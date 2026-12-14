@@ -8,13 +8,17 @@ description = "High-throughput asynchronous HTTP and WebSocket telemetry server"
 
 [dependencies]
 percipience-core = { path = "../percipience-core" }
+percipience-orchestrator = { path = "../percipience-orchestrator" }
 percipience-packager = { path = "../percipience-packager" }
+percipience-security = { path = "../percipience-security" }
+percipience-fleet = { path = "../percipience-fleet" }
 axum.workspace = true
 tower.workspace = true
 tower-http.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+serde_yaml.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

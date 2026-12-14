@@ -320,6 +320,14 @@ def build_dag(plans: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
         cycle = [p for p, d in indeg.items() if d > 0]
         raise SystemExit(f"PLAN_DAG_CYCLE: {cycle}")
 
+    emits_by_plan = {
+        pid: {
+            "capabilities": set(capabilities_of(m)),
+            "specs": set(specs_of(m)),
+        }
+        for pid, m in plans.items()
+    }
+
     dag: Dict[str, Dict[str, Any]] = {}
     for plan_id, manifest in plans.items():
         pred_entries = []
@@ -327,10 +335,14 @@ def build_dag(plans: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
             consumed = (CONSUMES.get(plan_id) or {}).get(pred)
             entry: Dict[str, Any] = {"plan_id": pred}
             if consumed:
-                entry["consumes"] = {
-                    "capabilities": consumed.get("capabilities", []),
-                    "specs": consumed.get("specs", []),
-                }
+                pred_emits = emits_by_plan.get(pred, {"capabilities": set(), "specs": set()})
+                caps = [c for c in consumed.get("capabilities", []) if c in pred_emits["capabilities"]]
+                specs = [s for s in consumed.get("specs", []) if s in pred_emits["specs"]]
+                if caps or specs:
+                    entry["consumes"] = {
+                        "capabilities": caps,
+                        "specs": specs,
+                    }
             pred_entries.append(entry)
 
         dag[plan_id] = {
@@ -380,13 +392,13 @@ def _strip_top_level_blocks(body: str, keys: tuple[str, ...]) -> str:
     skipping = False
     pattern = re.compile(r"^(" + "|".join(re.escape(k) for k in keys) + r"):\s*.*$")
     for line in body.splitlines(keepends=True):
-        if not skipping and pattern.match(line):
-            skipping = True
-            continue
         if skipping:
             if line.strip() == "" or line.startswith((" ", "\t", "-")):
                 continue
             skipping = False
+        if pattern.match(line):
+            skipping = True
+            continue
         out.append(line)
     return "".join(out)
 
@@ -482,12 +494,25 @@ def render_uniform_blocks(uniform: Dict[str, Any]) -> str:
 
 
 def render_header_text(text: str, dag: Dict[str, Any], manifest: Dict[str, Any]) -> str:
+    uniform_block = render_uniform_blocks(_normalized_uniform_blocks(manifest))
+    dag_block = render_header_block(dag)
+    if not text.startswith("---"):
+        meta: Dict[str, Any] = {}
+        for key in ("plan_id", "name", "version", "status", "owner", "layer"):
+            if key in manifest:
+                meta[key] = manifest[key]
+        body = yaml.safe_dump(
+            meta,
+            default_flow_style=False,
+            sort_keys=False,
+            allow_unicode=True,
+        )
+        return "---\n" + body + uniform_block + dag_block + "---\n\n" + text.lstrip("\n")
+
     opening, body, rest = _split_frontmatter(text)
     body = _strip_top_level_blocks(
         body, ("maturity", "semantic_parity", "autonomous_execution", "plan_dag")
     ).rstrip("\n") + "\n"
-    uniform_block = render_uniform_blocks(_normalized_uniform_blocks(manifest))
-    dag_block = render_header_block(dag)
     return opening + body + uniform_block + dag_block + rest
 
 
