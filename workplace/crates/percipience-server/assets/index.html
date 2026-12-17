@@ -250,6 +250,17 @@
               <button type="button" class="btn btn-primary" id="btn-import-cc-license">Import License</button>
             </div>
           </div>
+          <div style="margin-top: 16px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+            <strong>Self-Hosted Docker Deployment &amp; Node Onboarding Guide</strong>
+            <p style="margin: 6px 0; color: var(--text-secondary); font-size: 13px;">
+              Run Control Center internally behind your corporate TLS ingress (e.g. <code>https://percipience-cc.corp.internal</code>).
+              Place minted <code>*.nblic</code> files in <code>./licenses</code> (mounted to <code>PERCIPIENCE_LICENSE_DIR=/data/licenses</code>) or import above.
+            </p>
+            <pre class="mono-box">docker compose -f workplace/infra/docker/docker-compose.control-center.yml up -d
+# Or build &amp; run directly:
+docker build -f workplace/infra/docker/Dockerfile.control-center -t percipience-control-center:latest .
+docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_PORTAL_SECRET=your-secret percipience-control-center:latest</pre>
+          </div>
         </div>
       </section>
 
@@ -282,6 +293,23 @@
             <button type="button" class="btn btn-primary" id="btn-mint-license">Mint License</button>
             <pre id="saas-license-result" class="mono-box">No licenses minted in this session.</pre>
           </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h2 style="margin:0; font-size:18px;">Self-Hosted Enterprise Control Center (Docker)</h2>
+          <p style="margin:4px 0; color:var(--text-secondary);">
+            Host Variant (b) inside your own VPC / internal network and bind fleet nodes strictly to your tenant via signed <code>.nblic</code> licenses:
+          </p>
+          <pre class="mono-box">1. Deploy Control Center container internally (pure Rust, excludes local/saas):
+   docker compose -f workplace/infra/docker/docker-compose.control-center.yml up -d
+
+2. Expose behind internal DNS &amp; TLS (e.g. https://percipience-cc.corp.internal) and enter that URL above when creating an account or minting a license.
+
+3. Import the minted .nblic into your internal Control Center:
+   Save as ./licenses/&lt;tenant&gt;.nblic (auto-loaded via PERCIPIENCE_LICENSE_DIR=/data/licenses) or POST /api/control-center/license/import.
+
+4. Upload the same .nblic into each (a) Local Workspace node:
+   POST /api/workspace/license/upload  --&gt; node binds to tenant_id + control_center_url and sends telemetry ONLY to your internal Control Center.</pre>
         </div>
       </section>
 

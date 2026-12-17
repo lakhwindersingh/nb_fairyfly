@@ -1,0 +1,27 @@
+services:
+  percipience-control-center:
+    build:
+      context: ../../..
+      dockerfile: workplace/infra/docker/Dockerfile.control-center
+    container_name: percipience-control-center
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    environment:
+      PERCIPIENCE_PORTAL_MODE: control-center
+      PERCIPIENCE_LICENSE_DIR: /data/licenses
+      PERCIPIENCE_PORTAL_SECRET: ${PERCIPIENCE_PORTAL_SECRET:-change-me-in-production}
+      # Optional corporate root CA bundle:
+      # SSL_CERT_FILE: /etc/ssl/certs/corp-ca.crt
+    volumes:
+      - control_center_data:/data
+      # Place minted *.nblic files in ./licenses to auto-import on startup:
+      - ./licenses:/data/licenses:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:3100/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  control_center_data:

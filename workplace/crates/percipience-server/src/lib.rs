@@ -78,6 +78,12 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
 
     #[cfg(feature = "control-center")]
     if mode.includes_control_center() {
+        if let Ok(dir) = std::env::var("PERCIPIENCE_LICENSE_DIR") {
+            let p = std::path::Path::new(&dir);
+            if p.is_dir() {
+                control_center::load_licenses_from_dir(&state, p);
+            }
+        }
         router = router
             .route("/control-center", get(index_handler))
             .route("/api/fleet/heartbeat", post(control_center::fleet_heartbeat_handler))
@@ -213,6 +219,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "local")]
     #[tokio::test]
     async fn test_local_mode_excludes_control_center_and_saas_routes() {
         let app = create_router_with_config(PortalConfig {
@@ -487,6 +494,37 @@ mod tests {
         )
         .unwrap();
         assert_eq!(beta_json["nodes"].as_array().unwrap().len(), 0);
+    }
+
+    #[cfg(feature = "control-center")]
+    #[test]
+    fn test_load_licenses_from_dir_auto_imports_valid_nblic() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = AppState::new(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        });
+        let mut lic = crate::state::MintedLicense {
+            license_id: "nblic_dir_test".to_string(),
+            tenant_id: "tenant_dir".to_string(),
+            tier: "plan_enterprise".to_string(),
+            max_seats: 100,
+            control_center_url: Some("https://cc.corp.internal".to_string()),
+            issued_at: chrono::Utc::now(),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(30)),
+            revoked: false,
+            signature: String::new(),
+        };
+        lic.signature = state.sign_payload(&lic.canonical_signing_payload());
+        std::fs::write(
+            tmp.path().join("tenant_dir.nblic"),
+            serde_json::to_string_pretty(&lic).unwrap(),
+        )
+        .unwrap();
+
+        let count = control_center::load_licenses_from_dir(&state, tmp.path());
+        assert_eq!(count, 1);
+        assert_eq!(state.imported_licenses.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]

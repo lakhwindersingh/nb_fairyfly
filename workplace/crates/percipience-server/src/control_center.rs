@@ -261,3 +261,35 @@ pub async fn list_imported_licenses_handler(State(state): State<AppState>) -> Js
     let licenses = state.imported_licenses.lock().unwrap().clone();
     Json(json!({ "licenses": licenses }))
 }
+
+/// Auto-imports verified `.nblic` / `.json` license files from a directory on startup.
+pub fn load_licenses_from_dir(state: &AppState, dir: &std::path::Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let mut loaded = 0usize;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if ext != "nblic" && ext != "json" {
+            continue;
+        }
+        if let Ok(raw) = std::fs::read_to_string(&path) {
+            if let Ok(lic) = serde_json::from_str::<MintedLicense>(&raw) {
+                if state.verify_license(&lic).is_ok() {
+                    state.imported_licenses.lock().unwrap().push(lic.clone());
+                    state.record_event(
+                        "control-center",
+                        "license_auto_imported",
+                        format!("Auto-imported '{}' from {:?}", lic.license_id, path),
+                    );
+                    loaded += 1;
+                }
+            }
+        }
+    }
+    loaded
+}
