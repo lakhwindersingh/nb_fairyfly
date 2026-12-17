@@ -19,6 +19,7 @@ pub struct CreateAccountRequest {
     pub admin_email: String,
     #[serde(default = "default_tier")]
     pub tier: String,
+    pub control_center_url: Option<String>,
 }
 
 fn default_tier() -> String {
@@ -30,6 +31,7 @@ pub struct MintLicenseRequest {
     pub tenant_id: String,
     #[serde(default = "default_tier")]
     pub tier: String,
+    pub control_center_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -73,15 +75,19 @@ pub async fn create_account_handler(
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
     let tenant_id = format!("tenant_{}", slug.trim_matches('_'));
+    let cc_url = req
+        .control_center_url
+        .unwrap_or_else(|| "http://127.0.0.1:3100".to_string());
     let bootstrap_command = format!(
-        "percipience commercial provision --tenant {} --tier {} && percipience server --mode local --control-center-url https://control.percipience.internal",
-        tenant_id, req.tier
+        "percipience commercial provision --tenant {} --tier {} && percipience server --mode local --control-center-url {}",
+        tenant_id, req.tier, cc_url
     );
     let account = SaasAccount {
         tenant_id: tenant_id.clone(),
         org_name: req.org_name,
         admin_email: req.admin_email,
         tier: req.tier,
+        control_center_url: Some(cc_url),
         created_at: Utc::now(),
         bootstrap_command,
     };
@@ -106,17 +112,29 @@ pub async fn mint_license_handler(
     let tier = CommercialTier::parse_str(&req.tier);
     let caps = tier.get_capabilities();
     let license_id = format!("nblic_{}", &Uuid::new_v4().to_string()[..12]);
-    let payload = format!("{}:{}:{}", license_id, req.tenant_id, tier.as_str());
-    let signature = state.sign_payload(&payload);
-    let lic = MintedLicense {
+    let account_cc_url = state
+        .saas_accounts
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|a| a.tenant_id == req.tenant_id)
+        .and_then(|a| a.control_center_url.clone());
+    let cc_url = req
+        .control_center_url
+        .or(account_cc_url)
+        .or_else(|| Some("http://127.0.0.1:3100".to_string()));
+    let mut lic = MintedLicense {
         license_id: license_id.clone(),
         tenant_id: req.tenant_id,
         tier: format!("plan_{}", tier.as_str()),
         max_seats: caps.max_seats,
+        control_center_url: cc_url,
         issued_at: Utc::now(),
+        expires_at: Some(Utc::now() + chrono::Duration::days(365)),
         revoked: false,
-        signature,
+        signature: String::new(),
     };
+    lic.signature = state.sign_payload(&lic.canonical_signing_payload());
     state.minted_licenses.lock().unwrap().push(lic.clone());
     state.record_event(
         "saas",

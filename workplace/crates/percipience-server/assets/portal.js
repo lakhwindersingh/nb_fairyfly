@@ -416,6 +416,7 @@
                 .map(
                   (n) => `<tr>
                     <td class="tabular-nums"><strong>${escapeHtml(n.node_id)}</strong></td>
+                    <td class="tabular-nums">${escapeHtml(n.tenant_id || "default")}</td>
                     <td>${escapeHtml(n.hostname)}</td>
                     <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
                     <td class="tabular-nums">${n.active_worktrees}</td>
@@ -424,7 +425,7 @@
                   </tr>`
                 )
                 .join("")
-            : `<tr><td colspan="6">No fleet heartbeats ingested yet.</td></tr>`;
+            : `<tr><td colspan="7">No fleet heartbeats ingested yet.</td></tr>`;
         }
         if (caps && comps) initCapabilities(caps, comps);
         if (report) {
@@ -551,35 +552,87 @@
     document.getElementById("workspace-status-json").textContent = JSON.stringify(res, null, 2);
   });
   document.getElementById("btn-fleet-dispatch").addEventListener("click", async () => {
+    const tenant_id = document.getElementById("cc-tenant-filter").value || "";
     const target_node_id = document.getElementById("dispatch-node-id").value || "node-alpha";
     const action = document.getElementById("dispatch-action").value;
     const res = await fetchJson("/api/fleet/dispatch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ target_node_id, action, args: {} }),
+      body: JSON.stringify({ tenant_id, target_node_id, action, args: {} }),
     });
     document.getElementById("fleet-dispatch-result").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-cc-filter").addEventListener("click", async () => {
+    const tid = document.getElementById("cc-tenant-filter").value.trim();
+    const url = tid ? `/api/fleet/nodes?tenant_id=${encodeURIComponent(tid)}` : "/api/fleet/nodes";
+    const fleetNodes = await fetchJson(url);
+    const nodes = fleetNodes.nodes || [];
+    document.getElementById("fleet-nodes-tbody").innerHTML = nodes.length
+      ? nodes
+          .map(
+            (n) => `<tr>
+              <td class="tabular-nums"><strong>${escapeHtml(n.node_id)}</strong></td>
+              <td class="tabular-nums">${escapeHtml(n.tenant_id || "default")}</td>
+              <td>${escapeHtml(n.hostname)}</td>
+              <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
+              <td class="tabular-nums">${n.active_worktrees}</td>
+              <td class="tabular-nums">${Number(n.total_tokens_saved).toLocaleString()}</td>
+              <td class="tabular-nums">$${Number(n.total_gross_savings_usd).toFixed(4)}</td>
+            </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="7">No fleet heartbeats for tenant.</td></tr>`;
+  });
+  document.getElementById("btn-upload-ws-license").addEventListener("click", async () => {
+    const raw = document.getElementById("ws-license-json").value.trim();
+    const out = document.getElementById("workspace-status-json");
+    try {
+      const res = await fetchJson("/api/workspace/license/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: raw,
+      });
+      out.textContent = JSON.stringify(res, null, 2);
+    } catch (err) {
+      out.textContent = `License upload failed: ${err.message}`;
+    }
+  });
+  document.getElementById("btn-import-cc-license").addEventListener("click", async () => {
+    const raw = document.getElementById("cc-license-json").value.trim();
+    const out = document.getElementById("fleet-dispatch-result");
+    try {
+      const res = await fetchJson("/api/control-center/license/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: raw,
+      });
+      out.textContent = JSON.stringify(res, null, 2);
+    } catch (err) {
+      out.textContent = `License import failed: ${err.message}`;
+    }
   });
   document.getElementById("btn-create-account").addEventListener("click", async () => {
     const org_name = document.getElementById("saas-org-name").value || "Acme Corp";
     const admin_email = document.getElementById("saas-admin-email").value || "ops@acme.io";
+    const control_center_url = document.getElementById("saas-cc-url").value || "http://127.0.0.1:3100";
     const tier = document.getElementById("saas-tier").value;
     const res = await fetchJson("/api/saas/accounts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ org_name, admin_email, tier }),
+      body: JSON.stringify({ org_name, admin_email, tier, control_center_url }),
     });
     document.getElementById("saas-account-result").textContent = JSON.stringify(res, null, 2);
   });
   document.getElementById("btn-mint-license").addEventListener("click", async () => {
     const tenant_id = document.getElementById("lic-tenant-id").value || "tenant_acme_corp";
+    const control_center_url = document.getElementById("lic-cc-url").value || "http://127.0.0.1:3100";
     const tier = document.getElementById("lic-tier").value;
     const res = await fetchJson("/api/saas/licenses/mint", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tenant_id, tier }),
+      body: JSON.stringify({ tenant_id, tier, control_center_url }),
     });
-    document.getElementById("saas-license-result").textContent = JSON.stringify(res, null, 2);
+    document.getElementById("saas-license-result").textContent = JSON.stringify(res.license || res, null, 2);
   });
 
   initTabs();

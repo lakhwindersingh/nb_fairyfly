@@ -1,9 +1,13 @@
 use crate::state::{
     AppState, MintedLicense, RemoteCommand, WorkspaceComplianceSnapshot,
 };
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{
+    extract::{Query, State},
+    http::StatusCode,
+    Json,
+};
 use chrono::Utc;
-use percipience_fleet::HeartbeatPacket;
+use percipience_fleet::{FleetNodeStatus, HeartbeatPacket};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -17,69 +21,148 @@ pub struct HeartbeatIngestRequest {
 
 #[derive(Deserialize)]
 pub struct DispatchCommandRequest {
+    #[serde(default)]
+    pub tenant_id: String,
     pub target_node_id: String,
     pub action: String,
     #[serde(default)]
     pub args: Value,
 }
 
-#[derive(Deserialize)]
-pub struct ImportLicenseRequest {
-    pub license_id: String,
-    pub tenant_id: String,
-    pub tier: String,
-    pub max_seats: u32,
-    pub signature: String,
+#[derive(Deserialize, Default)]
+pub struct TenantFilter {
+    pub tenant_id: Option<String>,
+}
+
+fn find_license(state: &AppState, license_id: &str) -> Option<MintedLicense> {
+    if let Some(l) = state
+        .imported_licenses
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|l| l.license_id == license_id)
+        .cloned()
+    {
+        return Some(l);
+    }
+    state
+        .minted_licenses
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|l| l.license_id == license_id)
+        .cloned()
 }
 
 pub async fn fleet_heartbeat_handler(
     State(state): State<AppState>,
     Json(req): Json<HeartbeatIngestRequest>,
-) -> Json<Value> {
+) -> (StatusCode, Json<Value>) {
     let node_id = req.packet.node_id.clone();
-    {
-        let mut fleet = state.fleet.lock().unwrap();
-        fleet.ingest_heartbeat(req.packet);
-    }
-    if let Some(snap) = req.compliance {
-        state
-            .compliance_snapshots
-            .lock()
-            .unwrap()
-            .insert(node_id.clone(), snap);
+    let tenant_id = req.packet.tenant_id.clone();
+    let license_id = req.packet.license_id.clone();
+
+    let has_imported_licenses = !state.imported_licenses.lock().unwrap().is_empty();
+    if has_imported_licenses || !license_id.is_empty() {
+        let Some(lic) = find_license(&state, &license_id) else {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({
+                    "error": "TENANT_ISOLATION_VIOLATION",
+                    "detail": "Unknown license_id for Control Center"
+                })),
+            );
+        };
+        if lic.tenant_id != tenant_id {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({
+                    "error": "TENANT_ISOLATION_VIOLATION",
+                    "detail": "Packet tenant_id does not match license tenant_id"
+                })),
+            );
+        }
+        if let Err(code) = state.verify_license(&lic) {
+            return (StatusCode::FORBIDDEN, Json(json!({ "error": code })));
+        }
+        let fleet = state.fleet.lock().unwrap();
+        let is_existing = fleet.has_node_for_tenant(&tenant_id, &node_id);
+        if !is_existing && fleet.tenant_node_count(&tenant_id) >= lic.max_seats as usize {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({
+                    "error": "SEAT_QUOTA_EXCEEDED",
+                    "max_seats": lic.max_seats,
+                    "tenant_id": tenant_id
+                })),
+            );
+        }
     }
 
-    // Pull-based command delivery: return any queued commands for this node
+    {
+        let mut fleet = state.fleet.lock().unwrap();
+        let _ = fleet.ingest_heartbeat(req.packet);
+    }
+    let key = AppState::tenant_node_key(&tenant_id, &node_id);
+    if let Some(mut snap) = req.compliance {
+        if snap.tenant_id.is_empty() {
+            snap.tenant_id = tenant_id.clone();
+        }
+        state.compliance_snapshots.lock().unwrap().insert(key.clone(), snap);
+    }
+
+    // Pull-based command delivery: return any queued commands for this (tenant_id, node_id)
     let queued = state
         .pending_commands
         .lock()
         .unwrap()
-        .remove(&node_id)
+        .remove(&key)
         .unwrap_or_default();
 
     state.record_event(
         "control-center",
         "heartbeat_ingested",
-        format!("Heartbeat from '{}' (dispatched {} queued cmds)", node_id, queued.len()),
+        format!(
+            "Heartbeat from '{}' (tenant='{}', dispatched {} queued cmds)",
+            node_id,
+            if tenant_id.is_empty() { "default" } else { &tenant_id },
+            queued.len()
+        ),
     );
 
-    Json(json!({
-        "status": "INGESTED",
-        "node_id": node_id,
-        "queued_commands": queued,
-    }))
+    (
+        StatusCode::OK,
+        Json(json!({
+            "status": "INGESTED",
+            "tenant_id": tenant_id,
+            "node_id": node_id,
+            "queued_commands": queued,
+        })),
+    )
 }
 
-pub async fn fleet_nodes_handler(State(state): State<AppState>) -> Json<Value> {
+pub async fn fleet_nodes_handler(
+    State(state): State<AppState>,
+    Query(filter): Query<TenantFilter>,
+) -> Json<Value> {
     let mut fleet = state.fleet.lock().unwrap();
     fleet.evaluate_liveness();
+    if let Some(ref tid) = filter.tenant_id.filter(|t| !t.is_empty()) {
+        let report = fleet.generate_report_for_tenant(tid);
+        let nodes: Vec<_> = fleet.nodes_for_tenant(tid).into_iter().cloned().collect();
+        return Json(json!({
+            "tenant_id": tid,
+            "summary": report,
+            "nodes": nodes,
+        }));
+    }
     let report = fleet.generate_report();
     let mut nodes = Vec::new();
     for status in [
-        percipience_fleet::FleetNodeStatus::Healthy,
-        percipience_fleet::FleetNodeStatus::Healing,
-        percipience_fleet::FleetNodeStatus::Offline,
-        percipience_fleet::FleetNodeStatus::Quarantined,
+        FleetNodeStatus::Healthy,
+        FleetNodeStatus::Healing,
+        FleetNodeStatus::Offline,
+        FleetNodeStatus::Quarantined,
     ] {
         for node in fleet.nodes_with_status(&status) {
             nodes.push(node.clone());
@@ -91,12 +174,19 @@ pub async fn fleet_nodes_handler(State(state): State<AppState>) -> Json<Value> {
     }))
 }
 
-pub async fn fleet_compliance_handler(State(state): State<AppState>) -> Json<Value> {
+pub async fn fleet_compliance_handler(
+    State(state): State<AppState>,
+    Query(filter): Query<TenantFilter>,
+) -> Json<Value> {
     let snapshots: Vec<_> = state
         .compliance_snapshots
         .lock()
         .unwrap()
         .values()
+        .filter(|s| match &filter.tenant_id {
+            Some(tid) if !tid.is_empty() => &s.tenant_id == tid,
+            _ => true,
+        })
         .cloned()
         .collect();
     let total = snapshots.len();
@@ -127,41 +217,44 @@ pub async fn fleet_dispatch_handler(
         issued_at: Utc::now(),
         signature,
     };
+    let key = AppState::tenant_node_key(&req.tenant_id, &req.target_node_id);
     state
         .pending_commands
         .lock()
         .unwrap()
-        .entry(req.target_node_id.clone())
+        .entry(key)
         .or_default()
         .push(cmd.clone());
     state.record_event(
         "control-center",
         "command_queued",
-        format!("Queued '{}' for node '{}'", cmd.action, cmd.target_node_id),
+        format!(
+            "Queued '{}' for node '{}' (tenant='{}')",
+            cmd.action,
+            cmd.target_node_id,
+            if req.tenant_id.is_empty() { "default" } else { &req.tenant_id }
+        ),
     );
     (StatusCode::ACCEPTED, Json(json!({ "queued": cmd })))
 }
 
 pub async fn import_license_handler(
     State(state): State<AppState>,
-    Json(req): Json<ImportLicenseRequest>,
-) -> Json<Value> {
-    let lic = MintedLicense {
-        license_id: req.license_id,
-        tenant_id: req.tenant_id,
-        tier: req.tier,
-        max_seats: req.max_seats,
-        issued_at: Utc::now(),
-        revoked: false,
-        signature: req.signature,
-    };
+    Json(lic): Json<MintedLicense>,
+) -> (StatusCode, Json<Value>) {
+    if let Err(code) = state.verify_license(&lic) {
+        return (StatusCode::FORBIDDEN, Json(json!({ "error": code })));
+    }
     state.imported_licenses.lock().unwrap().push(lic.clone());
     state.record_event(
         "control-center",
         "license_imported",
-        format!("Imported offline license '{}' for '{}'", lic.license_id, lic.tenant_id),
+        format!("Imported license '{}' for '{}'", lic.license_id, lic.tenant_id),
     );
-    Json(json!({ "imported": true, "license": lic }))
+    (
+        StatusCode::OK,
+        Json(json!({ "imported": true, "license": lic })),
+    )
 }
 
 pub async fn list_imported_licenses_handler(State(state): State<AppState>) -> Json<Value> {

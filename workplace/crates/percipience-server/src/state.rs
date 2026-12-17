@@ -93,6 +93,8 @@ pub struct RemoteCommand {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkspaceComplianceSnapshot {
     pub node_id: String,
+    #[serde(default)]
+    pub tenant_id: String,
     pub repo_name: String,
     pub plan_count: usize,
     pub headers_uniform: bool,
@@ -108,6 +110,8 @@ pub struct SaasAccount {
     pub org_name: String,
     pub admin_email: String,
     pub tier: String,
+    #[serde(default)]
+    pub control_center_url: Option<String>,
     pub created_at: DateTime<Utc>,
     pub bootstrap_command: String,
 }
@@ -118,9 +122,26 @@ pub struct MintedLicense {
     pub tenant_id: String,
     pub tier: String,
     pub max_seats: u32,
+    #[serde(default)]
+    pub control_center_url: Option<String>,
     pub issued_at: DateTime<Utc>,
+    #[serde(default)]
+    pub expires_at: Option<DateTime<Utc>>,
     pub revoked: bool,
     pub signature: String,
+}
+
+impl MintedLicense {
+    pub fn canonical_signing_payload(&self) -> String {
+        format!(
+            "{}:{}:{}:{}:{}",
+            self.license_id,
+            self.tenant_id,
+            self.tier,
+            self.max_seats,
+            self.control_center_url.as_deref().unwrap_or("")
+        )
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -139,6 +160,8 @@ pub struct AppState {
     pub quarantined: Arc<Mutex<bool>>,
     pub heartbeats_emitted: Arc<Mutex<u64>>,
     pub last_heartbeat: Arc<Mutex<Option<HeartbeatPacket>>>,
+    pub active_license: Arc<Mutex<Option<MintedLicense>>>,
+    pub active_control_center_url: Arc<Mutex<Option<String>>>,
     pub pending_commands: Arc<Mutex<HashMap<String, Vec<RemoteCommand>>>>,
     pub compliance_snapshots: Arc<Mutex<HashMap<String, WorkspaceComplianceSnapshot>>>,
     pub saas_accounts: Arc<Mutex<Vec<SaasAccount>>>,
@@ -149,12 +172,15 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(config: PortalConfig) -> Self {
+        let cc_url = config.control_center_url.clone();
         Self {
             config,
             fleet: Arc::new(Mutex::new(FleetCoordinator::new())),
             quarantined: Arc::new(Mutex::new(false)),
             heartbeats_emitted: Arc::new(Mutex::new(0)),
             last_heartbeat: Arc::new(Mutex::new(None)),
+            active_license: Arc::new(Mutex::new(None)),
+            active_control_center_url: Arc::new(Mutex::new(cc_url)),
             pending_commands: Arc::new(Mutex::new(HashMap::new())),
             compliance_snapshots: Arc::new(Mutex::new(HashMap::new())),
             saas_accounts: Arc::new(Mutex::new(Vec::new())),
@@ -189,6 +215,29 @@ impl AppState {
 
     pub fn verify_signature(&self, payload: &str, signature: &str) -> bool {
         self.sign_payload(payload) == signature
+    }
+
+    pub fn verify_license(&self, lic: &MintedLicense) -> Result<(), &'static str> {
+        if lic.revoked {
+            return Err("LICENSE_REVOKED");
+        }
+        if let Some(exp) = lic.expires_at {
+            if exp <= Utc::now() {
+                return Err("LICENSE_EXPIRED");
+            }
+        }
+        if !self.verify_signature(&lic.canonical_signing_payload(), &lic.signature) {
+            return Err("INVALID_LICENSE_SIGNATURE");
+        }
+        Ok(())
+    }
+
+    pub fn tenant_node_key(tenant_id: &str, node_id: &str) -> String {
+        if tenant_id.is_empty() {
+            node_id.to_string()
+        } else {
+            format!("{tenant_id}::{node_id}")
+        }
     }
 
     pub fn fleet_node_statuses(&self) -> Vec<(String, FleetNodeStatus)> {

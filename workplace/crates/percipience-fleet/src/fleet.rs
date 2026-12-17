@@ -36,6 +36,10 @@ impl FleetNodeStatus {
 pub struct HeartbeatPacket {
     pub node_id: String,
     pub hostname: String,
+    #[serde(default)]
+    pub tenant_id: String,
+    #[serde(default)]
+    pub license_id: String,
     pub timestamp: DateTime<Utc>,
     pub cpu_load_pct: f32,
     pub mem_used_mb: u64,
@@ -52,6 +56,10 @@ pub struct HeartbeatPacket {
 pub struct FleetNode {
     pub node_id: String,
     pub hostname: String,
+    #[serde(default)]
+    pub tenant_id: String,
+    #[serde(default)]
+    pub license_id: String,
     pub status: FleetNodeStatus,
     pub last_seen: DateTime<Utc>,
     pub total_tokens_saved: u64,
@@ -64,6 +72,8 @@ impl FleetNode {
         Self {
             node_id: packet.node_id.clone(),
             hostname: packet.hostname.clone(),
+            tenant_id: packet.tenant_id.clone(),
+            license_id: packet.license_id.clone(),
             status: FleetNodeStatus::Healthy,
             last_seen: packet.timestamp,
             total_tokens_saved: packet.tokens_saved_delta,
@@ -113,16 +123,26 @@ impl FleetCoordinator {
         }
     }
 
+    fn node_key(tenant_id: &str, node_id: &str) -> String {
+        if tenant_id.is_empty() {
+            node_id.to_string()
+        } else {
+            format!("{tenant_id}::{node_id}")
+        }
+    }
+
     /// Ingest a heartbeat from a node. Creates or updates the node record.
     pub fn ingest_heartbeat(&mut self, packet: HeartbeatPacket) -> Result<()> {
-        if let Some(entry) = self.nodes.get_mut(&packet.node_id) {
+        let key = Self::node_key(&packet.tenant_id, &packet.node_id);
+        if let Some(entry) = self.nodes.get_mut(&key) {
             entry.last_seen = packet.timestamp;
             entry.total_tokens_saved += packet.tokens_saved_delta;
             entry.total_gross_savings_usd += packet.gross_savings_usd_delta;
             entry.active_worktrees = packet.active_worktrees;
+            entry.license_id = packet.license_id;
             entry.status = FleetNodeStatus::Healthy;
         } else {
-            self.nodes.insert(packet.node_id.clone(), FleetNode::from_heartbeat(&packet));
+            self.nodes.insert(key, FleetNode::from_heartbeat(&packet));
         }
         Ok(())
     }
@@ -177,6 +197,57 @@ impl FleetCoordinator {
     pub fn node_count(&self) -> usize {
         self.nodes.len()
     }
+
+    pub fn nodes_for_tenant(&self, tenant_id: &str) -> Vec<&FleetNode> {
+        self.nodes
+            .values()
+            .filter(|n| n.tenant_id == tenant_id)
+            .collect()
+    }
+
+    pub fn tenant_node_count(&self, tenant_id: &str) -> usize {
+        self.nodes_for_tenant(tenant_id).len()
+    }
+
+    pub fn has_node_for_tenant(&self, tenant_id: &str, node_id: &str) -> bool {
+        self.nodes
+            .contains_key(&Self::node_key(tenant_id, node_id))
+    }
+
+    pub fn generate_report_for_tenant(&self, tenant_id: &str) -> FleetReport {
+        let tenant_nodes = self.nodes_for_tenant(tenant_id);
+        let total_nodes = tenant_nodes.len();
+        let healthy = tenant_nodes
+            .iter()
+            .filter(|n| n.status == FleetNodeStatus::Healthy)
+            .count();
+        let offline = tenant_nodes
+            .iter()
+            .filter(|n| n.status == FleetNodeStatus::Offline)
+            .count();
+        let quarantined = tenant_nodes
+            .iter()
+            .filter(|n| n.status == FleetNodeStatus::Quarantined)
+            .count();
+        let total_worktrees: u32 = tenant_nodes.iter().map(|n| n.active_worktrees).sum();
+        let total_tokens: u64 = tenant_nodes.iter().map(|n| n.total_tokens_saved).sum();
+        let gross_usd: f64 = tenant_nodes.iter().map(|n| n.total_gross_savings_usd).sum();
+        let rev_share = gross_usd * (self.rev_share_pct / 100.0);
+        let net_usd = gross_usd - rev_share;
+
+        FleetReport {
+            generated_at: Utc::now(),
+            total_nodes,
+            healthy_nodes: healthy,
+            offline_nodes: offline,
+            quarantined_nodes: quarantined,
+            total_active_worktrees: total_worktrees,
+            total_tokens_saved: total_tokens,
+            total_gross_savings_usd: gross_usd,
+            total_rev_share_usd: rev_share,
+            total_net_savings_usd: net_usd,
+        }
+    }
 }
 
 impl Default for FleetCoordinator {
@@ -196,6 +267,8 @@ mod tests {
         HeartbeatPacket {
             node_id: node_id.to_string(),
             hostname: format!("{node_id}.local"),
+            tenant_id: String::new(),
+            license_id: String::new(),
             timestamp: Utc::now(),
             cpu_load_pct: 12.5,
             mem_used_mb: 1024,
@@ -224,6 +297,27 @@ mod tests {
         assert!((report.total_gross_savings_usd - 0.90).abs() < 1e-9);
         assert!((report.total_rev_share_usd - 0.135).abs() < 1e-9);
         assert!((report.total_net_savings_usd - 0.765).abs() < 1e-9);
+    }
+
+    #[test]
+    fn tenant_isolation_separates_nodes_and_reports() {
+        let mut coord = FleetCoordinator::new();
+        let mut p1 = make_packet("node_01", 10_000, 0.03);
+        p1.tenant_id = "tenant_a".to_string();
+        p1.license_id = "nblic_a".to_string();
+
+        let mut p2 = make_packet("node_01", 25_000, 0.08);
+        p2.tenant_id = "tenant_b".to_string();
+        p2.license_id = "nblic_b".to_string();
+
+        coord.ingest_heartbeat(p1).unwrap();
+        coord.ingest_heartbeat(p2).unwrap();
+
+        assert_eq!(coord.node_count(), 2);
+        assert_eq!(coord.tenant_node_count("tenant_a"), 1);
+        assert_eq!(coord.tenant_node_count("tenant_b"), 1);
+        assert_eq!(coord.generate_report_for_tenant("tenant_a").total_tokens_saved, 10_000);
+        assert_eq!(coord.generate_report_for_tenant("tenant_b").total_tokens_saved, 25_000);
     }
 
     #[test]

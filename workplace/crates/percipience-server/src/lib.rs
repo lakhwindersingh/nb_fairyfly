@@ -68,6 +68,7 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
         router = router
             .route("/workspace", get(index_handler))
             .route("/api/workspace/status", get(local::workspace_status_handler))
+            .route("/api/workspace/license/upload", post(local::upload_license_handler))
             .route("/api/workspace/heartbeat/emit", post(local::emit_heartbeat_handler))
             .route("/api/workspace/remote/gate", post(local::remote_gate_handler))
             .route("/api/workspace/remote/rulesync", post(local::remote_rulesync_handler))
@@ -330,6 +331,162 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(mint.status(), StatusCode::CREATED);
+    }
+
+    #[cfg(all(feature = "local", feature = "control-center", feature = "saas"))]
+    #[tokio::test]
+    async fn test_license_binds_node_to_tenant_and_isolates_telemetry() {
+        let saas_app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Saas,
+            ..Default::default()
+        });
+        let cc_app = create_router_with_config(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        });
+        let node_alpha_app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Local,
+            node_id: "node-alpha-1".to_string(),
+            ..Default::default()
+        });
+
+        // 1. (c) Mint licenses for tenant_alpha (free => 1 seat) and tenant_beta (team => 15 seats)
+        let mint_a = saas_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/licenses/mint")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"tenant_id":"tenant_alpha","tier":"free","control_center_url":"http://127.0.0.1:3100"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(mint_a.status(), StatusCode::CREATED);
+        let lic_a_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(mint_a.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        let lic_a_str = serde_json::to_string(&lic_a_json["license"]).unwrap();
+
+        let mint_b = saas_app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/licenses/mint")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"tenant_id":"tenant_beta","tier":"team","control_center_url":"http://127.0.0.1:3100"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let lic_b_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(mint_b.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        let lic_b_str = serde_json::to_string(&lic_b_json["license"]).unwrap();
+
+        // 2. (b) Import both licenses into Control Center
+        for lic_body in [&lic_a_str, &lic_b_str] {
+            let imp = cc_app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method("POST")
+                        .uri("/api/control-center/license/import")
+                        .header(header::CONTENT_TYPE, "application/json")
+                        .body(Body::from(lic_body.clone()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(imp.status(), StatusCode::OK);
+        }
+
+        // 3. (a) Upload tenant_alpha license into node-alpha-1 & emit heartbeat
+        let up = node_alpha_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/workspace/license/upload")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(lic_a_str.clone()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(up.status(), StatusCode::OK);
+
+        let hb_res = node_alpha_app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/workspace/heartbeat/emit")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let hb_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(hb_res.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        assert_eq!(hb_json["packet"]["tenant_id"], "tenant_alpha");
+        assert_eq!(hb_json["control_center_url"], "http://127.0.0.1:3100");
+
+        // 4. (b) Ingest node-alpha-1 for tenant_alpha
+        let ing_a = cc_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/fleet/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(serde_json::to_string(&hb_json["packet"]).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ing_a.status(), StatusCode::OK);
+
+        // 5. (b) Attempting a 2nd node on tenant_alpha (free = 1 seat) must be rejected
+        let mut second_pkt = hb_json["packet"].clone();
+        second_pkt["node_id"] = serde_json::json!("node-alpha-2");
+        let ing_a2 = cc_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/fleet/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(serde_json::to_string(&second_pkt).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ing_a2.status(), StatusCode::FORBIDDEN);
+
+        // 6. (b) Querying tenant_beta must NOT see tenant_alpha's node
+        let beta_nodes = cc_app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/fleet/nodes?tenant_id=tenant_beta")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let beta_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(beta_nodes.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        assert_eq!(beta_json["nodes"].as_array().unwrap().len(), 0);
     }
 
     #[tokio::test]

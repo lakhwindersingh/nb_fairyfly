@@ -193,6 +193,13 @@
             </div>
           </div>
           <pre id="workspace-status-json" class="mono-box">Loading workspace status...</pre>
+          <div style="margin-top: 12px; display:flex; flex-direction:column; gap:8px;">
+            <strong>Upload / Activate License (.nblic) for Tenant Binding</strong>
+            <textarea id="ws-license-json" class="input-control" rows="4" style="width:100%; padding:10px;" placeholder="Paste minted .nblic license JSON here..."></textarea>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-primary" id="btn-upload-ws-license">Bind Node to Tenant License</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -205,6 +212,8 @@
               <p style="margin:4px 0 0; color:var(--text-secondary);">Variant (b): Consolidated node heartbeats, compliance heatmap, and remote command dispatch.</p>
             </div>
             <div class="toolbar-group">
+              <input type="text" id="cc-tenant-filter" class="input-control" placeholder="Filter tenant_id (optional)" />
+              <button type="button" class="btn" id="btn-cc-filter">Filter Tenant</button>
               <input type="text" id="dispatch-node-id" class="input-control" placeholder="Target node_id (e.g. node-alpha)" />
               <select id="dispatch-action" class="select-control">
                 <option value="gate">gate</option>
@@ -220,6 +229,7 @@
               <thead>
                 <tr>
                   <th>Node ID</th>
+                  <th>Tenant ID</th>
                   <th>Hostname</th>
                   <th>Status</th>
                   <th>Worktrees</th>
@@ -228,11 +238,18 @@
                 </tr>
               </thead>
               <tbody id="fleet-nodes-tbody">
-                <tr><td colspan="6">No fleet heartbeats ingested yet.</td></tr>
+                <tr><td colspan="7">No fleet heartbeats ingested yet.</td></tr>
               </tbody>
             </table>
           </div>
           <pre id="fleet-dispatch-result" class="mono-box" style="margin-top: 12px;">Ready to dispatch signed commands.</pre>
+          <div style="margin-top: 12px; display:flex; flex-direction:column; gap:8px;">
+            <strong>Import Tenant License (.nblic) into Control Center</strong>
+            <textarea id="cc-license-json" class="input-control" rows="3" style="width:100%; padding:10px;" placeholder="Paste minted .nblic license JSON to authorize tenant nodes..."></textarea>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-primary" id="btn-import-cc-license">Import License</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -243,6 +260,7 @@
             <h2 style="margin:0; font-size:18px;">Enterprise Account Creation</h2>
             <input type="text" id="saas-org-name" class="input-control" placeholder="Organization Name (e.g. Acme Fintech)" />
             <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
+            <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
             <select id="saas-tier" class="select-control">
               <option value="free">Free Community</option>
               <option value="team">Team</option>
@@ -255,6 +273,7 @@
           <div class="card">
             <h2 style="margin:0; font-size:18px;">Ed25519 License Management</h2>
             <input type="text" id="lic-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_fintech)" />
+            <input type="url" id="lic-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
             <select id="lic-tier" class="select-control">
               <option value="team">Team</option>
               <option value="business">Business</option>

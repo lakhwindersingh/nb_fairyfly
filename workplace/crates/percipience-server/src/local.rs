@@ -1,4 +1,4 @@
-use crate::state::{AppState, RemoteCommand};
+use crate::state::{AppState, MintedLicense, RemoteCommand};
 use axum::{extract::State, http::StatusCode, Json};
 use chrono::Utc;
 use percipience_fleet::HeartbeatPacket;
@@ -28,9 +28,18 @@ fn verify_or_local(state: &AppState, req: &RemoteActionRequest, action: &str) ->
 }
 
 pub fn build_local_heartbeat(state: &AppState) -> HeartbeatPacket {
+    let active_lic = state.active_license.lock().unwrap().clone();
     HeartbeatPacket {
         node_id: state.config.node_id.clone(),
         hostname: std::env::var("HOSTNAME").unwrap_or_else(|_| "localhost".to_string()),
+        tenant_id: active_lic
+            .as_ref()
+            .map(|l| l.tenant_id.clone())
+            .unwrap_or_default(),
+        license_id: active_lic
+            .as_ref()
+            .map(|l| l.license_id.clone())
+            .unwrap_or_default(),
         timestamp: Utc::now(),
         cpu_load_pct: 12.5,
         mem_used_mb: 256,
@@ -57,18 +66,55 @@ pub async fn workspace_status_handler(State(state): State<AppState>) -> Json<Val
     let quarantined = *state.quarantined.lock().unwrap();
     let heartbeats_emitted = *state.heartbeats_emitted.lock().unwrap();
     let last_hb = state.last_heartbeat.lock().unwrap().clone();
+    let active_lic = state.active_license.lock().unwrap().clone();
+    let cc_url = state.active_control_center_url.lock().unwrap().clone();
     Json(json!({
         "variant": "local",
         "node_id": state.config.node_id,
-        "control_center_url": state.config.control_center_url,
+        "bound_tenant_id": active_lic.as_ref().map(|l| l.tenant_id.clone()),
+        "bound_license_id": active_lic.as_ref().map(|l| l.license_id.clone()),
+        "control_center_url": cc_url,
         "quarantined": quarantined,
         "heartbeats_emitted": heartbeats_emitted,
         "last_heartbeat": last_hb,
     }))
 }
 
+pub async fn upload_license_handler(
+    State(state): State<AppState>,
+    Json(lic): Json<MintedLicense>,
+) -> (StatusCode, Json<Value>) {
+    if let Err(code) = state.verify_license(&lic) {
+        return (StatusCode::FORBIDDEN, Json(json!({ "error": code })));
+    }
+    let cc_url = lic.control_center_url.clone();
+    *state.active_license.lock().unwrap() = Some(lic.clone());
+    if cc_url.is_some() {
+        *state.active_control_center_url.lock().unwrap() = cc_url.clone();
+    }
+    state.record_event(
+        "local",
+        "license_bound",
+        format!(
+            "Bound node '{}' to tenant '{}' via license '{}'",
+            state.config.node_id, lic.tenant_id, lic.license_id
+        ),
+    );
+    (
+        StatusCode::OK,
+        Json(json!({
+            "bound": true,
+            "node_id": state.config.node_id,
+            "tenant_id": lic.tenant_id,
+            "license_id": lic.license_id,
+            "control_center_url": cc_url,
+        })),
+    )
+}
+
 pub async fn emit_heartbeat_handler(State(state): State<AppState>) -> Json<Value> {
     let packet = build_local_heartbeat(&state);
+    let cc_url = state.active_control_center_url.lock().unwrap().clone();
     {
         let mut count = state.heartbeats_emitted.lock().unwrap();
         *count += 1;
@@ -77,12 +123,16 @@ pub async fn emit_heartbeat_handler(State(state): State<AppState>) -> Json<Value
     state.record_event(
         "local",
         "heartbeat_emitted",
-        format!("Emitted heartbeat for {}", packet.node_id),
+        format!(
+            "Emitted heartbeat for {} (tenant={})",
+            packet.node_id,
+            if packet.tenant_id.is_empty() { "unbound" } else { &packet.tenant_id }
+        ),
     );
     Json(json!({
         "emitted": true,
         "packet": packet,
-        "control_center_url": state.config.control_center_url,
+        "control_center_url": cc_url,
     }))
 }
 
