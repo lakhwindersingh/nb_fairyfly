@@ -52,6 +52,7 @@ def run_cli(
 ) -> subprocess.CompletedProcess[str]:
     """Execute the `percipience` binary with optional `PERCIPIENCE_PLAN` override."""
     env = os.environ.copy()
+    env.setdefault("PERCIPIENCE_NO_AUTO_DAEMON", "1")
     if tier is None:
         env.pop("PERCIPIENCE_PLAN", None)
     else:

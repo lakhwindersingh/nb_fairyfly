@@ -421,6 +421,7 @@ enum AgentCommands {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
+    ensure_local_heartbeat_daemon(&cli.command);
 
     match cli.command {
         Commands::Bootstrap { repo_root, sequence, dry_run } => {
@@ -1101,6 +1102,112 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
+fn find_workspace_license_file(repo_root: &Path) -> Option<std::path::PathBuf> {
+    if let Ok(explicit) = std::env::var("PERCIPIENCE_LICENSE_FILE") {
+        let p = std::path::PathBuf::from(explicit);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    let keys_dir = repo_root.join(".nb/keys");
+    if let Ok(entries) = std::fs::read_dir(&keys_dir) {
+        let mut candidates: Vec<std::path::PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("nblic"))
+            .collect();
+        candidates.sort();
+        if let Some(first) = candidates.into_iter().next() {
+            return Some(first);
+        }
+    }
+    let root_lic = repo_root.join("tenant_license.nblic");
+    if root_lic.is_file() {
+        return Some(root_lic);
+    }
+    None
+}
+
+fn is_local_daemon_alive(addr: &str) -> bool {
+    if let Ok(sock_addr) = addr.parse::<std::net::SocketAddr>() {
+        return std::net::TcpStream::connect_timeout(
+            &sock_addr,
+            std::time::Duration::from_millis(80),
+        )
+        .is_ok();
+    }
+    false
+}
+
+/// Ensures the `(a)` local observability & heartbeat daemon is running whenever
+/// any CLI command is invoked in a licensed workspace.
+fn ensure_local_heartbeat_daemon(cmd: &Commands) {
+    if matches!(cmd, Commands::Server { .. }) {
+        return;
+    }
+    if std::env::var("PERCIPIENCE_NO_AUTO_DAEMON").as_deref() == Ok("1") {
+        return;
+    }
+    let repo_root = Path::new(".");
+    let Some(lic_path) = find_workspace_license_file(repo_root) else {
+        return;
+    };
+
+    let addr_file = repo_root.join(".nb/run/local_portal.addr");
+    let pid_file = repo_root.join(".nb/run/local_portal.pid");
+    let bind_addr = std::env::var("PERCIPIENCE_LOCAL_PORTAL_BIND")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| std::fs::read_to_string(&addr_file).ok().map(|s| s.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "127.0.0.1:3106".to_string());
+
+    if is_local_daemon_alive(&bind_addr) {
+        return;
+    }
+
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(repo_root.join(".nb/run"));
+    let node_id = std::env::current_dir()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "local-workspace".to_string());
+
+    let mut child_cmd = std::process::Command::new(exe);
+    child_cmd
+        .args([
+            "server",
+            "--mode",
+            "local",
+            "--bind",
+            &bind_addr,
+            "--node-id",
+            &node_id,
+            "--license-file",
+            &lic_path.to_string_lossy(),
+            "--heartbeat-interval-secs",
+            "30",
+        ])
+        .env("PERCIPIENCE_NO_AUTO_DAEMON", "1")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        // Detach into its own process group so the daemon survives CLI exit
+        child_cmd.process_group(0);
+    }
+
+    if let Ok(child) = child_cmd.spawn() {
+        let _ = std::fs::write(&addr_file, &bind_addr);
+        let _ = std::fs::write(&pid_file, child.id().to_string());
+    }
+}
+
 fn collect_markdown_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
@@ -1431,6 +1538,18 @@ mod tests {
         for argv in cases {
             Cli::try_parse_from(*argv).unwrap_or_else(|e| panic!("failed to parse {argv:?}: {e}"));
         }
+    }
+
+    #[test]
+    fn finds_workspace_nblic_license_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        assert!(find_workspace_license_file(tmp.path()).is_none());
+
+        let keys_dir = tmp.path().join(".nb/keys");
+        std::fs::create_dir_all(&keys_dir).unwrap();
+        let lic = keys_dir.join("tenant_demo.nblic");
+        std::fs::write(&lic, "{}").unwrap();
+        assert_eq!(find_workspace_license_file(tmp.path()), Some(lic));
     }
 }
 
