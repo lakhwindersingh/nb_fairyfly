@@ -1,4 +1,5 @@
 mod api;
+pub mod auth;
 #[cfg(feature = "control-center")]
 pub mod control_center;
 #[cfg(feature = "local")]
@@ -6,6 +7,7 @@ pub mod local;
 #[cfg(feature = "saas")]
 pub mod saas;
 pub mod state;
+pub mod storage;
 
 use axum::{
     http::{header, StatusCode},
@@ -52,6 +54,8 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
         .route("/api/health", get(api::health_handler))
         .route("/api/portal/mode", get(api::mode_handler))
         .route("/api/portal/overview", get(api::overview_handler))
+        .route("/api/auth/token", post(auth::issue_token_handler))
+        .route("/api/auth/session", get(auth::session_handler))
         .route("/api/events", get(api::events_handler))
         .route("/api/commercial/tiers", get(api::tiers_handler))
         .route("/api/observability/workflows", get(api::workflows_handler))
@@ -82,6 +86,9 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
 
     #[cfg(feature = "control-center")]
     if mode.includes_control_center() {
+        if let Some(ref store) = state.store {
+            store.load_all(&state);
+        }
         if let Ok(dir) = std::env::var("PERCIPIENCE_LICENSE_DIR") {
             let p = std::path::Path::new(&dir);
             if p.is_dir() {
@@ -604,6 +611,114 @@ mod tests {
         )
         .unwrap();
         assert_eq!(nodes_json["nodes"].as_array().unwrap().len(), 1);
+    }
+
+    #[cfg(feature = "control-center")]
+    #[tokio::test]
+    async fn test_tenant_store_persists_and_reloads_across_restarts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = storage::TenantStore::new(tmp.path().to_path_buf());
+
+        let state1 = AppState::new(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        })
+        .with_store(store.clone());
+
+        let mut lic = crate::state::MintedLicense {
+            license_id: "nblic_persist_1".to_string(),
+            tenant_id: "tenant_persist".to_string(),
+            tier: "plan_enterprise".to_string(),
+            max_seats: 25,
+            control_center_url: Some("https://cc.test".to_string()),
+            issued_at: chrono::Utc::now(),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(30)),
+            revoked: false,
+            signature: String::new(),
+        };
+        lic.signature = state1.sign_payload(&lic.canonical_signing_payload());
+        state1.imported_licenses.lock().unwrap().push(lic);
+        let _ = state1.fleet.lock().unwrap().ingest_heartbeat(percipience_fleet::HeartbeatPacket {
+            node_id: "node-p1".to_string(),
+            hostname: "host-p1".to_string(),
+            tenant_id: "tenant_persist".to_string(),
+            license_id: "nblic_persist_1".to_string(),
+            timestamp: chrono::Utc::now(),
+            cpu_load_pct: 10.0,
+            mem_used_mb: 256,
+            active_worktrees: 1,
+            tokens_saved_delta: 8888,
+            gross_savings_usd_delta: 0.025,
+        });
+        store.save_tenant(&state1, "tenant_persist").unwrap();
+
+        // Simulate fresh Control Center restart loading from disk
+        let state2 = AppState::new(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        })
+        .with_store(store.clone());
+        let loaded = store.load_all(&state2);
+        assert_eq!(loaded, 1);
+        assert_eq!(state2.imported_licenses.lock().unwrap().len(), 1);
+        assert_eq!(state2.fleet.lock().unwrap().tenant_node_count("tenant_persist"), 1);
+    }
+
+    #[cfg(feature = "control-center")]
+    #[tokio::test]
+    async fn test_jwt_auth_enforces_tenant_isolation_and_blocks_cross_tenant() {
+        let app = create_router_with_config(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        });
+
+        let tok_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/auth/token")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"sub":"alice@acme.io","tenant_id":"tenant_acme","role":"tenant_admin"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(tok_res.status(), StatusCode::CREATED);
+        let tok_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(tok_res.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        let jwt = tok_json["access_token"].as_str().unwrap();
+
+        // Authorized for own tenant
+        let own = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/fleet/nodes?tenant_id=tenant_acme")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(own.status(), StatusCode::OK);
+
+        // Forbidden for another tenant
+        let cross = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/fleet/nodes?tenant_id=tenant_other")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cross.status(), StatusCode::FORBIDDEN);
     }
 
     #[tokio::test]

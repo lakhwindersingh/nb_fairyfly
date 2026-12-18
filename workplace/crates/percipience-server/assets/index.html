@@ -212,6 +212,8 @@
               <p style="margin:4px 0 0; color:var(--text-secondary);">Variant (b): Consolidated node heartbeats, compliance heatmap, and remote command dispatch.</p>
             </div>
             <div class="toolbar-group">
+              <input type="password" id="cc-auth-token" class="input-control" placeholder="Bearer JWT (strict auth)" />
+              <button type="button" class="btn" id="btn-cc-save-token">Set Token</button>
               <input type="text" id="cc-tenant-filter" class="input-control" placeholder="Filter tenant_id (optional)" />
               <button type="button" class="btn" id="btn-cc-filter">Filter Tenant</button>
               <input type="text" id="dispatch-node-id" class="input-control" placeholder="Target node_id (e.g. node-alpha)" />

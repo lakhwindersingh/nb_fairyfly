@@ -172,6 +172,7 @@ pub struct AppState {
     pub minted_licenses: Arc<Mutex<Vec<MintedLicense>>>,
     pub imported_licenses: Arc<Mutex<Vec<MintedLicense>>>,
     pub events: Arc<Mutex<Vec<PortalEvent>>>,
+    pub store: Option<crate::storage::TenantStore>,
 }
 
 impl AppState {
@@ -191,6 +192,18 @@ impl AppState {
             minted_licenses: Arc::new(Mutex::new(Vec::new())),
             imported_licenses: Arc::new(Mutex::new(Vec::new())),
             events: Arc::new(Mutex::new(Vec::new())),
+            store: crate::storage::TenantStore::from_env(),
+        }
+    }
+
+    pub fn with_store(mut self, store: crate::storage::TenantStore) -> Self {
+        self.store = Some(store);
+        self
+    }
+
+    pub fn persist_tenant(&self, tenant_id: &str) {
+        if let Some(ref store) = self.store {
+            let _ = store.save_tenant(self, tenant_id);
         }
     }
 

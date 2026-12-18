@@ -114,8 +114,16 @@
     });
   }
 
-  async function fetchJson(url, opts) {
-    const res = await fetch(url, opts);
+  async function fetchJson(url, opts = {}) {
+    let token = "";
+    try {
+      token = sessionStorage.getItem("percipience.bearer") || "";
+    } catch (_) {}
+    const headers = { ...(opts.headers || {}) };
+    if (token && !headers["Authorization"]) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    const res = await fetch(url, { ...opts, headers });
     if (!res.ok) throw new Error(`${url} -> ${res.status}`);
     return res.json();
   }
@@ -592,6 +600,14 @@
       body: JSON.stringify({ tenant_id, target_node_id, action, args: {} }),
     });
     document.getElementById("fleet-dispatch-result").textContent = JSON.stringify(res, null, 2);
+  });
+  document.getElementById("btn-cc-save-token").addEventListener("click", () => {
+    const tok = document.getElementById("cc-auth-token").value.trim();
+    try {
+      if (tok) sessionStorage.setItem("percipience.bearer", tok);
+      else sessionStorage.removeItem("percipience.bearer");
+    } catch (_) {}
+    refreshAll();
   });
   document.getElementById("btn-cc-filter").addEventListener("click", async () => {
     const tid = document.getElementById("cc-tenant-filter").value.trim();

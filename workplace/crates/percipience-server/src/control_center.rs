@@ -1,9 +1,10 @@
+use crate::auth;
 use crate::state::{
     AppState, MintedLicense, RemoteCommand, WorkspaceComplianceSnapshot,
 };
 use axum::{
     extract::{Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     Json,
 };
 use chrono::Utc;
@@ -160,6 +161,7 @@ pub async fn fleet_heartbeat_handler(
             queued.len()
         ),
     );
+    state.persist_tenant(&tenant_id);
 
     (
         StatusCode::OK,
@@ -174,18 +176,27 @@ pub async fn fleet_heartbeat_handler(
 
 pub async fn fleet_nodes_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(filter): Query<TenantFilter>,
-) -> Json<Value> {
+) -> (StatusCode, Json<Value>) {
+    let (_ctx, scoped_tid) = match auth::authorize_tenant(&state, &headers, filter.tenant_id.as_deref()) {
+        Ok(res) => res,
+        Err(err) => return err,
+    };
+
     let mut fleet = state.fleet.lock().unwrap();
     fleet.evaluate_liveness();
-    if let Some(ref tid) = filter.tenant_id.filter(|t| !t.is_empty()) {
+    if let Some(ref tid) = scoped_tid {
         let report = fleet.generate_report_for_tenant(tid);
         let nodes: Vec<_> = fleet.nodes_for_tenant(tid).into_iter().cloned().collect();
-        return Json(json!({
-            "tenant_id": tid,
-            "summary": report,
-            "nodes": nodes,
-        }));
+        return (
+            StatusCode::OK,
+            Json(json!({
+                "tenant_id": tid,
+                "summary": report,
+                "nodes": nodes,
+            })),
+        );
     }
     let report = fleet.generate_report();
     let mut nodes = Vec::new();
@@ -199,24 +210,33 @@ pub async fn fleet_nodes_handler(
             nodes.push(node.clone());
         }
     }
-    Json(json!({
-        "summary": report,
-        "nodes": nodes,
-    }))
+    (
+        StatusCode::OK,
+        Json(json!({
+            "summary": report,
+            "nodes": nodes,
+        })),
+    )
 }
 
 pub async fn fleet_compliance_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(filter): Query<TenantFilter>,
-) -> Json<Value> {
+) -> (StatusCode, Json<Value>) {
+    let (_ctx, scoped_tid) = match auth::authorize_tenant(&state, &headers, filter.tenant_id.as_deref()) {
+        Ok(res) => res,
+        Err(err) => return err,
+    };
+
     let snapshots: Vec<_> = state
         .compliance_snapshots
         .lock()
         .unwrap()
         .values()
-        .filter(|s| match &filter.tenant_id {
-            Some(tid) if !tid.is_empty() => &s.tenant_id == tid,
-            _ => true,
+        .filter(|s| match &scoped_tid {
+            Some(tid) => &s.tenant_id == tid,
+            None => true,
         })
         .cloned()
         .collect();
@@ -225,17 +245,31 @@ pub async fn fleet_compliance_handler(
         .iter()
         .filter(|s| s.headers_uniform && s.rulesync_clean && s.parity_score >= 0.95)
         .count();
-    Json(json!({
-        "total_workspaces": total,
-        "fully_compliant": compliant,
-        "workspaces": snapshots,
-    }))
+    (
+        StatusCode::OK,
+        Json(json!({
+            "total_workspaces": total,
+            "fully_compliant": compliant,
+            "workspaces": snapshots,
+        })),
+    )
 }
 
 pub async fn fleet_dispatch_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<DispatchCommandRequest>,
 ) -> (StatusCode, Json<Value>) {
+    let (_ctx, scoped_tid) = match auth::authorize_tenant(
+        &state,
+        &headers,
+        if req.tenant_id.is_empty() { None } else { Some(req.tenant_id.as_str()) },
+    ) {
+        Ok(res) => res,
+        Err(err) => return err,
+    };
+    let effective_tid = scoped_tid.unwrap_or_else(|| req.tenant_id.clone());
+
     let nonce = Uuid::new_v4().to_string();
     let payload = format!("{}:{}:{}", req.target_node_id, req.action, nonce);
     let signature = state.sign_payload(&payload);
@@ -248,7 +282,7 @@ pub async fn fleet_dispatch_handler(
         issued_at: Utc::now(),
         signature,
     };
-    let key = AppState::tenant_node_key(&req.tenant_id, &req.target_node_id);
+    let key = AppState::tenant_node_key(&effective_tid, &req.target_node_id);
     state
         .pending_commands
         .lock()
@@ -263,16 +297,21 @@ pub async fn fleet_dispatch_handler(
             "Queued '{}' for node '{}' (tenant='{}')",
             cmd.action,
             cmd.target_node_id,
-            if req.tenant_id.is_empty() { "default" } else { &req.tenant_id }
+            if effective_tid.is_empty() { "default" } else { &effective_tid }
         ),
     );
+    state.persist_tenant(&effective_tid);
     (StatusCode::ACCEPTED, Json(json!({ "queued": cmd })))
 }
 
 pub async fn import_license_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(lic): Json<MintedLicense>,
 ) -> (StatusCode, Json<Value>) {
+    if let Err(err) = auth::authorize_tenant(&state, &headers, Some(&lic.tenant_id)) {
+        return err;
+    }
     if let Err(code) = state.verify_license(&lic) {
         return (StatusCode::FORBIDDEN, Json(json!({ "error": code })));
     }
@@ -282,15 +321,34 @@ pub async fn import_license_handler(
         "license_imported",
         format!("Imported license '{}' for '{}'", lic.license_id, lic.tenant_id),
     );
+    state.persist_tenant(&lic.tenant_id);
     (
         StatusCode::OK,
         Json(json!({ "imported": true, "license": lic })),
     )
 }
 
-pub async fn list_imported_licenses_handler(State(state): State<AppState>) -> Json<Value> {
-    let licenses = state.imported_licenses.lock().unwrap().clone();
-    Json(json!({ "licenses": licenses }))
+pub async fn list_imported_licenses_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(filter): Query<TenantFilter>,
+) -> (StatusCode, Json<Value>) {
+    let (_ctx, scoped_tid) = match auth::authorize_tenant(&state, &headers, filter.tenant_id.as_deref()) {
+        Ok(res) => res,
+        Err(err) => return err,
+    };
+    let licenses: Vec<_> = state
+        .imported_licenses
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|l| match &scoped_tid {
+            Some(tid) => &l.tenant_id == tid,
+            None => true,
+        })
+        .cloned()
+        .collect();
+    (StatusCode::OK, Json(json!({ "licenses": licenses })))
 }
 
 /// Auto-imports verified `.nblic` / `.json` license files from a directory on startup.

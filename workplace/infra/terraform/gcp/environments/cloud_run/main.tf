@@ -101,7 +101,17 @@ resource "google_cloud_run_v2_service_iam_member" "saas_public" {
 }
 
 # ------------------------------------------------------------------------------
-# 4. Cloud Run v2: (b) Enterprise Control Center
+# 4. Persistent Multi-Tenant State Bucket for Backup Cloud Control Center
+# ------------------------------------------------------------------------------
+resource "google_storage_bucket" "control_center_state" {
+  name                        = "${var.gcp_project_id}-percipience-cc-state"
+  location                    = var.gcp_region
+  uniform_bucket_level_access = true
+  force_destroy               = false
+}
+
+# ------------------------------------------------------------------------------
+# 5. Cloud Run v2: (b) Enterprise Control Center (Backup Multi-Tenant Host)
 # ------------------------------------------------------------------------------
 resource "google_cloud_run_v2_service" "control_center" {
   name     = var.control_center_service_name
@@ -112,14 +122,33 @@ resource "google_cloud_run_v2_service" "control_center" {
     scaling {
       min_instance_count = 1
     }
+    volumes {
+      name = "cc-state"
+      gcs {
+        bucket    = google_storage_bucket.control_center_state.name
+        read_only = false
+      }
+    }
     containers {
       image = "gcr.io/${var.gcp_project_id}/${var.control_center_service_name}:latest"
       ports {
         container_port = 3100
       }
+      volume_mounts {
+        name       = "cc-state"
+        mount_path = "/data"
+      }
       env {
         name  = "PERCIPIENCE_PORTAL_MODE"
         value = "control-center"
+      }
+      env {
+        name  = "PERCIPIENCE_DATA_DIR"
+        value = "/data"
+      }
+      env {
+        name  = "PERCIPIENCE_AUTH_MODE"
+        value = "strict"
       }
       env {
         name  = "GCP_PROJECT_ID"
@@ -127,6 +156,15 @@ resource "google_cloud_run_v2_service" "control_center" {
       }
       env {
         name = "PERCIPIENCE_PORTAL_SECRET"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.portal_secret.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "PERCIPIENCE_AUTH_SECRET"
         value_source {
           secret_key_ref {
             secret  = google_secret_manager_secret.portal_secret.secret_id
