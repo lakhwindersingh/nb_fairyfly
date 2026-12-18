@@ -59,6 +59,8 @@ pub struct PortalConfig {
     pub mode: PortalMode,
     pub node_id: String,
     pub control_center_url: Option<String>,
+    pub license_file: Option<String>,
+    pub heartbeat_interval_secs: u64,
     pub hmac_secret: String,
 }
 
@@ -73,6 +75,8 @@ impl Default for PortalConfig {
             mode,
             node_id: format!("node-{}", &Uuid::new_v4().to_string()[..8]),
             control_center_url: None,
+            license_file: None,
+            heartbeat_interval_secs: 30,
             hmac_secret: std::env::var("PERCIPIENCE_PORTAL_SECRET")
                 .unwrap_or_else(|_| "percipience-portal-dev-secret-v3".to_string()),
         }

@@ -6,7 +6,7 @@
 # ==============================================================================
 
 steps:
-  # 1. Build pure-Rust SaaS Portal image (Variant c)
+  # 1. Build & push pure-Rust SaaS Portal image (Variant c)
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
@@ -16,7 +16,10 @@ steps:
       - 'workplace/infra/docker/Dockerfile.saas'
       - '.'
 
-  # 2. Build pure-Rust Enterprise Control Center image (Variant b)
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/${_SAAS_SERVICE}:latest']
+
+  # 2. Build & push pure-Rust Enterprise Control Center image (Variant b)
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
@@ -25,6 +28,9 @@ steps:
       - '-f'
       - 'workplace/infra/docker/Dockerfile.control-center'
       - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/${_CC_SERVICE}:latest']
 
   # 3. Deploy SaaS Portal to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -52,6 +58,7 @@ steps:
       - '--platform=managed'
       - '--allow-unauthenticated'
       - '--port=3100'
+      - '--min-instances=1'
       - '--set-env-vars=PERCIPIENCE_PORTAL_MODE=control-center,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION}'
 
 images:

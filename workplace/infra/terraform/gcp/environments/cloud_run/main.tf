@@ -57,6 +57,9 @@ resource "google_cloud_run_v2_service" "saas_portal" {
   ingress  = "INGRESS_TRAFFIC_ALL"
 
   template {
+    scaling {
+      min_instance_count = 1
+    }
     containers {
       image = "gcr.io/${var.gcp_project_id}/${var.saas_service_name}:latest"
       ports {
@@ -106,6 +109,9 @@ resource "google_cloud_run_v2_service" "control_center" {
   ingress  = var.control_center_ingress
 
   template {
+    scaling {
+      min_instance_count = 1
+    }
     containers {
       image = "gcr.io/${var.gcp_project_id}/${var.control_center_service_name}:latest"
       ports {

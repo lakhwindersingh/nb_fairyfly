@@ -17,6 +17,10 @@ pub struct HeartbeatIngestRequest {
     #[serde(flatten)]
     pub packet: HeartbeatPacket,
     pub compliance: Option<WorkspaceComplianceSnapshot>,
+    /// Optional signed .nblic attached by the node so Control Center can
+    /// self-heal its tenant license registry after a stateless cold start.
+    #[serde(default)]
+    pub license: Option<MintedLicense>,
 }
 
 #[derive(Deserialize)]
@@ -64,14 +68,41 @@ pub async fn fleet_heartbeat_handler(
 
     let has_imported_licenses = !state.imported_licenses.lock().unwrap().is_empty();
     if has_imported_licenses || !license_id.is_empty() {
-        let Some(lic) = find_license(&state, &license_id) else {
-            return (
-                StatusCode::FORBIDDEN,
-                Json(json!({
-                    "error": "TENANT_ISOLATION_VIOLATION",
-                    "detail": "Unknown license_id for Control Center"
-                })),
-            );
+        let lic = match find_license(&state, &license_id) {
+            Some(l) => l,
+            None => {
+                // Self-heal on stateless cold starts if the node attached a valid signed .nblic
+                if let Some(attached) = req.license.clone() {
+                    if attached.license_id == license_id
+                        && attached.tenant_id == tenant_id
+                        && state.verify_license(&attached).is_ok()
+                    {
+                        state.imported_licenses.lock().unwrap().push(attached.clone());
+                        state.record_event(
+                            "control-center",
+                            "license_auto_registered",
+                            format!("Self-healed license '{}' for '{}'", attached.license_id, attached.tenant_id),
+                        );
+                        attached
+                    } else {
+                        return (
+                            StatusCode::FORBIDDEN,
+                            Json(json!({
+                                "error": "TENANT_ISOLATION_VIOLATION",
+                                "detail": "Attached license failed verification"
+                            })),
+                        );
+                    }
+                } else {
+                    return (
+                        StatusCode::FORBIDDEN,
+                        Json(json!({
+                            "error": "TENANT_ISOLATION_VIOLATION",
+                            "detail": "Unknown license_id for Control Center"
+                        })),
+                    );
+                }
+            }
         };
         if lic.tenant_id != tenant_id {
             return (

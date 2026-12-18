@@ -65,6 +65,10 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
 
     #[cfg(feature = "local")]
     if mode.includes_local() {
+        if let Some(ref lic_path) = state.config.license_file {
+            let _ = local::load_license_file(&state, std::path::Path::new(lic_path));
+        }
+        local::spawn_heartbeat_loop(state.clone());
         router = router
             .route("/workspace", get(index_handler))
             .route("/api/workspace/status", get(local::workspace_status_handler))
@@ -525,6 +529,81 @@ mod tests {
         let count = control_center::load_licenses_from_dir(&state, tmp.path());
         assert_eq!(count, 1);
         assert_eq!(state.imported_licenses.lock().unwrap().len(), 1);
+    }
+
+    #[cfg(all(feature = "control-center", feature = "saas"))]
+    #[tokio::test]
+    async fn test_control_center_self_heals_attached_license_on_cold_start() {
+        let saas_app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Saas,
+            ..Default::default()
+        });
+        let cc_app = create_router_with_config(PortalConfig {
+            mode: PortalMode::ControlCenter,
+            ..Default::default()
+        });
+
+        let mint = saas_app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/licenses/mint")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"tenant_id":"tenant_cold","tier":"enterprise","control_center_url":"https://cc.test"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let mint_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(mint.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        let lic = mint_json["license"].clone();
+
+        // Send heartbeat with attached signed license WITHOUT prior /license/import (simulating cold start)
+        let pkt = serde_json::json!({
+            "node_id": "node-cold-1",
+            "hostname": "localhost",
+            "tenant_id": "tenant_cold",
+            "license_id": lic["license_id"],
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+            "cpu_load_pct": 5.0,
+            "mem_used_mb": 128,
+            "active_worktrees": 1,
+            "tokens_saved_delta": 1000,
+            "gross_savings_usd_delta": 0.003,
+            "license": lic
+        });
+        let hb = cc_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/fleet/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(serde_json::to_string(&pkt).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(hb.status(), StatusCode::OK);
+
+        let nodes = cc_app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/fleet/nodes?tenant_id=tenant_cold")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let nodes_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(nodes.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        assert_eq!(nodes_json["nodes"].as_array().unwrap().len(), 1);
     }
 
     #[tokio::test]

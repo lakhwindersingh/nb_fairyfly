@@ -82,6 +82,12 @@ enum Commands {
         /// Enterprise Control Center URL for outbound heartbeat emission
         #[arg(long)]
         control_center_url: Option<String>,
+        /// Path to a signed .nblic license file to bind at startup
+        #[arg(long)]
+        license_file: Option<String>,
+        /// Outbound heartbeat interval in seconds for local mode (0 disables)
+        #[arg(long, default_value_t = 30)]
+        heartbeat_interval_secs: u64,
     },
     /// Run automated test suites across all tiers
     Test {
@@ -654,6 +660,8 @@ async fn main() -> Result<()> {
             mode,
             node_id,
             control_center_url,
+            license_file,
+            heartbeat_interval_secs,
         } => {
             let mut cfg = percipience_server::PortalConfig::default();
             if let Some(m) = mode {
@@ -672,6 +680,10 @@ async fn main() -> Result<()> {
             if let Some(cc) = control_center_url {
                 cfg.control_center_url = Some(cc);
             }
+            if let Some(lf) = license_file {
+                cfg.license_file = Some(lf);
+            }
+            cfg.heartbeat_interval_secs = heartbeat_interval_secs;
             println!(
                 "🌐 Starting Percipience Axum Gateway (mode: {}) on http://{bind}",
                 cfg.mode.as_str()

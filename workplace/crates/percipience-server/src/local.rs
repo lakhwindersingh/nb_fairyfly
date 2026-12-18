@@ -80,17 +80,12 @@ pub async fn workspace_status_handler(State(state): State<AppState>) -> Json<Val
     }))
 }
 
-pub async fn upload_license_handler(
-    State(state): State<AppState>,
-    Json(lic): Json<MintedLicense>,
-) -> (StatusCode, Json<Value>) {
-    if let Err(code) = state.verify_license(&lic) {
-        return (StatusCode::FORBIDDEN, Json(json!({ "error": code })));
-    }
+pub fn bind_license(state: &AppState, lic: MintedLicense) -> Result<MintedLicense, &'static str> {
+    state.verify_license(&lic)?;
     let cc_url = lic.control_center_url.clone();
     *state.active_license.lock().unwrap() = Some(lic.clone());
     if cc_url.is_some() {
-        *state.active_control_center_url.lock().unwrap() = cc_url.clone();
+        *state.active_control_center_url.lock().unwrap() = cc_url;
     }
     state.record_event(
         "local",
@@ -100,6 +95,87 @@ pub async fn upload_license_handler(
             state.config.node_id, lic.tenant_id, lic.license_id
         ),
     );
+    Ok(lic)
+}
+
+pub fn load_license_file(state: &AppState, path: &std::path::Path) -> anyhow::Result<MintedLicense> {
+    let raw = std::fs::read_to_string(path)?;
+    let lic: MintedLicense = serde_json::from_str(&raw)?;
+    bind_license(state, lic).map_err(|code| anyhow::anyhow!("License rejected: {code}"))
+}
+
+pub fn spawn_heartbeat_loop(state: AppState) {
+    let interval_secs = state.config.heartbeat_interval_secs;
+    if interval_secs == 0 {
+        return;
+    }
+    if tokio::runtime::Handle::try_current().is_err() {
+        return;
+    }
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+        // Skip immediate tick at t=0? Actually send immediately on startup, then every interval_secs.
+        loop {
+            ticker.tick().await;
+            let cc_url = state.active_control_center_url.lock().unwrap().clone();
+            let Some(cc_url) = cc_url else {
+                continue;
+            };
+            let packet = build_local_heartbeat(&state);
+            let active_lic = state.active_license.lock().unwrap().clone();
+            {
+                let mut count = state.heartbeats_emitted.lock().unwrap();
+                *count += 1;
+                *state.last_heartbeat.lock().unwrap() = Some(packet.clone());
+            }
+            let mut payload = serde_json::to_value(&packet).unwrap_or_else(|_| json!({}));
+            if let (Some(obj), Some(lic)) = (payload.as_object_mut(), active_lic) {
+                if let Ok(lic_val) = serde_json::to_value(&lic) {
+                    obj.insert("license".to_string(), lic_val);
+                }
+            }
+            let url = format!("{}/api/fleet/heartbeat", cc_url.trim_end_matches('/'));
+            if let Ok(body_str) = serde_json::to_string(&payload) {
+                if let Ok(out) = tokio::process::Command::new("curl")
+                    .args([
+                        "-sf",
+                        "-X",
+                        "POST",
+                        "-H",
+                        "Content-Type: application/json",
+                        "-d",
+                        &body_str,
+                        &url,
+                    ])
+                    .output()
+                    .await
+                {
+                    if out.status.success() {
+                        if let Ok(resp) = serde_json::from_slice::<Value>(&out.stdout) {
+                            if let Some(cmds) = resp.get("queued_commands").and_then(|v| v.as_array()) {
+                                for c in cmds {
+                                    if let Ok(cmd) = serde_json::from_value::<RemoteCommand>(c.clone()) {
+                                        let _ = execute_remote_command(&state, &cmd);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+pub async fn upload_license_handler(
+    State(state): State<AppState>,
+    Json(lic): Json<MintedLicense>,
+) -> (StatusCode, Json<Value>) {
+    let lic = match bind_license(&state, lic) {
+        Ok(l) => l,
+        Err(code) => return (StatusCode::FORBIDDEN, Json(json!({ "error": code }))),
+    };
+    let cc_url = state.active_control_center_url.lock().unwrap().clone();
     (
         StatusCode::OK,
         Json(json!({
