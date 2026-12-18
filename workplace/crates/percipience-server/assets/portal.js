@@ -358,18 +358,40 @@
     return out.join("\n");
   }
 
+  function isVariantAllowed(spec, active) {
+    return spec.split(",").some((v) => {
+      const t = v.trim();
+      return (
+        (t === "local" && active.local) ||
+        (t === "control-center" && active.control_center) ||
+        (t === "saas" && active.saas)
+      );
+    });
+  }
+
+  function defaultSurfaceForMode(mode) {
+    if (mode === "control-center") return "control-center";
+    if (mode === "local") return "workspace";
+    return "showcase";
+  }
+
+  let initialSurfaceResolved = false;
+
   async function refreshAll() {
     try {
       const modeInfo = await fetchJson("/api/portal/mode");
       const active = modeInfo.active_surfaces || {};
       document.querySelectorAll("[data-variant]").forEach((el) => {
-        const v = el.getAttribute("data-variant");
-        const allowed =
-          (v === "local" && active.local) ||
-          (v === "control-center" && active.control_center) ||
-          (v === "saas" && active.saas);
-        el.hidden = !allowed;
+        el.hidden = !isVariantAllowed(el.getAttribute("data-variant"), active);
       });
+
+      if (!initialSurfaceResolved) {
+        initialSurfaceResolved = true;
+        const path = window.location.pathname;
+        if (path === "/" || path === "/app" || path === "/dashboard") {
+          setSurface(defaultSurfaceForMode(modeInfo.mode), false);
+        }
+      }
 
       const basePromises = [
         fetchJson("/api/portal/overview"),
@@ -410,6 +432,15 @@
           document.getElementById("workspace-status-json").textContent = JSON.stringify(wsStatus, null, 2);
         }
         if (fleetNodes) {
+          if (modeInfo.mode === "control-center") {
+            const sum = fleetNodes.summary || {};
+            document.getElementById("kpi-plans").textContent = `${sum.total_nodes || 0} nodes`;
+            document.getElementById("kpi-plans-badge").textContent = `${sum.healthy_nodes || 0} Healthy`;
+            document.getElementById("kpi-tokens").textContent = Number(sum.total_tokens_saved || 0).toLocaleString();
+            document.getElementById("kpi-tokens-badge").textContent = `Net $${Number(sum.total_net_savings_usd || 0).toFixed(4)}`;
+            document.getElementById("kpi-merkle").textContent = `${sum.total_active_worktrees || 0} worktrees`;
+            document.getElementById("kpi-merkle-badge").textContent = "Fleet Active";
+          }
           const nodes = fleetNodes.nodes || [];
           document.getElementById("fleet-nodes-tbody").innerHTML = nodes.length
             ? nodes

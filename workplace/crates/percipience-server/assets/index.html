@@ -21,7 +21,7 @@
 
         <nav class="nav-group" aria-label="Surfaces">
           <div class="nav-label">Surfaces</div>
-          <button type="button" class="nav-item" data-nav-surface="showcase" aria-current="page">
+          <button type="button" class="nav-item" data-nav-surface="showcase" data-variant="saas" aria-current="page">
             <span aria-hidden="true">🌐</span>
             <span class="nav-text">Product Showcase</span>
           </button>
@@ -45,11 +45,11 @@
             <span aria-hidden="true">📑</span>
             <span class="nav-text">Multi-Agentic Report</span>
           </button>
-          <button type="button" class="nav-item" data-nav-surface="governance">
+          <button type="button" class="nav-item" data-nav-surface="governance" data-variant="local,control-center">
             <span aria-hidden="true">🛡️</span>
             <span class="nav-text">Admin &amp; Governance</span>
           </button>
-          <button type="button" class="nav-item" data-nav-surface="operations">
+          <button type="button" class="nav-item" data-nav-surface="operations" data-variant="local,control-center">
             <span aria-hidden="true">📊</span>
             <span class="nav-text">Operations &amp; FinOps</span>
           </button>
@@ -106,8 +106,8 @@
 
     <!-- Main Fluid Workspace -->
     <main class="main" id="main-workspace">
-      <!-- KPI Pulse Strip (Rule of 3/4 correlated summary metrics) -->
-      <section class="grid-4" aria-label="Platform Telemetry Pulse">
+      <!-- KPI Pulse Strip (visible in local and control-center, hidden in public saas) -->
+      <section id="kpi-pulse-strip" class="grid-4" data-variant="local,control-center" aria-label="Platform Telemetry Pulse">
         <article class="card">
           <div class="kpi-label">Plan DAG &amp; Headers</div>
           <div id="kpi-plans" class="kpi-value tabular-nums">—</div>
@@ -483,11 +483,14 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
       <button type="button" class="btn" id="btn-close-cmd">Esc</button>
     </div>
     <div style="display:flex; flex-direction:column; gap:8px;">
-      <button type="button" class="btn" data-cmd-surface="showcase">Switch to 🌐 Product Showcase</button>
-      <button type="button" class="btn" data-cmd-surface="capabilities">Switch to ⚡ Capabilities Matrix</button>
-      <button type="button" class="btn" data-cmd-surface="comparison">Switch to 📑 Multi-Agentic Report</button>
-      <button type="button" class="btn" data-cmd-surface="governance">Switch to 🛡️ Admin &amp; Governance Console</button>
-      <button type="button" class="btn" data-cmd-surface="operations">Switch to 📊 Operations &amp; FinOps Workspace</button>
+      <button type="button" class="btn" data-cmd-surface="showcase" data-variant="saas">Switch to 🌐 Product Showcase</button>
+      <button type="button" class="btn" data-cmd-surface="workspace" data-variant="local">Switch to 💻 Local Workspace</button>
+      <button type="button" class="btn" data-cmd-surface="control-center" data-variant="control-center">Switch to 🛰️ Control Center</button>
+      <button type="button" class="btn" data-cmd-surface="onboarding" data-variant="saas">Switch to 🔑 SaaS Onboarding</button>
+      <button type="button" class="btn" data-cmd-surface="capabilities" data-variant="saas">Switch to ⚡ Capabilities Matrix</button>
+      <button type="button" class="btn" data-cmd-surface="comparison" data-variant="saas">Switch to 📑 Multi-Agentic Report</button>
+      <button type="button" class="btn" data-cmd-surface="governance" data-variant="local,control-center">Switch to 🛡️ Admin &amp; Governance Console</button>
+      <button type="button" class="btn" data-cmd-surface="operations" data-variant="local,control-center">Switch to 📊 Operations &amp; FinOps Workspace</button>
       <button type="button" class="btn" data-cmd-theme="corporate-light">Theme: Corporate Light</button>
       <button type="button" class="btn" data-cmd-theme="enterprise-dark">Theme: Enterprise Slate Dark</button>
       <button type="button" class="btn" data-cmd-theme="pro-oled">Theme: High-Contrast OLED</button>
