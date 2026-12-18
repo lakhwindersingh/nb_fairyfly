@@ -300,7 +300,7 @@ class InteractiveOnboardingWizard:
             "Review starter specification in user/specs/mvs_initial_feature.yaml",
             "Verify tool contracts with: `percipience gate --mode dev`",
             "Inspect token optimization status: `percipience tokens status`",
-            "Launch web portal for real-time FinOps telemetry: `python workplace/portal/server.py`"
+            "Launch web portal for real-time FinOps telemetry: `./percipience server --mode local --bind 127.0.0.1:3106`"
         ]
 
         return OnboardingResult(

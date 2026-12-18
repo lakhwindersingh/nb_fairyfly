@@ -1,38 +1,34 @@
 # =============================================================================
-# Percipience Cloud SaaS Portal & API Gateway Container
+# Percipience Portal — Pure Rust Container (replaces legacy Python server.py)
 # =============================================================================
-FROM python:3.14-slim
+FROM rust:1-slim AS builder
 
-WORKDIR /workspace
+WORKDIR /build
 
-# Install minimal runtime system dependencies
+COPY Cargo.toml Cargo.lock ./
+COPY workplace/crates ./workplace/crates
+COPY workplace/portal/content ./workplace/portal/content
+COPY workplace/docs/reports ./workplace/docs/reports
+
+RUN cargo build --release --locked -p percipience-cli
+
+FROM debian:bookworm-slim
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    git \
     ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /data/licenses
 
-# Install Python requirements
-COPY workplace/infra/docker/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY --from=builder /build/target/release/percipience /usr/local/bin/percipience
 
-# Copy platform engine, portal, and workplace spaces
-COPY .nb /workspace/.nb
-COPY workplace /workspace/workplace
-COPY user /workspace/user
-
-# Ensure binaries have executable permissions
-RUN chmod +x /workspace/.nb/bin/* /workspace/workplace/bin/* 2>/dev/null || true
-
-# Setup python module paths with workplace prioritized
-ENV PYTHONPATH=/workspace/workplace:/workspace/.nb:/workspace
-ENV PORTAL_HOST=0.0.0.0
+ENV PERCIPIENCE_PORTAL_MODE=saas
 ENV PORT=3000
-ENV PERCIPIENCE_DAEMON_URL=http://tree-sitter-daemon:8585
+ENV RUST_LOG=info
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=5s --timeout=3s --retries=5 \
-  CMD curl -f http://127.0.0.1:3000/api/health || exit 1
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+  CMD curl -sf http://127.0.0.1:3000/health || exit 1
 
-ENTRYPOINT ["python3", "workplace/portal/server.py", "3000"]
+ENTRYPOINT ["/usr/local/bin/percipience", "server", "--bind", "0.0.0.0:3000", "--mode", "saas"]

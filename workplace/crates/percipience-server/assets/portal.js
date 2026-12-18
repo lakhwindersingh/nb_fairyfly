@@ -383,6 +383,25 @@
     return "showcase";
   }
 
+  function renderFleetNodes(fleetNodes, emptyMsg = "No fleet heartbeats ingested yet.") {
+    const nodes = fleetNodes.nodes || [];
+    document.getElementById("fleet-nodes-tbody").innerHTML = nodes.length
+      ? nodes
+          .map(
+            (n) => `<tr>
+              <td class="tabular-nums"><strong>${escapeHtml(n.node_id)}</strong></td>
+              <td class="tabular-nums">${escapeHtml(n.tenant_id || "default")}</td>
+              <td>${escapeHtml(n.hostname)}</td>
+              <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
+              <td class="tabular-nums">${n.active_worktrees}</td>
+              <td class="tabular-nums">${Number(n.total_tokens_saved).toLocaleString()}</td>
+              <td class="tabular-nums">$${Number(n.total_gross_savings_usd).toFixed(4)}</td>
+            </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="7">${escapeHtml(emptyMsg)}</td></tr>`;
+  }
+
   let initialSurfaceResolved = false;
 
   async function refreshAll() {
@@ -449,22 +468,7 @@
             document.getElementById("kpi-merkle").textContent = `${sum.total_active_worktrees || 0} worktrees`;
             document.getElementById("kpi-merkle-badge").textContent = "Fleet Active";
           }
-          const nodes = fleetNodes.nodes || [];
-          document.getElementById("fleet-nodes-tbody").innerHTML = nodes.length
-            ? nodes
-                .map(
-                  (n) => `<tr>
-                    <td class="tabular-nums"><strong>${escapeHtml(n.node_id)}</strong></td>
-                    <td class="tabular-nums">${escapeHtml(n.tenant_id || "default")}</td>
-                    <td>${escapeHtml(n.hostname)}</td>
-                    <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
-                    <td class="tabular-nums">${n.active_worktrees}</td>
-                    <td class="tabular-nums">${Number(n.total_tokens_saved).toLocaleString()}</td>
-                    <td class="tabular-nums">$${Number(n.total_gross_savings_usd).toFixed(4)}</td>
-                  </tr>`
-                )
-                .join("")
-            : `<tr><td colspan="7">No fleet heartbeats ingested yet.</td></tr>`;
+          renderFleetNodes(fleetNodes);
         }
         if (caps && comps) initCapabilities(caps, comps);
         if (report) {
@@ -613,22 +617,7 @@
     const tid = document.getElementById("cc-tenant-filter").value.trim();
     const url = tid ? `/api/fleet/nodes?tenant_id=${encodeURIComponent(tid)}` : "/api/fleet/nodes";
     const fleetNodes = await fetchJson(url);
-    const nodes = fleetNodes.nodes || [];
-    document.getElementById("fleet-nodes-tbody").innerHTML = nodes.length
-      ? nodes
-          .map(
-            (n) => `<tr>
-              <td class="tabular-nums"><strong>${escapeHtml(n.node_id)}</strong></td>
-              <td class="tabular-nums">${escapeHtml(n.tenant_id || "default")}</td>
-              <td>${escapeHtml(n.hostname)}</td>
-              <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
-              <td class="tabular-nums">${n.active_worktrees}</td>
-              <td class="tabular-nums">${Number(n.total_tokens_saved).toLocaleString()}</td>
-              <td class="tabular-nums">$${Number(n.total_gross_savings_usd).toFixed(4)}</td>
-            </tr>`
-          )
-          .join("")
-      : `<tr><td colspan="7">No fleet heartbeats for tenant.</td></tr>`;
+    renderFleetNodes(fleetNodes, "No fleet heartbeats for tenant.");
   });
   document.getElementById("btn-upload-ws-license").addEventListener("click", async () => {
     const raw = document.getElementById("ws-license-json").value.trim();

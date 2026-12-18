@@ -237,7 +237,7 @@ pub async fn pii_mask_handler(Json(req): Json<PiiMaskRequest>) -> Json<Value> {
     let masked = PiiVault::mask(&PiiField {
         field_name: "input".to_string(),
         raw_value: redacted.clone(),
-        sensitivity: level.clone(),
+        sensitivity: level,
     });
     Json(json!({
         "sensitivity": format!("{:?}", level),
