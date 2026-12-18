@@ -1,0 +1,139 @@
+# ==============================================================================
+# Percipience Portal — GCP Cloud Run Deployment Infrastructure
+# Reference Project: gen-lang-client-0876058616 (us-central1)
+# ==============================================================================
+
+terraform {
+  required_version = ">= 1.9.0"
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 5.30.0"
+    }
+  }
+}
+
+provider "google" {
+  project = var.gcp_project_id
+  region  = var.gcp_region
+  zone    = var.gcp_zone
+}
+
+# ------------------------------------------------------------------------------
+# 1. Secret Manager (HMAC / Ed25519 Portal Signing Secret)
+# ------------------------------------------------------------------------------
+resource "google_secret_manager_secret" "portal_secret" {
+  secret_id = "percipience-portal-secret"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "portal_secret_val" {
+  secret      = google_secret_manager_secret.portal_secret.id
+  secret_data = var.portal_signing_secret
+}
+
+# ------------------------------------------------------------------------------
+# 2. Immutable Cloud Storage Bucket (Merkle Audit Receipts & .nblic Archive)
+# ------------------------------------------------------------------------------
+resource "google_storage_bucket" "merkle_audit" {
+  name                        = "${var.gcp_project_id}-percipience-merkle-audit"
+  location                    = var.gcp_region
+  uniform_bucket_level_access = true
+  force_destroy               = false
+
+  retention_policy {
+    retention_period = 2592000 # 30 days WORM retention
+  }
+}
+
+# ------------------------------------------------------------------------------
+# 3. Cloud Run v2: (c) SaaS Internet-Facing Portal
+# ------------------------------------------------------------------------------
+resource "google_cloud_run_v2_service" "saas_portal" {
+  name     = var.saas_service_name
+  location = var.gcp_region
+  ingress  = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    containers {
+      image = "gcr.io/${var.gcp_project_id}/${var.saas_service_name}:latest"
+      ports {
+        container_port = 8080
+      }
+      env {
+        name  = "PERCIPIENCE_PORTAL_MODE"
+        value = "saas"
+      }
+      env {
+        name  = "GCP_PROJECT_ID"
+        value = var.gcp_project_id
+      }
+      env {
+        name = "PERCIPIENCE_PORTAL_SECRET"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.portal_secret.secret_id
+            version = "latest"
+          }
+        }
+      }
+      resources {
+        limits = {
+          cpu    = "1"
+          memory = "512Mi"
+        }
+      }
+    }
+  }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "saas_public" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = google_cloud_run_v2_service.saas_portal.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
+
+# ------------------------------------------------------------------------------
+# 4. Cloud Run v2: (b) Enterprise Control Center
+# ------------------------------------------------------------------------------
+resource "google_cloud_run_v2_service" "control_center" {
+  name     = var.control_center_service_name
+  location = var.gcp_region
+  ingress  = var.control_center_ingress
+
+  template {
+    containers {
+      image = "gcr.io/${var.gcp_project_id}/${var.control_center_service_name}:latest"
+      ports {
+        container_port = 3100
+      }
+      env {
+        name  = "PERCIPIENCE_PORTAL_MODE"
+        value = "control-center"
+      }
+      env {
+        name  = "GCP_PROJECT_ID"
+        value = var.gcp_project_id
+      }
+      env {
+        name = "PERCIPIENCE_PORTAL_SECRET"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.portal_secret.secret_id
+            version = "latest"
+          }
+        }
+      }
+      resources {
+        limits = {
+          cpu    = "2"
+          memory = "1Gi"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+.gcloudignore
+.git/
+.gitignore
+
+# Rust, Python & Node build/cache directories
+**/target/
+**/.build/
+**/__pycache__/
+**/.pytest_cache/
+venv/
+.venv/
+node_modules/
+
+# IDE & OS caches
+.idea/
+.DS_Store
+*.log
+*.tmp

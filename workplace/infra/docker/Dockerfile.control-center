@@ -2,7 +2,7 @@
 # Percipience Enterprise Control Center (Variant b) — Pure Rust Container
 # Compiles ONLY the `control-center` feature (excludes `local` and `saas`).
 # =============================================================================
-FROM rust:1.83-slim AS builder
+FROM rust:1-slim AS builder
 
 WORKDIR /build
 
@@ -11,7 +11,7 @@ COPY workplace/crates ./workplace/crates
 COPY workplace/portal/content ./workplace/portal/content
 COPY workplace/docs/reports ./workplace/docs/reports
 
-RUN cargo build --release -p percipience-cli --no-default-features --features control-center
+RUN cargo build --release --locked -p percipience-cli --no-default-features --features control-center
 
 FROM debian:bookworm-slim
 

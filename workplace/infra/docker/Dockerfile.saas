@@ -1,0 +1,35 @@
+# =============================================================================
+# Percipience SaaS Internet-Facing Portal (Variant c) — Pure Rust Container
+# Compiles ONLY the `saas` feature (excludes `local` and `control-center`).
+# Cloud Run compatible: listens on 0.0.0.0:8080.
+# =============================================================================
+FROM rust:1-slim AS builder
+
+WORKDIR /build
+
+COPY Cargo.toml Cargo.lock ./
+COPY workplace/crates ./workplace/crates
+COPY workplace/portal/content ./workplace/portal/content
+COPY workplace/docs/reports ./workplace/docs/reports
+
+RUN cargo build --release --locked -p percipience-cli --no-default-features --features saas
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /build/target/release/percipience /usr/local/bin/percipience
+
+ENV PERCIPIENCE_PORTAL_MODE=saas
+ENV PORT=8080
+ENV RUST_LOG=info
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+  CMD curl -sf http://127.0.0.1:8080/health || exit 1
+
+ENTRYPOINT ["/usr/local/bin/percipience", "server", "--bind", "0.0.0.0:8080", "--mode", "saas"]

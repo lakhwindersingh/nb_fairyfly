@@ -1,0 +1,69 @@
+# ==============================================================================
+# Percipience Portal — Google Cloud Build Pipeline
+# Reference project: gen-lang-client-0876058616 (us-central1)
+# 1. Builds pure-Rust SaaS Portal (Variant c) & Control Center (Variant b) images
+# 2. Deploys both services to Google Cloud Run
+# ==============================================================================
+
+steps:
+  # 1. Build pure-Rust SaaS Portal image (Variant c)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/${_SAAS_SERVICE}:latest'
+      - '-f'
+      - 'workplace/infra/docker/Dockerfile.saas'
+      - '.'
+
+  # 2. Build pure-Rust Enterprise Control Center image (Variant b)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/${_CC_SERVICE}:latest'
+      - '-f'
+      - 'workplace/infra/docker/Dockerfile.control-center'
+      - '.'
+
+  # 3. Deploy SaaS Portal to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SAAS_SERVICE}'
+      - '--image=gcr.io/$PROJECT_ID/${_SAAS_SERVICE}:latest'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--port=8080'
+      - '--set-env-vars=PERCIPIENCE_PORTAL_MODE=saas,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION}'
+
+  # 4. Deploy Enterprise Control Center to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_CC_SERVICE}'
+      - '--image=gcr.io/$PROJECT_ID/${_CC_SERVICE}:latest'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--port=3100'
+      - '--set-env-vars=PERCIPIENCE_PORTAL_MODE=control-center,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION}'
+
+images:
+  - 'gcr.io/$PROJECT_ID/${_SAAS_SERVICE}:latest'
+  - 'gcr.io/$PROJECT_ID/${_CC_SERVICE}:latest'
+
+substitutions:
+  _REGION: 'us-central1'
+  _SAAS_SERVICE: 'percipience-saas-portal'
+  _CC_SERVICE: 'percipience-control-center'
+
+timeout: '1800s'
+
+options:
+  machineType: 'E2_HIGHCPU_8'
