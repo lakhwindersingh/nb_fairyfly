@@ -1,9 +1,10 @@
 use chrono::{DateTime, Utc};
+use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use hmac::{Hmac, Mac};
 use percipience_fleet::{FleetCoordinator, FleetNodeStatus, HeartbeatPacket};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
@@ -132,6 +133,10 @@ pub struct MintedLicense {
     #[serde(default)]
     pub expires_at: Option<DateTime<Utc>>,
     pub revoked: bool,
+    #[serde(default)]
+    pub signing_alg: Option<String>,
+    #[serde(default)]
+    pub public_key: Option<String>,
     pub signature: String,
 }
 
@@ -234,6 +239,38 @@ impl AppState {
         self.sign_payload(payload) == signature
     }
 
+    pub fn ed25519_signing_key(&self) -> SigningKey {
+        if let Ok(hex_key) = std::env::var("PERCIPIENCE_ED25519_PRIVATE_KEY_HEX") {
+            if let Ok(bytes) = hex::decode(hex_key.trim()) {
+                if let Ok(arr) = <[u8; 32]>::try_from(bytes.as_slice()) {
+                    return SigningKey::from_bytes(&arr);
+                }
+            }
+        }
+        let digest = Sha256::digest(self.config.hmac_secret.as_bytes());
+        let seed: [u8; 32] = digest.into();
+        SigningKey::from_bytes(&seed)
+    }
+
+    pub fn ed25519_verifying_key(&self) -> VerifyingKey {
+        if let Ok(hex_key) = std::env::var("PERCIPIENCE_ED25519_PUBLIC_KEY_HEX") {
+            if let Ok(bytes) = hex::decode(hex_key.trim()) {
+                if let Ok(arr) = <[u8; 32]>::try_from(bytes.as_slice()) {
+                    if let Ok(vk) = VerifyingKey::from_bytes(&arr) {
+                        return vk;
+                    }
+                }
+            }
+        }
+        self.ed25519_signing_key().verifying_key()
+    }
+
+    pub fn sign_license_ed25519(&self, lic: &MintedLicense) -> String {
+        let sk = self.ed25519_signing_key();
+        let sig = sk.sign(lic.canonical_signing_payload().as_bytes());
+        hex::encode(sig.to_bytes())
+    }
+
     pub fn verify_license(&self, lic: &MintedLicense) -> Result<(), &'static str> {
         if lic.revoked {
             return Err("LICENSE_REVOKED");
@@ -243,7 +280,25 @@ impl AppState {
                 return Err("LICENSE_EXPIRED");
             }
         }
-        if !self.verify_signature(&lic.canonical_signing_payload(), &lic.signature) {
+        let payload = lic.canonical_signing_payload();
+        if lic.signing_alg.as_deref() == Some("ed25519") || lic.signature.len() == 128 {
+            let sig_bytes = hex::decode(lic.signature.trim())
+                .map_err(|_| "INVALID_LICENSE_SIGNATURE")?;
+            let sig_arr: [u8; 64] = sig_bytes
+                .as_slice()
+                .try_into()
+                .map_err(|_| "INVALID_LICENSE_SIGNATURE")?;
+            let sig = Signature::from_bytes(&sig_arr);
+            let vk = self.ed25519_verifying_key();
+            vk.verify(payload.as_bytes(), &sig)
+                .map_err(|_| "INVALID_LICENSE_SIGNATURE")?;
+            return Ok(());
+        }
+
+        if std::env::var("PERCIPIENCE_ED25519_STRICT").as_deref() == Ok("1") {
+            return Err("ED25519_REQUIRED");
+        }
+        if !self.verify_signature(&payload, &lic.signature) {
             return Err("INVALID_LICENSE_SIGNATURE");
         }
         Ok(())

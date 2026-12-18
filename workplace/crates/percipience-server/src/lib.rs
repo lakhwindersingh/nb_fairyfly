@@ -127,7 +127,8 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
             .route("/api/saas/accounts", post(saas::create_account_handler))
             .route("/api/saas/licenses/status", get(saas::list_licenses_handler))
             .route("/api/saas/licenses/mint", post(saas::mint_license_handler))
-            .route("/api/saas/licenses/revoke", post(saas::revoke_license_handler));
+            .route("/api/saas/licenses/revoke", post(saas::revoke_license_handler))
+            .route("/api/saas/public-key", get(saas::public_key_handler));
     }
 
     router.with_state(state)
@@ -524,9 +525,11 @@ mod tests {
             issued_at: chrono::Utc::now(),
             expires_at: Some(chrono::Utc::now() + chrono::Duration::days(30)),
             revoked: false,
+            signing_alg: Some("ed25519".to_string()),
+            public_key: None,
             signature: String::new(),
         };
-        lic.signature = state.sign_payload(&lic.canonical_signing_payload());
+        lic.signature = state.sign_license_ed25519(&lic);
         std::fs::write(
             tmp.path().join("tenant_dir.nblic"),
             serde_json::to_string_pretty(&lic).unwrap(),
@@ -634,9 +637,11 @@ mod tests {
             issued_at: chrono::Utc::now(),
             expires_at: Some(chrono::Utc::now() + chrono::Duration::days(30)),
             revoked: false,
+            signing_alg: Some("ed25519".to_string()),
+            public_key: None,
             signature: String::new(),
         };
-        lic.signature = state1.sign_payload(&lic.canonical_signing_payload());
+        lic.signature = state1.sign_license_ed25519(&lic);
         state1.imported_licenses.lock().unwrap().push(lic);
         let _ = state1.fleet.lock().unwrap().ingest_heartbeat(percipience_fleet::HeartbeatPacket {
             node_id: "node-p1".to_string(),

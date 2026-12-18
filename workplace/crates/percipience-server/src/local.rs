@@ -113,8 +113,11 @@ pub fn spawn_heartbeat_loop(state: AppState) {
         return;
     }
     tokio::spawn(async move {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let mut ticker = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
-        // Skip immediate tick at t=0? Actually send immediately on startup, then every interval_secs.
         loop {
             ticker.tick().await;
             let cc_url = state.active_control_center_url.lock().unwrap().clone();
@@ -135,28 +138,13 @@ pub fn spawn_heartbeat_loop(state: AppState) {
                 }
             }
             let url = format!("{}/api/fleet/heartbeat", cc_url.trim_end_matches('/'));
-            if let Ok(body_str) = serde_json::to_string(&payload) {
-                if let Ok(out) = tokio::process::Command::new("curl")
-                    .args([
-                        "-sf",
-                        "-X",
-                        "POST",
-                        "-H",
-                        "Content-Type: application/json",
-                        "-d",
-                        &body_str,
-                        &url,
-                    ])
-                    .output()
-                    .await
-                {
-                    if out.status.success() {
-                        if let Ok(resp) = serde_json::from_slice::<Value>(&out.stdout) {
-                            if let Some(cmds) = resp.get("queued_commands").and_then(|v| v.as_array()) {
-                                for c in cmds {
-                                    if let Ok(cmd) = serde_json::from_value::<RemoteCommand>(c.clone()) {
-                                        let _ = execute_remote_command(&state, &cmd);
-                                    }
+            if let Ok(resp) = client.post(&url).json(&payload).send().await {
+                if resp.status().is_success() {
+                    if let Ok(body) = resp.json::<Value>().await {
+                        if let Some(cmds) = body.get("queued_commands").and_then(|v| v.as_array()) {
+                            for c in cmds {
+                                if let Ok(cmd) = serde_json::from_value::<RemoteCommand>(c.clone()) {
+                                    let _ = execute_remote_command(&state, &cmd);
                                 }
                             }
                         }

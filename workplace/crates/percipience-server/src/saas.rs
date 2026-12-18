@@ -132,9 +132,11 @@ pub async fn mint_license_handler(
         issued_at: Utc::now(),
         expires_at: Some(Utc::now() + chrono::Duration::days(365)),
         revoked: false,
+        signing_alg: Some("ed25519".to_string()),
+        public_key: Some(hex::encode(state.ed25519_verifying_key().to_bytes())),
         signature: String::new(),
     };
-    lic.signature = state.sign_payload(&lic.canonical_signing_payload());
+    lic.signature = state.sign_license_ed25519(&lic);
     state.minted_licenses.lock().unwrap().push(lic.clone());
     state.record_event(
         "saas",
@@ -142,6 +144,13 @@ pub async fn mint_license_handler(
         format!("Minted license '{}' ({})", lic.license_id, lic.tier),
     );
     (StatusCode::CREATED, Json(json!({ "license": lic })))
+}
+
+pub async fn public_key_handler(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({
+        "algorithm": "ed25519",
+        "public_key_hex": hex::encode(state.ed25519_verifying_key().to_bytes()),
+    }))
 }
 
 pub async fn revoke_license_handler(
