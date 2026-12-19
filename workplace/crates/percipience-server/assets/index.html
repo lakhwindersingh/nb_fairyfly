@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Percipience Portal — Neutron Binary Context Engineering</title>
-  <link rel="stylesheet" href="/static/portal.css" />
+  <link rel="stylesheet" href="/static/portal.css?v=3.1.2" />
 </head>
 <body>
   <div id="app-shell" class="app-shell" data-sidebar="expanded" data-surface="showcase" data-zen="false">
@@ -601,7 +601,7 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
     Exit Zen Mode (⌘⇧F)
   </button>
 
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
-  <script src="/static/portal.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" async></script>
+  <script src="/static/portal.js?v=3.1.2" defer></script>
 </body>
 </html>
