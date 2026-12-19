@@ -61,6 +61,7 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
         .route("/api/observability/workflows", get(api::workflows_handler))
         .route("/api/plan/dag", get(api::plan_dag_handler))
         .route("/api/plan/audit-headers", get(api::plan_audit_headers_handler))
+        .route("/api/plan/evaluate", get(api::plan_evaluate_handler))
         .route("/api/rulesync/status", get(api::rulesync_status_handler))
         .route("/api/tokens/summary", get(api::tokens_summary_handler))
         .route("/api/drift/parity", get(api::drift_parity_handler))

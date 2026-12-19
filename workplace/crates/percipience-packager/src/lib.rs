@@ -39,6 +39,8 @@ impl CommercialTier {
                 max_seats: 1,
                 max_worktrees: 1,
                 max_monthly_audits: 500,
+                max_integrated_plans: 2,
+                max_plan_lines: 150,
                 allows_custom_agents: false,
                 allows_sealed_nbpack: false,
                 allows_multi_cloud: false,
@@ -48,6 +50,8 @@ impl CommercialTier {
                 max_seats: 15,
                 max_worktrees: 5,
                 max_monthly_audits: 5_000,
+                max_integrated_plans: 6,
+                max_plan_lines: 600,
                 allows_custom_agents: true,
                 allows_sealed_nbpack: false,
                 allows_multi_cloud: false,
@@ -57,6 +61,8 @@ impl CommercialTier {
                 max_seats: 50,
                 max_worktrees: 20,
                 max_monthly_audits: 25_000,
+                max_integrated_plans: 20,
+                max_plan_lines: 2_000,
                 allows_custom_agents: true,
                 allows_sealed_nbpack: true,
                 allows_multi_cloud: false,
@@ -66,6 +72,8 @@ impl CommercialTier {
                 max_seats: u32::MAX,
                 max_worktrees: u32::MAX,
                 max_monthly_audits: u32::MAX,
+                max_integrated_plans: u32::MAX,
+                max_plan_lines: u32::MAX,
                 allows_custom_agents: true,
                 allows_sealed_nbpack: true,
                 allows_multi_cloud: true,
@@ -80,6 +88,8 @@ pub struct TierCapabilities {
     pub max_seats: u32,
     pub max_worktrees: u32,
     pub max_monthly_audits: u32,
+    pub max_integrated_plans: u32,
+    pub max_plan_lines: u32,
     pub allows_custom_agents: bool,
     pub allows_sealed_nbpack: bool,
     pub allows_multi_cloud: bool,
@@ -655,9 +665,21 @@ mod tests {
     fn test_tier_matrix_boundaries() {
         let free_caps = CommercialTier::Free.get_capabilities();
         assert_eq!(free_caps.max_seats, 1);
+        assert_eq!(free_caps.max_integrated_plans, 2);
+        assert_eq!(free_caps.max_plan_lines, 150);
         assert!(!free_caps.allows_custom_agents);
 
+        let team_caps = CommercialTier::Team.get_capabilities();
+        assert_eq!(team_caps.max_integrated_plans, 6);
+        assert_eq!(team_caps.max_plan_lines, 600);
+
+        let biz_caps = CommercialTier::Business.get_capabilities();
+        assert_eq!(biz_caps.max_integrated_plans, 20);
+        assert_eq!(biz_caps.max_plan_lines, 2_000);
+
         let ent_caps = CommercialTier::Enterprise.get_capabilities();
+        assert_eq!(ent_caps.max_integrated_plans, u32::MAX);
+        assert_eq!(ent_caps.max_plan_lines, u32::MAX);
         assert!(ent_caps.allows_multi_cloud);
         assert!(ent_caps.allows_sealed_nbpack);
     }

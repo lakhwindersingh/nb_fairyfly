@@ -1,7 +1,13 @@
 use crate::state::AppState;
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{
+    extract::{Query, State},
+    http::StatusCode,
+    Json,
+};
 use percipience_core::SemanticParityVectors;
-use percipience_orchestrator::{ParityGate, PlanDagResolver, RulesyncProjector};
+use percipience_orchestrator::{
+    ParityGate, PlanDagResolver, PlanIntegrationEvaluator, RulesyncProjector,
+};
 use percipience_packager::CommercialTier;
 use percipience_security::pii::{PiiField, PiiVault};
 use serde::Deserialize;
@@ -150,6 +156,8 @@ pub async fn tiers_handler() -> Json<Value> {
                 "yearly_discount_pct": yearly_discount_pct,
                 "yearly_effective_monthly_usd": yearly_effective_monthly,
                 "yearly_price_usd": yearly_billed,
+                "max_integrated_plans": if caps.max_integrated_plans == u32::MAX { json!("unlimited") } else { json!(caps.max_integrated_plans) },
+                "max_plan_lines": if caps.max_plan_lines == u32::MAX { json!("unlimited") } else { json!(caps.max_plan_lines) },
                 "allows_custom_agents": caps.allows_custom_agents,
                 "allows_sealed_nbpack": caps.allows_sealed_nbpack,
                 "allows_multi_cloud": caps.allows_multi_cloud,
@@ -203,6 +211,44 @@ pub async fn plan_audit_headers_handler() -> (StatusCode, Json<Value>) {
         ),
         Err(err) => (
             StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": err.to_string() })),
+        ),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct PlanEvaluateQuery {
+    pub target: String,
+    #[serde(default = "default_eval_tier")]
+    pub tier: String,
+}
+
+fn default_eval_tier() -> String {
+    "enterprise".to_string()
+}
+
+pub async fn plan_evaluate_handler(
+    Query(query): Query<PlanEvaluateQuery>,
+) -> (StatusCode, Json<Value>) {
+    if !Path::new(".nb/plan").exists() {
+        return (
+            StatusCode::OK,
+            Json(json!({ "container_mode": true, "maturity_grade": "CONTAINER_MODE" })),
+        );
+    }
+    let caps = CommercialTier::parse_str(&query.tier).get_capabilities();
+    match PlanIntegrationEvaluator::evaluate_integration(
+        ".nb/plan",
+        &query.target,
+        caps.max_integrated_plans,
+        caps.max_plan_lines,
+    ) {
+        Ok(report) => (
+            StatusCode::OK,
+            Json(serde_json::to_value(report).unwrap_or_else(|_| json!({}))),
+        ),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
             Json(json!({ "error": err.to_string() })),
         ),
     }

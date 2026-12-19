@@ -394,6 +394,23 @@ enum PlanCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Evaluate plan integration maturity and enforce tier-based plan/line restrictions
+    Evaluate {
+        /// Target plan ID to evaluate (e.g. ext_capability_compliance_documentation)
+        #[arg(long)]
+        target: String,
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        /// Commercial tier to enforce (free, team, business, enterprise)
+        #[arg(long, default_value = "enterprise")]
+        tier: String,
+        /// Exit non-zero if any tier restriction or maturity gate is violated
+        #[arg(long)]
+        enforce: bool,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -904,6 +921,56 @@ async fn main() -> Result<()> {
                         percipience_orchestrator::ERR_PLAN_HEADER_NON_UNIFORM,
                         report.non_uniform_plans
                     );
+                }
+            }
+            PlanCommands::Evaluate {
+                target,
+                plan_root,
+                tier,
+                enforce,
+                json,
+            } => {
+                let caps = percipience_packager::CommercialTier::parse_str(&tier).get_capabilities();
+                let report = if enforce {
+                    percipience_orchestrator::PlanIntegrationEvaluator::enforce_integration(
+                        &plan_root,
+                        &target,
+                        caps.max_integrated_plans,
+                        caps.max_plan_lines,
+                    )?
+                } else {
+                    percipience_orchestrator::PlanIntegrationEvaluator::evaluate_integration(
+                        &plan_root,
+                        &target,
+                        caps.max_integrated_plans,
+                        caps.max_plan_lines,
+                    )?
+                };
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    println!(
+                        "📐 Plan Integration Maturity [{}] (tier: {}): grade={} score={:.3} plans={}/{} max_lines={}/{}",
+                        report.target_plan_id,
+                        tier,
+                        report.maturity_grade,
+                        report.maturity_score,
+                        report.integrated_plans,
+                        if report.max_integrated_plans == u32::MAX {
+                            "unlimited".to_string()
+                        } else {
+                            report.max_integrated_plans.to_string()
+                        },
+                        report.max_observed_lines,
+                        if report.max_plan_lines == u32::MAX {
+                            "unlimited".to_string()
+                        } else {
+                            report.max_plan_lines.to_string()
+                        },
+                    );
+                    for v in &report.violations {
+                        println!("   ❌ {v}");
+                    }
                 }
             }
         },

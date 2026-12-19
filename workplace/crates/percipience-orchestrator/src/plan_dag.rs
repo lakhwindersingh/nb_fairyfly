@@ -608,6 +608,189 @@ impl PlanDagResolver {
     }
 }
 
+pub const ERR_PLAN_INTEGRATION_LIMIT_EXCEEDED: &str = "PLAN_INTEGRATION_LIMIT_EXCEEDED";
+pub const ERR_PLAN_LINE_LIMIT_EXCEEDED: &str = "PLAN_LINE_LIMIT_EXCEEDED";
+
+/// Per-plan breakdown inside an integration maturity evaluation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanNodeMaturity {
+    pub plan_id: String,
+    pub layer: i64,
+    pub status: String,
+    pub concise_lines: usize,
+    pub within_line_limit: bool,
+    pub header_uniform: bool,
+}
+
+/// Integration maturity & tier-restriction report produced by `PlanIntegrationEvaluator`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanIntegrationMaturityReport {
+    pub target_plan_id: String,
+    pub integrated_plans: usize,
+    pub max_integrated_plans: u32,
+    pub max_plan_lines: u32,
+    pub max_observed_lines: usize,
+    pub within_plan_limit: bool,
+    pub within_line_limit: bool,
+    pub headers_uniform: bool,
+    pub dag_valid: bool,
+    pub implemented_count: usize,
+    pub maturity_score: f64,
+    pub maturity_grade: String,
+    pub nodes: Vec<PlanNodeMaturity>,
+    pub violations: Vec<String>,
+}
+
+/// Evaluates plan integration maturity and enforces tier-based plan quotas.
+pub struct PlanIntegrationEvaluator;
+
+impl PlanIntegrationEvaluator {
+    pub fn evaluate_integration<P: AsRef<Path>>(
+        plan_root: P,
+        target_plan_id: &str,
+        max_integrated_plans: u32,
+        max_plan_lines: u32,
+    ) -> Result<PlanIntegrationMaturityReport> {
+        let root = plan_root.as_ref();
+        let dag = PlanDagResolver::discover(root)?;
+        let dag_valid = dag.validate().is_ok();
+        let chain = dag.resolve_chain(target_plan_id)?;
+        let header_audit = PlanDagResolver::evaluate_headers(root)?;
+
+        let mut issue_plan_ids = std::collections::HashSet::new();
+        for issue in &header_audit.issues {
+            issue_plan_ids.insert(issue.plan_id.clone());
+        }
+
+        let mut violations = Vec::new();
+        let integrated_plans = chain.len();
+        let within_plan_limit = (integrated_plans as u32) <= max_integrated_plans;
+        if !within_plan_limit {
+            violations.push(format!(
+                "{ERR_PLAN_INTEGRATION_LIMIT_EXCEEDED}: integrating '{}' requires {} plans, exceeding tier limit of {}",
+                target_plan_id, integrated_plans, max_integrated_plans
+            ));
+        }
+
+        let mut nodes = Vec::with_capacity(integrated_plans);
+        let mut max_observed_lines = 0usize;
+        let mut all_within_lines = true;
+        let mut all_headers_uniform = true;
+        let mut implemented_count = 0usize;
+
+        for pid in &chain {
+            let node = dag
+                .get(pid)
+                .ok_or_else(|| anyhow::anyhow!("{ERR_PLAN_DAG_UNKNOWN_PLAN}: {pid}"))?;
+            let concise_path = node.plan_dir.join("concise.md");
+            let concise_lines = std::fs::read_to_string(&concise_path)
+                .map(|s| s.lines().count())
+                .unwrap_or(0);
+            if concise_lines > max_observed_lines {
+                max_observed_lines = concise_lines;
+            }
+            let node_within_lines = (concise_lines as u32) <= max_plan_lines;
+            if !node_within_lines {
+                all_within_lines = false;
+                violations.push(format!(
+                    "{ERR_PLAN_LINE_LIMIT_EXCEEDED}: plan '{}' has {} lines in concise.md, exceeding tier limit of {}",
+                    pid, concise_lines, max_plan_lines
+                ));
+            }
+            let header_uniform = !issue_plan_ids.contains(pid);
+            if !header_uniform {
+                all_headers_uniform = false;
+                violations.push(format!(
+                    "{ERR_PLAN_HEADER_NON_UNIFORM}: plan '{}' has incomplete uniform headers",
+                    pid
+                ));
+            }
+            if node.implemented
+                || node.maturity_stage.eq_ignore_ascii_case("COMPLETED")
+                || node.maturity_stage.eq_ignore_ascii_case("IMPLEMENTATION_READY")
+            {
+                implemented_count += 1;
+            }
+            let status_label = if !node.maturity_stage.is_empty() {
+                node.maturity_stage.clone()
+            } else if node.implemented {
+                "COMPLETED".to_string()
+            } else {
+                "PENDING".to_string()
+            };
+            nodes.push(PlanNodeMaturity {
+                plan_id: pid.clone(),
+                layer: node.layer,
+                status: status_label,
+                concise_lines,
+                within_line_limit: node_within_lines,
+                header_uniform,
+            });
+        }
+
+        let impl_ratio = if integrated_plans > 0 {
+            implemented_count as f64 / integrated_plans as f64
+        } else {
+            0.0
+        };
+        let mut score = 0.0_f64;
+        if dag_valid {
+            score += 0.30;
+        }
+        if all_headers_uniform {
+            score += 0.25;
+        }
+        if within_plan_limit && all_within_lines {
+            score += 0.25;
+        }
+        score += 0.20 * impl_ratio;
+        let maturity_score = (score * 1000.0).round() / 1000.0;
+
+        let maturity_grade = if !violations.is_empty() || !dag_valid {
+            "BLOCKED".to_string()
+        } else if maturity_score >= 0.90 {
+            "PRODUCTION_READY".to_string()
+        } else {
+            "STAGED".to_string()
+        };
+
+        Ok(PlanIntegrationMaturityReport {
+            target_plan_id: target_plan_id.to_string(),
+            integrated_plans,
+            max_integrated_plans,
+            max_plan_lines,
+            max_observed_lines,
+            within_plan_limit,
+            within_line_limit: all_within_lines,
+            headers_uniform: all_headers_uniform,
+            dag_valid,
+            implemented_count,
+            maturity_score,
+            maturity_grade,
+            nodes,
+            violations,
+        })
+    }
+
+    pub fn enforce_integration<P: AsRef<Path>>(
+        plan_root: P,
+        target_plan_id: &str,
+        max_integrated_plans: u32,
+        max_plan_lines: u32,
+    ) -> Result<PlanIntegrationMaturityReport> {
+        let report = Self::evaluate_integration(
+            plan_root,
+            target_plan_id,
+            max_integrated_plans,
+            max_plan_lines,
+        )?;
+        if !report.violations.is_empty() {
+            bail!("{}", report.violations.join("; "));
+        }
+        Ok(report)
+    }
+}
+
 /// Diagnostic entry for a single plan file with non-uniform or incomplete headers.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlanHeaderIssue {
@@ -1154,5 +1337,62 @@ plan_dag:
         let ok = PlanDagResolver::enforce_uniform_headers(tmp.path()).unwrap();
         assert!(ok.uniform);
         assert!(ok.issues.is_empty());
+    }
+
+    #[test]
+    fn free_tier_plan_restrictions_and_maturity_evaluator() {
+        let tmp = tempfile::tempdir().unwrap();
+        let make_plan = |dir: &str, id: &str, layer: u8, preds: &str, succs: &str, extra_lines: usize| {
+            let pdir = tmp.path().join(dir);
+            std::fs::create_dir_all(&pdir).unwrap();
+            let mut body = format!(
+                "---\nplan_id: {id}\nmaturity:\n  stage: COMPLETED\n  implementation_status: production_runtime\n  test_coverage: 100\n  production_ready: true\nsemantic_parity:\n  composite_score: 0.99\n  gate_status: PASSED\n  vectors: {{}}\nautonomous_execution:\n  orchestrator_agent: agent_sequential_plan_orchestrator\n  execution_engine: dynamic_dag\n  worktree_isolation: true\n  max_healing_loops: 3\n  handoff_protocol: hmac_sha256_attested\n  anti_drift_gate: true\nplan_dag:\n  layer: {layer}\n  predecessors: {preds}\n  successors: {succs}\n  emits: {{ capabilities: [], specs: [] }}\n---\n# {id}\n"
+            );
+            for idx in 0..extra_lines {
+                body.push_str(&format!("line {idx}\n"));
+            }
+            std::fs::write(pdir.join("concise.md"), body).unwrap();
+            std::fs::write(
+                pdir.join("MANIFEST.yaml"),
+                format!("plan_id: {id}\nlayer: l{layer}\nstatus: implemented\nmaturity:\n  stage: COMPLETED\n  implementation_status: production_runtime\n  test_coverage: 100\n  production_ready: true\nsemantic_parity:\n  composite_score: 0.99\n  gate_status: PASSED\n  vectors: {{}}\nautonomous_execution:\n  orchestrator_agent: agent_sequential_plan_orchestrator\n  execution_engine: dynamic_dag\n  worktree_isolation: true\n  max_healing_loops: 3\n  handoff_protocol: hmac_sha256_attested\n  anti_drift_gate: true\ndependencies:\n  requires: []\nplan_dag:\n  layer: {layer}\n  predecessors: {preds}\n  successors: {succs}\n  emits: {{ capabilities: [], specs: [] }}\n"),
+            )
+            .unwrap();
+        };
+
+        make_plan("p1", "plan_one", 0, "[]", "[plan_two]", 5);
+        make_plan(
+            "p2",
+            "plan_two",
+            1,
+            "[{ plan_id: plan_one, consumes: { capabilities: [], specs: [] } }]",
+            "[plan_three]",
+            5,
+        );
+        make_plan(
+            "p3",
+            "plan_three",
+            2,
+            "[{ plan_id: plan_two, consumes: { capabilities: [], specs: [] } }]",
+            "[]",
+            140,
+        );
+
+        // Free tier allows 2 plans and <= 150 lines: plan_two passes!
+        let ok = PlanIntegrationEvaluator::enforce_integration(tmp.path(), "plan_two", 2, 150).unwrap();
+        assert_eq!(ok.integrated_plans, 2);
+        assert_eq!(ok.maturity_grade, "PRODUCTION_READY");
+
+        // plan_three requires 3 integrated plans AND > 150 lines: Free tier blocks both!
+        let blocked =
+            PlanIntegrationEvaluator::evaluate_integration(tmp.path(), "plan_three", 2, 150).unwrap();
+        assert_eq!(blocked.maturity_grade, "BLOCKED");
+        assert!(!blocked.within_plan_limit);
+        assert!(!blocked.within_line_limit);
+        assert!(PlanIntegrationEvaluator::enforce_integration(tmp.path(), "plan_three", 2, 150).is_err());
+
+        // Team tier (6 plans, 600 lines) allows plan_three!
+        let team_ok =
+            PlanIntegrationEvaluator::enforce_integration(tmp.path(), "plan_three", 6, 600).unwrap();
+        assert_eq!(team_ok.maturity_grade, "PRODUCTION_READY");
     }
 }

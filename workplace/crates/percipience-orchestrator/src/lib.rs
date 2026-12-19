@@ -27,9 +27,11 @@ pub use orchestrator_state::{
 pub use parity_gate::{ParityGate, ERR_PARITY_GATE_FAILED, PARITY_THRESHOLD};
 pub use plan_dag::{
     PlanDag, PlanDagBlock, PlanDagLedger, PlanDagNode, PlanDagResolver, PlanEdge,
-    PlanHeaderAuditReport, PlanHeaderIssue, PlanStep, PlanSurface, StepRole, ERR_PLAN_DAG_INVALID,
-    ERR_PLAN_DAG_UNIMPLEMENTED_PREDECESSOR, ERR_PLAN_DAG_UNKNOWN_PLAN,
-    ERR_PLAN_HEADER_NON_UNIFORM, UNIFORM_HEADER_BLOCKS,
+    PlanHeaderAuditReport, PlanHeaderIssue, PlanIntegrationEvaluator,
+    PlanIntegrationMaturityReport, PlanNodeMaturity, PlanStep, PlanSurface, StepRole,
+    ERR_PLAN_DAG_INVALID, ERR_PLAN_DAG_UNIMPLEMENTED_PREDECESSOR, ERR_PLAN_DAG_UNKNOWN_PLAN,
+    ERR_PLAN_HEADER_NON_UNIFORM, ERR_PLAN_INTEGRATION_LIMIT_EXCEEDED, ERR_PLAN_LINE_LIMIT_EXCEEDED,
+    UNIFORM_HEADER_BLOCKS,
 };
 pub use reentrant_hooks::{
     completed_recovery_points, pre_step_disposition, HookStage, HookTrace, StepDisposition,
