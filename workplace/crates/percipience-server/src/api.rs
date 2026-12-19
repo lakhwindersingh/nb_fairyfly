@@ -78,9 +78,13 @@ pub async fn health_handler() -> Json<Value> {
 }
 
 pub async fn overview_handler() -> Json<Value> {
+    let container_mode = !Path::new(".nb").exists() && !Path::new(".rulesync").exists();
     let header_report = PlanDagResolver::evaluate_headers(".nb/plan").ok();
     let plan_count = header_report.as_ref().map(|r| r.total_plans).unwrap_or(0);
-    let headers_uniform = header_report.as_ref().map(|r| r.uniform).unwrap_or(false);
+    let headers_uniform = header_report
+        .as_ref()
+        .map(|r| r.uniform)
+        .unwrap_or(container_mode);
 
     let tokens = read_token_summary();
     let token_savings_pct = tokens
@@ -100,7 +104,10 @@ pub async fn overview_handler() -> Json<Value> {
         .unwrap_or(0);
 
     let rulesync = RulesyncProjector::check(".", &[], &[]).ok();
-    let rulesync_clean = rulesync.as_ref().map(|r| r.clean).unwrap_or(false);
+    let rulesync_clean = rulesync
+        .as_ref()
+        .map(|r| r.clean)
+        .unwrap_or(container_mode);
     let rulesync_artifacts = rulesync.as_ref().map(|r| r.total()).unwrap_or(0);
 
     Json(json!({
@@ -194,6 +201,17 @@ pub async fn plan_audit_headers_handler() -> (StatusCode, Json<Value>) {
 }
 
 pub async fn rulesync_status_handler() -> Json<Value> {
+    if !Path::new(".nb").exists() && !Path::new(".rulesync").exists() {
+        return Json(json!({
+            "clean": true,
+            "container_mode": true,
+            "artifacts_verified": 0,
+            "stale_paths": [],
+            "targets": RulesyncProjector::target_ids(),
+            "features": RulesyncProjector::feature_ids(),
+            "note": "Container runtime: .rulesync workspace tree not mounted (enforced on local nodes & CI)."
+        }));
+    }
     match RulesyncProjector::check(".", &[], &[]) {
         Ok(report) => Json(json!({
             "clean": report.clean,

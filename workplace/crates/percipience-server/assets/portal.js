@@ -455,11 +455,16 @@
         if (tiers) renderTiers(tiers);
         if (dag && audit) renderDag(dag, audit);
         if (rulesync) {
-          document.getElementById("rulesync-status-badge").textContent = rulesync.clean
-            ? `CLEAN (${rulesync.artifacts_verified} artifacts)`
-            : "DRIFT DETECTED";
-          document.getElementById("rulesync-status-badge").className =
-            "badge " + (rulesync.clean ? "badge-gain" : "badge-warn");
+          const badge = document.getElementById("rulesync-status-badge");
+          if (rulesync.container_mode) {
+            badge.textContent = "CONTAINER MODE (Enforced on Nodes)";
+            badge.className = "badge badge-accent";
+          } else {
+            badge.textContent = rulesync.clean
+              ? `CLEAN (${rulesync.artifacts_verified} artifacts)`
+              : "DRIFT DETECTED";
+            badge.className = "badge " + (rulesync.clean ? "badge-gain" : "badge-warn");
+          }
           document.getElementById("rulesync-detail").textContent = JSON.stringify(rulesync, null, 2);
         }
         renderOperations(tokens || {}, parity || {}, merkle || {}, workflows || {});
