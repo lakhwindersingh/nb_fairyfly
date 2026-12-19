@@ -156,6 +156,12 @@ pub async fn workflows_handler() -> Json<Value> {
 }
 
 pub async fn plan_dag_handler() -> (StatusCode, Json<Value>) {
+    if !Path::new(".nb/plan").exists() {
+        return (
+            StatusCode::OK,
+            Json(json!({ "nodes": {}, "container_mode": true })),
+        );
+    }
     match PlanDagResolver::discover(".nb/plan") {
         Ok(dag) => (
             StatusCode::OK,
@@ -169,6 +175,12 @@ pub async fn plan_dag_handler() -> (StatusCode, Json<Value>) {
 }
 
 pub async fn plan_audit_headers_handler() -> (StatusCode, Json<Value>) {
+    if !Path::new(".nb/plan").exists() {
+        return (
+            StatusCode::OK,
+            Json(json!({ "total_plans": 0, "uniform": true, "non_uniform_plans": 0, "container_mode": true })),
+        );
+    }
     match PlanDagResolver::evaluate_headers(".nb/plan") {
         Ok(report) => (
             StatusCode::OK,

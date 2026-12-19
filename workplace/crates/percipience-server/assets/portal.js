@@ -178,9 +178,10 @@
     badge.className = "badge " + (audit.uniform ? "badge-gain" : "badge-loss");
 
     const nodes = Object.values(dag.nodes || {}).sort((a, b) => a.layer - b.layer);
-    document.getElementById("dag-tbody").innerHTML = nodes
-      .map(
-        (n) => `
+    document.getElementById("dag-tbody").innerHTML = nodes.length
+      ? nodes
+          .map(
+            (n) => `
       <tr>
         <td class="tabular-nums"><strong>${n.plan_id}</strong></td>
         <td class="tabular-nums">L${n.layer}</td>
@@ -188,8 +189,9 @@
         <td class="tabular-nums">${(n.predecessors || []).join(", ") || "—"}</td>
         <td class="tabular-nums">${(n.successors || []).join(", ") || "—"}</td>
       </tr>`
-      )
-      .join("");
+          )
+          .join("")
+      : '<tr><td colspan="5">Container mode: no local .nb/plan directory mounted.</td></tr>';
   }
 
   function renderOperations(tokens, parity, merkle, workflows) {
@@ -423,15 +425,15 @@
       }
 
       const basePromises = [
-        fetchJson("/api/portal/overview"),
-        fetchJson("/api/commercial/tiers"),
-        fetchJson("/api/plan/dag"),
-        fetchJson("/api/plan/audit-headers"),
-        fetchJson("/api/rulesync/status"),
-        fetchJson("/api/tokens/summary"),
-        fetchJson("/api/drift/parity"),
-        fetchJson("/api/merkle/epochs"),
-        fetchJson("/api/observability/workflows"),
+        fetchJson("/api/portal/overview").catch(() => null),
+        fetchJson("/api/commercial/tiers").catch(() => null),
+        fetchJson("/api/plan/dag").catch(() => null),
+        fetchJson("/api/plan/audit-headers").catch(() => null),
+        fetchJson("/api/rulesync/status").catch(() => null),
+        fetchJson("/api/tokens/summary").catch(() => null),
+        fetchJson("/api/drift/parity").catch(() => null),
+        fetchJson("/api/merkle/epochs").catch(() => null),
+        fetchJson("/api/observability/workflows").catch(() => null),
       ];
 
       const [overview, tiers, dag, audit, rulesync, tokens, parity, merkle, workflows] =
@@ -449,16 +451,18 @@
       ]);
 
       scheduleRender(() => {
-        renderOverview(overview);
-        renderTiers(tiers);
-        renderDag(dag, audit);
-        document.getElementById("rulesync-status-badge").textContent = rulesync.clean
-          ? `CLEAN (${rulesync.artifacts_verified} artifacts)`
-          : "DRIFT DETECTED";
-        document.getElementById("rulesync-status-badge").className =
-          "badge " + (rulesync.clean ? "badge-gain" : "badge-warn");
-        document.getElementById("rulesync-detail").textContent = JSON.stringify(rulesync, null, 2);
-        renderOperations(tokens, parity, merkle, workflows);
+        if (overview) renderOverview(overview);
+        if (tiers) renderTiers(tiers);
+        if (dag && audit) renderDag(dag, audit);
+        if (rulesync) {
+          document.getElementById("rulesync-status-badge").textContent = rulesync.clean
+            ? `CLEAN (${rulesync.artifacts_verified} artifacts)`
+            : "DRIFT DETECTED";
+          document.getElementById("rulesync-status-badge").className =
+            "badge " + (rulesync.clean ? "badge-gain" : "badge-warn");
+          document.getElementById("rulesync-detail").textContent = JSON.stringify(rulesync, null, 2);
+        }
+        renderOperations(tokens || {}, parity || {}, merkle || {}, workflows || {});
 
         if (wsStatus) {
           document.getElementById("workspace-status-json").textContent = JSON.stringify(wsStatus, null, 2);

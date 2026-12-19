@@ -151,7 +151,10 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
 async fn index_handler() -> impl IntoResponse {
     (
         StatusCode::OK,
-        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
+        [
+            (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
         PORTAL_HTML,
     )
 }
@@ -159,7 +162,10 @@ async fn index_handler() -> impl IntoResponse {
 async fn css_handler() -> impl IntoResponse {
     (
         StatusCode::OK,
-        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        [
+            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
         PORTAL_CSS,
     )
 }
@@ -167,10 +173,13 @@ async fn css_handler() -> impl IntoResponse {
 async fn js_handler() -> impl IntoResponse {
     (
         StatusCode::OK,
-        [(
-            header::CONTENT_TYPE,
-            "application/javascript; charset=utf-8",
-        )],
+        [
+            (
+                header::CONTENT_TYPE,
+                "application/javascript; charset=utf-8",
+            ),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
         PORTAL_JS,
     )
 }
