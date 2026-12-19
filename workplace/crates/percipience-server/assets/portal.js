@@ -693,10 +693,12 @@
     const admin_email = document.getElementById("saas-admin-email").value || "ops@acme.io";
     const control_center_url = document.getElementById("saas-cc-url").value || "http://127.0.0.1:3100";
     const tier = document.getElementById("saas-tier").value;
+    const acceptEl = document.getElementById("saas-accept-compliance");
+    const accepted_compliance_version = acceptEl && acceptEl.checked ? "1.0.0" : null;
     const res = await fetchJson("/api/saas/accounts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ org_name, admin_email, tier, control_center_url }),
+      body: JSON.stringify({ org_name, admin_email, tier, control_center_url, accepted_compliance_version }),
     });
     document.getElementById("saas-account-result").textContent = JSON.stringify(res, null, 2);
   });

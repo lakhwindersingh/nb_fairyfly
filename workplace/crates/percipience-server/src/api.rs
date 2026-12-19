@@ -10,6 +10,8 @@ use std::path::Path;
 
 const COMPLIANCE_DOCS_JSON: &str =
     include_str!("../../../portal/content/capability_legal_matrix.json");
+const COMPLIANCE_DOCS_MD: &str =
+    include_str!("../../../portal/content/CAPABILITY_COMPLIANCE_DISCLAIMERS_MASTER.md");
 
 #[derive(Deserialize)]
 pub struct PiiMaskRequest {
@@ -251,4 +253,12 @@ pub async fn compliance_documentation_handler() -> Json<Value> {
     let val: Value =
         serde_json::from_str(COMPLIANCE_DOCS_JSON).unwrap_or_else(|_| json!({ "capabilities": [] }));
     Json(val)
+}
+
+pub async fn compliance_documentation_markdown_handler() -> (StatusCode, [(axum::http::header::HeaderName, &'static str); 1], &'static str) {
+    (
+        StatusCode::OK,
+        [(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")],
+        COMPLIANCE_DOCS_MD,
+    )
 }

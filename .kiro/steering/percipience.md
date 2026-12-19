@@ -57,34 +57,28 @@ Never move files across these spaces without an explicit, recorded decision.
 All platform operations are governed by the unified CLI executable
 [`.nb/bin/percipience`](.nb/bin/percipience):
 
-- `percipience config show / get` — inspect externalized platform configuration.
+- `percipience bootstrap` — 5-phase deterministic Quad-Space bootstrap orchestration.
 - `percipience audit` — cryptographic SHA-256 Merkle DAG audit and context
   maturity scorecard evaluation.
-- `percipience gate` — 7-stage CI/CD gatekeeper validating wire contracts,
-  security invariants, tests, regressions, and rulesync projection drift.
-- `percipience rulesync generate` — project `.rulesync/` to every AI tool.
-- `percipience rulesync check` — drift gate; exits non-zero on stale output.
-- `percipience test --coverage` — hermetic test pyramid with statement and
-  branch coverage reporting.
-- `percipience test --total-shards N --shard-index I` — deterministic parallel
-  test sharding.
-- `percipience sandbox exec` — sub-500ms kernel-isolated MicroVM (Firecracker /
-  gVisor) or process-jail execution.
-- `percipience oidc token / exchange` — RS256 workload token minting and cloud
-  IAM federation (AWS STS / GCP).
-- `percipience license status / mint` — Ed25519 commercial tier license
-  generation, validation, and quotas.
-- `percipience worktree acquire / release` — ephemeral isolated Git worktrees
-  with TTL and POSIX PID probing.
-- `percipience daemon status / prune` — high-throughput native Tree-Sitter AST
-  daemon client.
-- `percipience tokens summary` — token savings, FinOps gross ROI, and the 15%
-  rev-share performance fee.
-- `percipience bot deploy / command` — GitOps PR Gatekeeper bot deployment and
-  slash-command automation.
-- `percipience plan dag / resolve / implement` — layerable plan dependency DAG:
-  validate the graph, resolve a plan's transitive predecessor chain in
-  topological order, and implement predecessors before the requested plan.
+- `percipience gate` — 7-stage pre-merge gatekeeper validating AST syntax, wire
+  contracts, invariant tests, security, docs sync, rulesync drift, and parity.
+- `percipience drift` / `percipience parity` — 6-vector semantic parity check and
+  dynamic parity recalculation across plans.
+- `percipience tokens` — token savings, compression metrics, and 15% FinOps
+  rev-share reconciliation.
+- `percipience workflow` — workflow state ledger persistence & replay recovery.
+- `percipience server` — Axum HTTP/telemetry gateway (`--mode local|control-center|saas|all`,
+  `--license-file`, `--heartbeat-interval-secs`, plus `/api/compliance/documentation`).
+- `percipience rulesync generate / check` — project `.rulesync/` to 15 AI tools
+  and enforce zero-drift gate.
+- `percipience docs` — autonomous living documentation & Mermaid architecture sync.
+- `percipience test` — hermetic test pyramid across tiers.
+- `percipience commercial` / `percipience pack` — commercial tier packaging,
+  provisioner, and Business+ sealed `.nbpack` bundles.
+- `percipience swarm` / `registry` / `agent` / `layer` — multi-model swarm
+  execution, agent capability/quota management, and layer bundles.
+- `percipience plan` — layerable plan orchestration, DAG validation, and
+  submodule discovery.
 
 ## Layerable plan DAG
 

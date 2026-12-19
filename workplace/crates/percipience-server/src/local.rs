@@ -1,8 +1,9 @@
-use crate::state::{AppState, MintedLicense, RemoteCommand};
+use crate::state::{AppState, MintedLicense, RemoteCommand, WorkspaceComplianceSnapshot};
 use axum::{extract::State, http::StatusCode, Json};
 use chrono::Utc;
+use percipience_core::SemanticParityVectors;
 use percipience_fleet::HeartbeatPacket;
-use percipience_orchestrator::{PlanDagResolver, RulesyncProjector};
+use percipience_orchestrator::{ParityGate, PlanDagResolver, RulesyncProjector};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -68,10 +69,81 @@ fn read_local_merkle_commits() -> u64 {
     0
 }
 
+fn read_active_worktrees() -> u32 {
+    let dir = std::path::Path::new(".nb/workspaces");
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        let count = entries
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_dir())
+            .count();
+        if count > 0 {
+            return count as u32;
+        }
+    }
+    1
+}
+
+fn read_host_load_and_mem() -> (f32, u64) {
+    // Lightweight cross-platform load & memory estimate
+    let load_pct = if let Ok(loadavg) = std::fs::read_to_string("/proc/loadavg") {
+        loadavg
+            .split_whitespace()
+            .next()
+            .and_then(|s| s.parse::<f32>().ok())
+            .map(|v| (v * 100.0).min(100.0))
+            .unwrap_or(0.0)
+    } else {
+        0.0
+    };
+    let mem_mb = if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+        status
+            .lines()
+            .find(|l| l.starts_with("VmRSS:"))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|kb| kb.parse::<u64>().ok())
+            .map(|kb| (kb / 1024).max(1))
+            .unwrap_or(32)
+    } else {
+        32
+    };
+    (load_pct, mem_mb)
+}
+
+fn build_local_compliance_snapshot(state: &AppState, merkle_commits: u64) -> WorkspaceComplianceSnapshot {
+    let active_lic = state.active_license.lock().unwrap().clone();
+    let header_report = PlanDagResolver::evaluate_headers(".nb/plan").ok();
+    let plan_count = header_report.as_ref().map(|r| r.total_plans).unwrap_or(0);
+    let headers_uniform = header_report.as_ref().map(|r| r.uniform).unwrap_or(false);
+    let rulesync_clean = RulesyncProjector::check(".", &[], &[])
+        .map(|r| r.clean)
+        .unwrap_or(false);
+    let parity = ParityGate::evaluate(SemanticParityVectors::default());
+    let repo_name = std::env::current_dir()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| state.config.node_id.clone());
+
+    WorkspaceComplianceSnapshot {
+        node_id: state.config.node_id.clone(),
+        tenant_id: active_lic
+            .as_ref()
+            .map(|l| l.tenant_id.clone())
+            .unwrap_or_default(),
+        repo_name,
+        plan_count,
+        headers_uniform,
+        rulesync_clean,
+        parity_score: parity.composite_score,
+        merkle_blocks: merkle_commits,
+        updated_at: Utc::now(),
+    }
+}
+
 pub fn build_local_heartbeat(state: &AppState) -> HeartbeatPacket {
     let active_lic = state.active_license.lock().unwrap().clone();
     let (tokens_saved, gross_savings_usd) = read_local_token_savings();
     let merkle_commits = read_local_merkle_commits();
+    let (cpu_load_pct, mem_used_mb) = read_host_load_and_mem();
     HeartbeatPacket {
         node_id: state.config.node_id.clone(),
         hostname: std::env::var("HOSTNAME").unwrap_or_else(|_| "localhost".to_string()),
@@ -84,9 +156,9 @@ pub fn build_local_heartbeat(state: &AppState) -> HeartbeatPacket {
             .map(|l| l.license_id.clone())
             .unwrap_or_default(),
         timestamp: Utc::now(),
-        cpu_load_pct: 12.5,
-        mem_used_mb: 256,
-        active_worktrees: 1,
+        cpu_load_pct,
+        mem_used_mb,
+        active_worktrees: read_active_worktrees(),
         tokens_saved_delta: tokens_saved,
         gross_savings_usd_delta: gross_savings_usd,
         merkle_commits,
@@ -176,9 +248,15 @@ pub fn spawn_heartbeat_loop(state: AppState) {
                 *state.last_heartbeat.lock().unwrap() = Some(packet.clone());
             }
             let mut payload = serde_json::to_value(&packet).unwrap_or_else(|_| json!({}));
-            if let (Some(obj), Some(lic)) = (payload.as_object_mut(), active_lic) {
-                if let Ok(lic_val) = serde_json::to_value(&lic) {
-                    obj.insert("license".to_string(), lic_val);
+            if let Some(obj) = payload.as_object_mut() {
+                if let Some(lic) = active_lic {
+                    if let Ok(lic_val) = serde_json::to_value(&lic) {
+                        obj.insert("license".to_string(), lic_val);
+                    }
+                }
+                let compliance = build_local_compliance_snapshot(&state, packet.merkle_commits);
+                if let Ok(comp_val) = serde_json::to_value(&compliance) {
+                    obj.insert("compliance".to_string(), comp_val);
                 }
             }
             let url = format!("{}/api/fleet/heartbeat", cc_url.trim_end_matches('/'));

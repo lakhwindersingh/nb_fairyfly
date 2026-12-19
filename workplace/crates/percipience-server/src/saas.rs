@@ -20,6 +20,8 @@ pub struct CreateAccountRequest {
     #[serde(default = "default_tier")]
     pub tier: String,
     pub control_center_url: Option<String>,
+    #[serde(default)]
+    pub accepted_compliance_version: Option<String>,
 }
 
 fn default_tier() -> String {
@@ -82,12 +84,18 @@ pub async fn create_account_handler(
         "percipience commercial provision --tenant {} --tier {} && percipience server --mode local --control-center-url {}",
         tenant_id, req.tier, cc_url
     );
+    let accepted_at = req
+        .accepted_compliance_version
+        .as_ref()
+        .map(|_| Utc::now());
     let account = SaasAccount {
         tenant_id: tenant_id.clone(),
         org_name: req.org_name,
         admin_email: req.admin_email,
         tier: req.tier,
         control_center_url: Some(cc_url),
+        accepted_compliance_version: req.accepted_compliance_version,
+        accepted_compliance_at: accepted_at,
         created_at: Utc::now(),
         bootstrap_command,
     };

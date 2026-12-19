@@ -138,6 +138,10 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
             .route(
                 "/api/compliance/documentation",
                 get(api::compliance_documentation_handler),
+            )
+            .route(
+                "/api/compliance/documentation/markdown",
+                get(api::compliance_documentation_markdown_handler),
             );
     }
 

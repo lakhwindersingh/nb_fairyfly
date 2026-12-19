@@ -285,6 +285,10 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
               <option value="business">Business</option>
               <option value="enterprise" selected>Enterprise Dedicated</option>
             </select>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary);">
+              <input type="checkbox" id="saas-accept-compliance" checked />
+              <span>I acknowledge the <a href="/compliance-docs" style="color:var(--accent);">Capability Compliance &amp; Disclaimers (v1.0.0)</a></span>
+            </label>
             <button type="button" class="btn btn-primary" id="btn-create-account">Create Account &amp; Bootstrap CLI</button>
             <pre id="saas-account-result" class="mono-box">Submit to generate tenant ID and CLI bootstrap command.</pre>
           </div>
@@ -382,7 +386,10 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
                 Authoritative operating instructions, zero-source-egress privacy commitments, and UCC § 2-316 warranty disclaimers across Percipience subsystems.
               </p>
             </div>
-            <span class="badge badge-accent">PLAN: ext_capability_compliance_documentation</span>
+            <div class="toolbar-group">
+              <span class="badge badge-accent">PLAN: ext_capability_compliance_documentation</span>
+              <a class="btn" href="/api/compliance/documentation/markdown" download="CAPABILITY_COMPLIANCE_DISCLAIMERS_MASTER.md">Download Markdown Compendium</a>
+            </div>
           </div>
           <div id="compliance-undertakings-grid" class="grid-2" style="margin-top: 12px;"></div>
         </div>

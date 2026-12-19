@@ -117,6 +117,10 @@ pub struct SaasAccount {
     pub tier: String,
     #[serde(default)]
     pub control_center_url: Option<String>,
+    #[serde(default)]
+    pub accepted_compliance_version: Option<String>,
+    #[serde(default)]
+    pub accepted_compliance_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub bootstrap_command: String,
 }

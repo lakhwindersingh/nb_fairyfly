@@ -15,7 +15,7 @@ Percipience provides deterministic context engineering, AST skeletonization, Mer
 
 ### 2.1 AST Pruning & Token FinOps (`CAP-03`)
 - **Audience**: Developer, FinOps Lead
-- **Instructions**: Run `percipience tokens summary` or inspect `.nb/context/ledger/token_savings_ledger.yaml` to review token reduction and gross/net savings.
+- **Instructions**: Run `percipience tokens` or inspect `.nb/context/ledger/token_savings_ledger.yaml` to review token reduction and gross/net savings.
 - **Privacy Undertaking**: AST skeletonization runs locally inside the workspace; no source code or symbol bodies are transmitted to Control Center `(b)` or SaaS `(c)`.
 - **Disclaimer**: Token counts and USD savings are deterministic estimates derived from tokenizer heuristics and reference model pricing, not binding cloud billing invoices.
 
@@ -39,13 +39,13 @@ Percipience provides deterministic context engineering, AST skeletonization, Mer
 
 ### 2.5 MicroVM Sandbox Execution
 - **Audience**: SRE, Security Engineer
-- **Instructions**: Execute untrusted or generated commands via `percipience sandbox exec`.
+- **Instructions**: Execute untrusted or generated workloads via `percipience bootstrap` and containerized DEWS runner images.
 - **Privacy Undertaking**: Ephemeral sandboxes discard transient runtime state after execution.
 - **Disclaimer**: Kernel/process isolation reduces blast radius but provides no absolute warranty against host kernel or hardware zero-day vulnerabilities.
 
 ### 2.6 OIDC & CBAC Workload Tokens
 - **Audience**: Security Engineer, Tenant Admin
-- **Instructions**: Mint short-lived workload tokens with `percipience oidc token` / `exchange` and bind IAM trust policies to tenant issuers.
+- **Instructions**: Mint short-lived JWT/CBAC workload tokens via `POST /api/auth/token` (`PERCIPIENCE_JWT_SECRET`) and validate PII redaction via `POST /api/security/pii-mask`.
 - **Privacy Undertaking**: Private signing keys remain in operator-controlled enclaves or KMS.
 - **Disclaimer**: Tenant administrators are solely responsible for IAM role scoping, audience validation, and key rotation schedules.
 
@@ -57,7 +57,7 @@ Percipience provides deterministic context engineering, AST skeletonization, Mer
 
 ### 2.8 Fleet Heartbeats & Enterprise Control Center `(b)`
 - **Audience**: Tenant Admin, SRE
-- **Instructions**: Start nodes with `--mode local --license-file ... --heartbeat-interval-secs 30`; view fleet status on `/control-center`.
+- **Instructions**: Start nodes with `percipience server --mode local --license-file ... --heartbeat-interval-secs 30`; view fleet status on `/control-center` and compliance telemetry on `/api/fleet/compliance`.
 - **Privacy Undertaking**: **Zero-Source-Egress Guarantee** — heartbeats transmit only `node_id`, `hostname`, `tenant_id`, `license_id`, `active_worktrees`, `total_tokens_saved`, `total_gross_savings_usd`, and `merkle_commits`.
 - **Disclaimer**: Control Center ingests latest-snapshot telemetry without per-health-check aggregation. Telemetry availability depends on network reachability to the configured `control_center_url`.
 
