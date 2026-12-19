@@ -39,3 +39,34 @@ variable "portal_signing_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "cloud_sql_instance" {
+  description = "Existing Cloud SQL instance connection name"
+  type        = string
+  default     = "gen-lang-client-0876058616:us-central1:nb-market-replica"
+}
+
+variable "cloud_sql_instance_name" {
+  description = "Short name of the existing Cloud SQL instance"
+  type        = string
+  default     = "nb-market-replica"
+}
+
+variable "app_db_name" {
+  description = "Application-specific MySQL database schema"
+  type        = string
+  default     = "nb_percipience"
+}
+
+variable "app_db_user" {
+  description = "Application MySQL database user"
+  type        = string
+  default     = "percipience"
+}
+
+variable "app_db_password" {
+  description = "Password for application MySQL database user"
+  type        = string
+  sensitive   = true
+  default     = "percipience"
+}

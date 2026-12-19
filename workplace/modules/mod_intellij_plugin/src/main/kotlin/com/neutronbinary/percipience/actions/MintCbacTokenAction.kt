@@ -8,9 +8,19 @@ import com.intellij.openapi.progress.Task
 import com.intellij.openapi.ui.Messages
 import com.neutronbinary.percipience.services.ExecutionResult
 import com.neutronbinary.percipience.services.PercipienceExecutionService
+import com.neutronbinary.percipience.services.PercipienceProjectService
 import kotlinx.coroutines.runBlocking
 
 class MintCbacTokenAction : AnAction() {
+    override fun update(e: AnActionEvent) {
+        val project = e.project ?: return
+        val service = project.getService(PercipienceProjectService::class.java)
+        val enabled = service?.isFeatureEnabled("cbac_tokens") ?: false
+        e.presentation.isEnabled = enabled
+        if (!enabled) {
+            e.presentation.description = "Requires Business tier or higher license (.nblic)"
+        }
+    }
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val execService = PercipienceExecutionService.getInstance(project)

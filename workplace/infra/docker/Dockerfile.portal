@@ -9,6 +9,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY workplace/crates ./workplace/crates
 COPY workplace/portal/content ./workplace/portal/content
 COPY workplace/docs/reports ./workplace/docs/reports
+COPY workplace/infra/sql ./workplace/infra/sql
 
 RUN cargo build --release --locked -p percipience-cli
 

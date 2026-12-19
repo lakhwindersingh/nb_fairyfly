@@ -5,18 +5,24 @@ import { AgentTreeProvider } from './providers/agentTreeProvider';
 import { DashboardPanel } from './webview/dashboardPanel';
 import { PercipienceDaemonClient } from './ipc/daemonClient';
 import { PercipienceStatusBarManager } from './statusbar/statusBarManager';
+import { LicenseFeatureManager } from './licensing/licenseFeatureManager';
 
 let lspClient: PercipienceLspClient;
 let statusBarManager: PercipienceStatusBarManager;
+let licenseManager: LicenseFeatureManager;
 
 export function activate(context: vscode.ExtensionContext) {
   console.log('Percipience Context Engineering OS activated.');
+
+  // Initialize License Feature Manager (auto-detects .nblic / tenant_license.json)
+  licenseManager = new LicenseFeatureManager();
+  context.subscriptions.push(licenseManager);
 
   // Initialize Daemon IPC Client
   const daemonClient = new PercipienceDaemonClient();
 
   // Initialize and show Status Bar Metrics
-  statusBarManager = new PercipienceStatusBarManager(daemonClient);
+  statusBarManager = new PercipienceStatusBarManager(daemonClient, licenseManager);
   statusBarManager.show();
   context.subscriptions.push(statusBarManager);
 
@@ -37,15 +43,48 @@ export function activate(context: vscode.ExtensionContext) {
       await daemonClient.executeWorkflow('vscode_plugin_delivery_flow');
       vscode.window.showInformationMessage('Workflow execution completed successfully.');
     }),
+    vscode.commands.registerCommand('percipience.refreshLicense', () => {
+      const features = licenseManager.refresh();
+      void statusBarManager.updateMetrics();
+      vscode.window.showInformationMessage(
+        `Percipience license refreshed: ${features.displayName} (${features.tier}, tenant: ${features.tenantId}).`
+      );
+    }),
     vscode.commands.registerCommand('percipience.showStatusMenu', async () => {
+      const features = licenseManager.getCurrentFeatures();
+      const items: vscode.QuickPickItem[] = [
+        { label: '$(dashboard) Open Percipience Control Plane', description: 'Webview telemetry dashboard' },
+        { label: '$(play) Run Invariant Verification Workflow', description: 'Execute contract test suite' },
+        { label: '$(graph) Inspect AST Token Pruning Metrics', description: 'Real-time reduction stats' },
+        { label: '$(globe) Open Web Observability Portal', description: 'http://localhost:3000' },
+        {
+          label: '$(refresh) Refresh License Entitlements',
+          description: `Active Tier: ${features.displayName} (${features.tenantId})`
+        }
+      ];
+
+      if (features.swarmFleet) {
+        items.push({
+          label: '$(organization) Inspect Swarm & Fleet Topology',
+          description: `Unlocked in ${features.displayName} tier`
+        });
+      }
+      if (features.cbacTokens) {
+        items.push({
+          label: '$(key) Mint CBAC Workload Token',
+          description: `Unlocked in ${features.displayName} tier`
+        });
+      }
+      if (features.multiCloud) {
+        items.push({
+          label: '$(cloud) Multi-Cloud Control Center Sync',
+          description: `Unlocked in ${features.displayName} tier`
+        });
+      }
+
       const selection = await vscode.window.showQuickPick(
-        [
-          { label: '$(dashboard) Open Percipience Control Plane', description: 'Webview telemetry dashboard' },
-          { label: '$(play) Run Invariant Verification Workflow', description: 'Execute contract test suite' },
-          { label: '$(graph) Inspect AST Token Pruning Metrics', description: 'Real-time reduction stats' },
-          { label: '$(globe) Open Web Observability Portal', description: 'http://localhost:3000' }
-        ],
-        { placeHolder: 'Percipience Context OS Actions' }
+        items,
+        { placeHolder: `Percipience Context OS Actions — Tier: ${features.displayName}` }
       );
 
       if (selection) {

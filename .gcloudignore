@@ -34,6 +34,7 @@ workplace/*
 
 workplace/infra/*
 !workplace/infra/docker/
+!workplace/infra/sql/
 
 workplace/portal/*
 !workplace/portal/content/

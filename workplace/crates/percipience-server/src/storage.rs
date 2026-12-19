@@ -1,6 +1,7 @@
 use crate::state::{
     AppState, MintedLicense, RemoteCommand, WorkspaceComplianceSnapshot,
 };
+use mysql_async::prelude::Queryable;
 use percipience_fleet::FleetNode;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -9,17 +10,20 @@ use tokio_postgres::NoTls;
 
 const RLS_SCHEMA_SQL: &str =
     include_str!("../../../infra/sql/control_center_rls_schema.sql");
+const MYSQL_SCHEMA_SQL: &str =
+    include_str!("../../../infra/sql/control_center_mysql_schema.sql");
 
 /// Multi-tenant persistent store for `(b) Enterprise Control Center`.
 ///
 /// Backends:
-/// 1. **PostgreSQL / Cloud SQL with Row-Level Security (RLS)** when
-///    `PERCIPIENCE_DATABASE_URL` or `DATABASE_URL` is set.
-/// 2. **Tenant-partitioned file store** under `PERCIPIENCE_DATA_DIR`.
+/// 1. **MySQL / Cloud SQL** when `PERCIPIENCE_DATABASE_URL` or `DATABASE_URL` starts with `mysql`.
+/// 2. **PostgreSQL / Cloud SQL with RLS** when `PERCIPIENCE_DATABASE_URL` or `DATABASE_URL` starts with `postgres`.
+/// 3. **Tenant-partitioned file store** under `PERCIPIENCE_DATA_DIR`.
 #[derive(Clone, Debug)]
 pub enum TenantStore {
     File(PathBuf),
     Postgres { database_url: String },
+    Mysql { database_url: String },
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -36,6 +40,11 @@ impl TenantStore {
             .or_else(|_| std::env::var("DATABASE_URL"))
         {
             let trimmed = db_url.trim();
+            if !trimmed.is_empty() && trimmed.starts_with("mysql") {
+                return Some(Self::Mysql {
+                    database_url: trimmed.to_string(),
+                });
+            }
             if !trimmed.is_empty() && trimmed.starts_with("postgres") {
                 return Some(Self::Postgres {
                     database_url: trimmed.to_string(),
@@ -58,10 +67,14 @@ impl TenantStore {
         Self::Postgres { database_url }
     }
 
+    pub fn mysql(database_url: String) -> Self {
+        Self::Mysql { database_url }
+    }
+
     pub fn root(&self) -> Option<&Path> {
         match self {
             Self::File(p) => Some(p.as_path()),
-            Self::Postgres { .. } => None,
+            Self::Postgres { .. } | Self::Mysql { .. } => None,
         }
     }
 
@@ -205,7 +218,31 @@ impl TenantStore {
                     });
                 }
             }
+            Self::Mysql { database_url } => {
+                let url = database_url.clone();
+                let tid = Self::sanitize_tenant(tenant_id);
+                if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                    handle.spawn(async move {
+                        let _ = Self::save_tenant_mysql(&url, &tid, &json_str).await;
+                    });
+                }
+            }
         }
+        Ok(())
+    }
+
+    async fn save_tenant_mysql(url: &str, tenant_id: &str, json_str: &str) -> anyhow::Result<()> {
+        let pool = mysql_async::Pool::new(url);
+        let mut conn = pool.get_conn().await?;
+        conn.exec_drop(
+            "INSERT INTO percipience_tenant_snapshots (tenant_id, snapshot_json)
+             VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE snapshot_json = VALUES(snapshot_json), updated_at = CURRENT_TIMESTAMP",
+            (tenant_id, json_str),
+        )
+        .await?;
+        drop(conn);
+        let _ = pool.disconnect().await;
         Ok(())
     }
 
@@ -267,7 +304,36 @@ impl TenantStore {
                 }
                 0
             }
+            Self::Mysql { database_url } => {
+                let url = database_url.clone();
+                let st = state.clone();
+                if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                    handle.spawn(async move {
+                        let _ = Self::load_all_mysql(&url, &st).await;
+                    });
+                }
+                0
+            }
         }
+    }
+
+    async fn load_all_mysql(url: &str, state: &AppState) -> anyhow::Result<usize> {
+        let pool = mysql_async::Pool::new(url);
+        let mut conn = pool.get_conn().await?;
+        conn.query_drop(MYSQL_SCHEMA_SQL).await?;
+        let rows: Vec<String> = conn
+            .query("SELECT snapshot_json FROM percipience_tenant_snapshots")
+            .await?;
+        drop(conn);
+        let _ = pool.disconnect().await;
+        let mut count = 0usize;
+        for raw in rows {
+            if let Ok(snap) = serde_json::from_str::<TenantSnapshot>(&raw) {
+                Self::apply_snapshot(state, snap);
+                count += 1;
+            }
+        }
+        Ok(count)
     }
 
     async fn load_all_pg(url: &str, state: &AppState) -> anyhow::Result<usize> {

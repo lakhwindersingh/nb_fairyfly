@@ -20,6 +20,20 @@ provider "google" {
 }
 
 # ------------------------------------------------------------------------------
+# 0. Application Database & User on Existing Cloud SQL MySQL Instance
+# ------------------------------------------------------------------------------
+resource "google_sql_database" "percipience_db" {
+  name     = var.app_db_name
+  instance = var.cloud_sql_instance_name
+}
+
+resource "google_sql_user" "percipience_user" {
+  name     = var.app_db_user
+  instance = var.cloud_sql_instance_name
+  password = var.app_db_password
+}
+
+# ------------------------------------------------------------------------------
 # 1. Secret Manager (HMAC / Ed25519 Portal Signing Secret)
 # ------------------------------------------------------------------------------
 resource "google_secret_manager_secret" "portal_secret" {
@@ -129,6 +143,12 @@ resource "google_cloud_run_v2_service" "control_center" {
         read_only = false
       }
     }
+    volumes {
+      name = "cloudsql"
+      cloud_sql_instance {
+        instances = [var.cloud_sql_instance]
+      }
+    }
     containers {
       image = "gcr.io/${var.gcp_project_id}/${var.control_center_service_name}:latest"
       ports {
@@ -138,9 +158,17 @@ resource "google_cloud_run_v2_service" "control_center" {
         name       = "cc-state"
         mount_path = "/data"
       }
+      volume_mounts {
+        name       = "cloudsql"
+        mount_path = "/cloudsql"
+      }
       env {
         name  = "PERCIPIENCE_PORTAL_MODE"
         value = "control-center"
+      }
+      env {
+        name  = "DATABASE_URL"
+        value = "mysql://${var.app_db_user}:${var.app_db_password}@localhost/${var.app_db_name}?unix_socket=/cloudsql/${var.cloud_sql_instance}"
       }
       env {
         name  = "PERCIPIENCE_DATA_DIR"

@@ -52,6 +52,11 @@
         "command": "percipience.executeWorkflow",
         "title": "Execute Delivery Workflow",
         "category": "Percipience"
+      },
+      {
+        "command": "percipience.refreshLicense",
+        "title": "Refresh License Entitlements",
+        "category": "Percipience"
       }
     ]
   },

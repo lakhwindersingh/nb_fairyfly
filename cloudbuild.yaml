@@ -46,7 +46,7 @@ steps:
       - '--port=8080'
       - '--set-env-vars=PERCIPIENCE_PORTAL_MODE=saas,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION}'
 
-  # 4. Deploy Enterprise Control Center to Cloud Run
+  # 4. Deploy Enterprise Control Center to Cloud Run (backed by Cloud SQL MySQL nb_percipience)
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: 'gcloud'
     args:
@@ -59,7 +59,8 @@ steps:
       - '--allow-unauthenticated'
       - '--port=3100'
       - '--min-instances=1'
-      - '--set-env-vars=PERCIPIENCE_PORTAL_MODE=control-center,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION}'
+      - '--set-env-vars=PERCIPIENCE_PORTAL_MODE=control-center,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION},DB_TYPE=mysql,DB_NAME=nb_percipience,DB_USER=percipience,DB_HOST=localhost,DB_SOCKET=/cloudsql/$PROJECT_ID:${_REGION}:nb-market-replica,CLOUD_SQL_INSTANCE=$PROJECT_ID:${_REGION}:nb-market-replica,DATABASE_URL=mysql://percipience:percipience@localhost/nb_percipience?unix_socket=/cloudsql/$PROJECT_ID:${_REGION}:nb-market-replica'
+      - '--add-cloudsql-instances=$PROJECT_ID:${_REGION}:nb-market-replica'
 
 images:
   - 'gcr.io/$PROJECT_ID/${_SAAS_SERVICE}:latest'
