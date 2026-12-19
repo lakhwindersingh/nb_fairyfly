@@ -322,13 +322,24 @@
         continue;
       }
       if (line.trim().startsWith("```")) {
+        const lang = line.trim().slice(3).trim().toLowerCase();
         const code = [];
         i++;
         while (i < lines.length && !lines[i].trim().startsWith("```")) {
           code.push(lines[i]);
           i++;
         }
-        out.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+        const rawCode = code.join("\n");
+        const looksLikeMermaid =
+          lang === "mermaid" ||
+          /^(flowchart|graph|sequenceDiagram|stateDiagram|classDiagram|erDiagram)\b/.test(rawCode.trim());
+        if (looksLikeMermaid) {
+          out.push(
+            `<div class="mermaid-wrap" style="margin:14px 0; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); overflow-x:auto;"><div class="mermaid" data-mermaid-src="${escapeHtml(rawCode)}">${escapeHtml(rawCode)}</div></div>`
+          );
+        } else {
+          out.push(`<pre><code>${escapeHtml(rawCode)}</code></pre>`);
+        }
         i++;
         continue;
       }
@@ -367,6 +378,122 @@
       i++;
     }
     return out.join("\n");
+  }
+
+  function renderFallbackFlowchartSvg(src) {
+    const lines = String(src || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const isLR = /^flowchart\s+LR|^graph\s+LR/i.test(lines[0] || "");
+    const nodes = new Map();
+    const edges = [];
+
+    const parseNodeToken = (tok) => {
+      const m = tok.trim().match(/^([A-Za-z0-9_-]+)\s*(?:\[(.*?)\]|\{(.*?)\}|\((.*?)\))?$/);
+      if (!m) return null;
+      const id = m[1];
+      const label = m[2] || m[3] || m[4] || (nodes.has(id) ? nodes.get(id).label : id);
+      const shape = m[3] ? "diamond" : "rect";
+      if (!nodes.has(id)) nodes.set(id, { id, label, shape });
+      else if (m[2] || m[3] || m[4]) nodes.set(id, { id, label, shape });
+      return id;
+    };
+
+    for (let i = 1; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^(subgraph|end|direction|classDef|style)\b/i.test(l)) continue;
+      const edgeMatch = l.match(/^(.+?)\s*(?:--\s*([^->]+?)\s*-->|-->\|([^|]+)\||-->)\s*(.+)$/);
+      if (edgeMatch) {
+        const fromId = parseNodeToken(edgeMatch[1]);
+        const label = (edgeMatch[2] || edgeMatch[3] || "").trim();
+        const toId = parseNodeToken(edgeMatch[4]);
+        if (fromId && toId) edges.push({ from: fromId, to: toId, label });
+      }
+    }
+
+    if (nodes.size === 0) return null;
+    const order = Array.from(nodes.keys());
+    const boxW = 240;
+    const boxH = 44;
+    const gap = isLR ? 64 : 38;
+    const pad = 24;
+    const coords = new Map();
+    order.forEach((id, idx) => {
+      const x = isLR ? pad + idx * (boxW + gap) : pad;
+      const y = isLR ? pad + 20 : pad + idx * (boxH + gap);
+      coords.set(id, { x, y, cx: x + boxW / 2, cy: y + boxH / 2 });
+    });
+
+    const totalW = isLR ? pad * 2 + order.length * (boxW + gap) - gap : pad * 2 + boxW + 140;
+    const totalH = isLR ? pad * 2 + boxH + 80 : pad * 2 + order.length * (boxH + gap) - gap;
+
+    const svgEdges = edges
+      .map((e, idx) => {
+        const a = coords.get(e.from);
+        const b = coords.get(e.to);
+        if (!a || !b) return "";
+        const backEdge = order.indexOf(e.to) <= order.indexOf(e.from);
+        if (backEdge && !isLR) {
+          const rx = a.x + boxW + 38 + (idx % 3) * 16;
+          const d = `M ${a.x + boxW} ${a.cy} L ${rx} ${a.cy} L ${rx} ${b.cy} L ${b.x + boxW} ${b.cy}`;
+          return `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#m-arrow)" />` +
+            (e.label ? `<text x="${rx + 6}" y="${(a.cy + b.cy) / 2}" fill="var(--text-secondary)" font-size="11">${escapeHtml(e.label)}</text>` : "");
+        }
+        const x1 = isLR ? a.x + boxW : a.cx;
+        const y1 = isLR ? a.cy : a.y + boxH;
+        const x2 = isLR ? b.x : b.cx;
+        const y2 = isLR ? b.cy : b.y;
+        const lx = (x1 + x2) / 2 + (isLR ? 0 : 8);
+        const ly = (y1 + y2) / 2 + (isLR ? -8 : 4);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--text-secondary)" stroke-width="1.8" marker-end="url(#m-arrow)" />` +
+          (e.label ? `<text x="${lx}" y="${ly}" fill="var(--accent)" font-size="11" font-weight="600">${escapeHtml(e.label)}</text>` : "");
+      })
+      .join("");
+
+    const svgNodes = order
+      .map((id) => {
+        const n = nodes.get(id);
+        const c = coords.get(id);
+        const stroke = n.shape === "diamond" ? "var(--accent)" : "var(--border)";
+        const rx = n.shape === "diamond" ? 18 : 8;
+        const shortLabel = n.label.length > 34 ? n.label.slice(0, 32) + "…" : n.label;
+        return `<g>
+          <rect x="${c.x}" y="${c.y}" width="${boxW}" height="${boxH}" rx="${rx}" fill="var(--surface-1)" stroke="${stroke}" stroke-width="1.6" />
+          <text x="${c.cx}" y="${c.cy + 4}" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="600">${escapeHtml(shortLabel)}</text>
+        </g>`;
+      })
+      .join("");
+
+    return `<svg viewBox="0 0 ${totalW} ${totalH}" width="100%" style="max-width:${totalW}px; height:auto; display:block;">
+      <defs>
+        <marker id="m-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      ${svgEdges}
+      ${svgNodes}
+    </svg>`;
+  }
+
+  async function renderMermaidDiagrams(rootEl) {
+    if (!rootEl) return;
+    const els = Array.from(rootEl.querySelectorAll(".mermaid"));
+    if (!els.length) return;
+    if (window.mermaid && typeof window.mermaid.initialize === "function") {
+      try {
+        const themeAttr = document.documentElement.getAttribute("data-theme") || "enterprise-dark";
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: themeAttr === "corporate-light" ? "default" : "dark",
+          securityLevel: "loose",
+        });
+        await window.mermaid.run({ nodes: els });
+        return;
+      } catch (_) {}
+    }
+    els.forEach((el) => {
+      const src = el.getAttribute("data-mermaid-src") || el.textContent || "";
+      const svg = renderFallbackFlowchartSvg(src);
+      if (svg) el.innerHTML = svg;
+    });
   }
 
   function isVariantAllowed(spec, active) {
@@ -487,7 +614,9 @@
         if (caps && comps) initCapabilities(caps, comps);
         if (report) {
           document.getElementById("report-source-path").textContent = report.source_path;
-          document.getElementById("report-content").innerHTML = renderMarkdown(report.markdown);
+          const reportEl = document.getElementById("report-content");
+          reportEl.innerHTML = renderMarkdown(report.markdown);
+          void renderMermaidDiagrams(reportEl);
         }
         if (complianceDocs) {
           const u = complianceDocs.undertakings || {};
