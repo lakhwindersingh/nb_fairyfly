@@ -94,8 +94,7 @@
           const panelId = t.getAttribute("aria-controls");
           const panel = panelId ? document.getElementById(panelId) : null;
           if (panel) panel.hidden = !selected;
-          if (saasSubs) renderSubscriptions(saasSubs);
-      });
+        });
       };
 
       tabs.forEach((tab, idx) => {
@@ -111,9 +110,7 @@
             tabs[nextIdx].focus();
             activate(tabs[nextIdx]);
           }
-          if (saasSubs) renderSubscriptions(saasSubs);
-      });
-        if (saasSubs) renderSubscriptions(saasSubs);
+        });
       });
     });
   }
@@ -332,7 +329,6 @@
             <td>${escapeHtml(f.langchain)}</td>
             <td>${escapeHtml(f.phoenix)}</td>
           </tr>`);
-        if (saasSubs) renderSubscriptions(saasSubs);
       });
     });
     document.getElementById("comparatives-tbody").innerHTML = rows.join("");
@@ -518,8 +514,7 @@
           startOnLoad: false,
           theme: themeAttr === "corporate-light" ? "default" : "dark",
           securityLevel: "loose",
-          if (saasSubs) renderSubscriptions(saasSubs);
-      });
+        });
         await window.mermaid.run({ nodes: els });
         return;
       } catch (_) {}
@@ -576,7 +571,6 @@
       const active = modeInfo.active_surfaces || {};
       document.querySelectorAll("[data-variant]").forEach((el) => {
         el.hidden = !isVariantAllowed(el.getAttribute("data-variant"), active);
-        if (saasSubs) renderSubscriptions(saasSubs);
       });
 
       if (!initialSurfaceResolved) {
@@ -746,7 +740,6 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
-        if (saasSubs) renderSubscriptions(saasSubs);
       });
       out.textContent = JSON.stringify(res, null, 2);
     } catch (err) {
@@ -845,7 +838,6 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: raw,
-        if (saasSubs) renderSubscriptions(saasSubs);
       });
       out.textContent = JSON.stringify(res, null, 2);
     } catch (err) {
@@ -860,7 +852,6 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: raw,
-        if (saasSubs) renderSubscriptions(saasSubs);
       });
       out.textContent = JSON.stringify(res, null, 2);
     } catch (err) {
