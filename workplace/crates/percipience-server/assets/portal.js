@@ -94,7 +94,8 @@
           const panelId = t.getAttribute("aria-controls");
           const panel = panelId ? document.getElementById(panelId) : null;
           if (panel) panel.hidden = !selected;
-        });
+          if (saasSubs) renderSubscriptions(saasSubs);
+      });
       };
 
       tabs.forEach((tab, idx) => {
@@ -110,7 +111,9 @@
             tabs[nextIdx].focus();
             activate(tabs[nextIdx]);
           }
-        });
+          if (saasSubs) renderSubscriptions(saasSubs);
+      });
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
     });
   }
@@ -152,22 +155,52 @@
     document.getElementById("inspector-json").textContent = JSON.stringify(data, null, 2);
   }
 
+  let cachedTiersData = null;
+
   function renderTiers(data) {
+    cachedTiersData = data;
+    const cycleEl = document.getElementById("showcase-billing-cycle");
+    const cycle = cycleEl ? cycleEl.value : "monthly";
     const tbody = document.getElementById("tiers-tbody");
     tbody.innerHTML = (data.tiers || [])
-      .map(
-        (t) => `
+      .map((t) => {
+        const price =
+          cycle === "yearly"
+            ? `$${Number(t.yearly_price_usd ?? t.price_usd * 12).toLocaleString()}/yr ($${Number(t.yearly_effective_monthly_usd ?? t.price_usd).toLocaleString()}/mo)`
+            : `$${Number(t.monthly_price_usd ?? t.price_usd).toLocaleString()}/mo`;
+        return `
       <tr>
         <td><strong>${t.name}</strong></td>
         <td class="tabular-nums">${t.tier}</td>
         <td class="tabular-nums">${t.seats}</td>
-        <td class="tabular-nums">$${Number(t.price_usd).toLocaleString()}</td>
+        <td class="tabular-nums">${price}</td>
         <td><span class="badge ${t.allows_custom_agents ? "badge-gain" : "badge-warn"}">${t.allows_custom_agents ? "YES" : "NO"}</span></td>
         <td><span class="badge ${t.allows_sealed_nbpack ? "badge-gain" : "badge-warn"}">${t.allows_sealed_nbpack ? "YES" : "NO"}</span></td>
         <td><span class="badge ${t.allows_multi_cloud ? "badge-gain" : "badge-warn"}">${t.allows_multi_cloud ? "YES" : "NO"}</span></td>
-      </tr>`
-      )
+      </tr>`;
+      })
       .join("");
+  }
+
+  function renderSubscriptions(subData) {
+    const tbody = document.getElementById("saas-subscriptions-tbody");
+    if (!tbody) return;
+    const subs = (subData && subData.subscriptions) || [];
+    tbody.innerHTML = subs.length
+      ? subs
+          .map(
+            (s) => `<tr>
+              <td class="tabular-nums">${escapeHtml(s.subscription_id)}</td>
+              <td class="tabular-nums"><strong>${escapeHtml(s.tenant_id)}</strong></td>
+              <td class="tabular-nums">${escapeHtml(s.tier)}</td>
+              <td><span class="badge badge-accent">${escapeHtml(s.billing_cycle)}</span></td>
+              <td class="tabular-nums">$${Number(s.billed_amount_usd || 0).toLocaleString()}</td>
+              <td class="tabular-nums">${escapeHtml(String(s.current_period_end || "").slice(0, 10))}</td>
+              <td><span class="badge ${s.status === "ACTIVE" ? "badge-gain" : "badge-warn"}">${escapeHtml(s.status)}</span></td>
+            </tr>`
+          )
+          .join("")
+      : '<tr><td colspan="7">No subscriptions recorded in this session.</td></tr>';
   }
 
   function renderDag(dag, audit) {
@@ -299,6 +332,7 @@
             <td>${escapeHtml(f.langchain)}</td>
             <td>${escapeHtml(f.phoenix)}</td>
           </tr>`);
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
     });
     document.getElementById("comparatives-tbody").innerHTML = rows.join("");
@@ -484,7 +518,8 @@
           startOnLoad: false,
           theme: themeAttr === "corporate-light" ? "default" : "dark",
           securityLevel: "loose",
-        });
+          if (saasSubs) renderSubscriptions(saasSubs);
+      });
         await window.mermaid.run({ nodes: els });
         return;
       } catch (_) {}
@@ -541,6 +576,7 @@
       const active = modeInfo.active_surfaces || {};
       document.querySelectorAll("[data-variant]").forEach((el) => {
         el.hidden = !isVariantAllowed(el.getAttribute("data-variant"), active);
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
 
       if (!initialSurfaceResolved) {
@@ -566,7 +602,7 @@
       const [overview, tiers, dag, audit, rulesync, tokens, parity, merkle, workflows] =
         await Promise.all(basePromises);
 
-      const [wsStatus, fleetNodes, caps, comps, report, complianceDocs] = await Promise.all([
+      const [wsStatus, fleetNodes, caps, comps, report, complianceDocs, saasSubs] = await Promise.all([
         active.local ? fetchJson("/api/workspace/status").catch(() => null) : null,
         active.control_center ? fetchJson("/api/fleet/nodes").catch(() => null) : null,
         active.saas ? fetchJson("/api/capabilities").catch(() => null) : null,
@@ -575,6 +611,7 @@
         active.saas || active.control_center
           ? fetchJson("/api/compliance/documentation").catch(() => null)
           : null,
+        active.saas ? fetchJson("/api/saas/subscriptions").catch(() => null) : null,
       ]);
 
       scheduleRender(() => {
@@ -654,6 +691,7 @@
               : '<tr><td colspan="5">No compliance documentation entries found.</td></tr>';
           }
         }
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
     } catch (err) {
       document.getElementById("inspector-json").textContent = `Refresh error: ${err.message}`;
@@ -708,6 +746,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
       out.textContent = JSON.stringify(res, null, 2);
     } catch (err) {
@@ -806,6 +845,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: raw,
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
       out.textContent = JSON.stringify(res, null, 2);
     } catch (err) {
@@ -820,26 +860,56 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: raw,
+        if (saasSubs) renderSubscriptions(saasSubs);
       });
       out.textContent = JSON.stringify(res, null, 2);
     } catch (err) {
       out.textContent = `License import failed: ${err.message}`;
     }
   });
+  const cycleSelect = document.getElementById("showcase-billing-cycle");
+  if (cycleSelect) {
+    cycleSelect.addEventListener("change", () => {
+      if (cachedTiersData) renderTiers(cachedTiersData);
+    });
+  }
   document.getElementById("btn-create-account").addEventListener("click", async () => {
     const org_name = document.getElementById("saas-org-name").value || "Acme Corp";
     const admin_email = document.getElementById("saas-admin-email").value || "ops@acme.io";
     const control_center_url = document.getElementById("saas-cc-url").value || "http://127.0.0.1:3100";
     const tier = document.getElementById("saas-tier").value;
+    const billing_cycle = (document.getElementById("saas-billing-cycle") || {}).value || "monthly";
     const acceptEl = document.getElementById("saas-accept-compliance");
     const accepted_compliance_version = acceptEl && acceptEl.checked ? "1.0.0" : null;
     const res = await fetchJson("/api/saas/accounts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ org_name, admin_email, tier, control_center_url, accepted_compliance_version }),
+      body: JSON.stringify({ org_name, admin_email, tier, billing_cycle, control_center_url, accepted_compliance_version }),
     });
     document.getElementById("saas-account-result").textContent = JSON.stringify(res, null, 2);
+    if (res && res.account && res.account.tenant_id) {
+      const subTid = document.getElementById("sub-tenant-id");
+      if (subTid) subTid.value = res.account.tenant_id;
+    }
+    const subs = await fetchJson("/api/saas/subscriptions").catch(() => null);
+    if (subs) renderSubscriptions(subs);
   });
+  const btnSub = document.getElementById("btn-update-subscription");
+  if (btnSub) {
+    btnSub.addEventListener("click", async () => {
+      const tenant_id = document.getElementById("sub-tenant-id").value || "tenant_acme_corp";
+      const tier = document.getElementById("sub-tier").value;
+      const billing_cycle = document.getElementById("sub-cycle").value;
+      const res = await fetchJson("/api/saas/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenant_id, tier, billing_cycle }),
+      });
+      document.getElementById("saas-license-result").textContent = JSON.stringify(res.license || res, null, 2);
+      const subs = await fetchJson("/api/saas/subscriptions").catch(() => null);
+      if (subs) renderSubscriptions(subs);
+    });
+  }
   document.getElementById("btn-mint-license").addEventListener("click", async () => {
     const tenant_id = document.getElementById("lic-tenant-id").value || "tenant_acme_corp";
     const control_center_url = document.getElementById("lic-cc-url").value || "http://127.0.0.1:3100";

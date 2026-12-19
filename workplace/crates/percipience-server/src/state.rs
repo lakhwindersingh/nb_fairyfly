@@ -109,12 +109,71 @@ pub struct WorkspaceComplianceSnapshot {
     pub updated_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BillingCycle {
+    Monthly,
+    Yearly,
+}
+
+impl BillingCycle {
+    pub fn parse_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "yearly" | "annual" | "annually" => Self::Yearly,
+            _ => Self::Monthly,
+        }
+    }
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Monthly => "monthly",
+            Self::Yearly => "yearly",
+        }
+    }
+
+    pub fn period_days(&self) -> i64 {
+        match self {
+            Self::Monthly => 30,
+            Self::Yearly => 365,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum SubscriptionStatus {
+    Active,
+    Canceled,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TenantSubscription {
+    pub subscription_id: String,
+    pub tenant_id: String,
+    pub tier: String,
+    pub billing_cycle: BillingCycle,
+    pub monthly_list_price_usd: f64,
+    pub annual_discount_pct: u8,
+    pub effective_monthly_usd: f64,
+    pub billed_amount_usd: f64,
+    pub status: SubscriptionStatus,
+    pub current_period_start: DateTime<Utc>,
+    pub current_period_end: DateTime<Utc>,
+    pub license_id: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SaasAccount {
     pub tenant_id: String,
     pub org_name: String,
     pub admin_email: String,
     pub tier: String,
+    #[serde(default)]
+    pub billing_cycle: Option<String>,
+    #[serde(default)]
+    pub subscription_id: Option<String>,
     #[serde(default)]
     pub control_center_url: Option<String>,
     #[serde(default)]
@@ -178,6 +237,7 @@ pub struct AppState {
     pub pending_commands: Arc<Mutex<HashMap<String, Vec<RemoteCommand>>>>,
     pub compliance_snapshots: Arc<Mutex<HashMap<String, WorkspaceComplianceSnapshot>>>,
     pub saas_accounts: Arc<Mutex<Vec<SaasAccount>>>,
+    pub saas_subscriptions: Arc<Mutex<Vec<TenantSubscription>>>,
     pub minted_licenses: Arc<Mutex<Vec<MintedLicense>>>,
     pub imported_licenses: Arc<Mutex<Vec<MintedLicense>>>,
     pub events: Arc<Mutex<Vec<PortalEvent>>>,
@@ -198,6 +258,7 @@ impl AppState {
             pending_commands: Arc::new(Mutex::new(HashMap::new())),
             compliance_snapshots: Arc::new(Mutex::new(HashMap::new())),
             saas_accounts: Arc::new(Mutex::new(Vec::new())),
+            saas_subscriptions: Arc::new(Mutex::new(Vec::new())),
             minted_licenses: Arc::new(Mutex::new(Vec::new())),
             imported_licenses: Arc::new(Mutex::new(Vec::new())),
             events: Arc::new(Mutex::new(Vec::new())),

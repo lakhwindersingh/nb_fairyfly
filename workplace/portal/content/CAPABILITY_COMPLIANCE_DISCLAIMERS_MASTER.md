@@ -61,11 +61,11 @@ Percipience provides deterministic context engineering, AST skeletonization, Mer
 - **Privacy Undertaking**: **Zero-Source-Egress Guarantee** — heartbeats transmit only `node_id`, `hostname`, `tenant_id`, `license_id`, `active_worktrees`, `total_tokens_saved`, `total_gross_savings_usd`, and `merkle_commits`.
 - **Disclaimer**: Control Center ingests latest-snapshot telemetry without per-health-check aggregation. Telemetry availability depends on network reachability to the configured `control_center_url`.
 
-### 2.9 SaaS Onboarding Portal `(c)`
+### 2.9 SaaS Onboarding & Monthly/Yearly Subscriptions `(c)`
 - **Audience**: Tenant Admin, Evaluator
-- **Instructions**: Create tenant accounts on `/onboarding` (`/api/saas/accounts`), specify internal or cloud `control_center_url`, and mint `.nblic` licenses.
-- **Privacy Undertaking**: SaaS stores only organization name, admin email, tier, and minted license metadata.
-- **Disclaimer**: Provided "AS IS" under UCC § 2-316 without implied warranties of merchantability or fitness for a particular purpose.
+- **Instructions**: Create tenant accounts on `/onboarding` (`POST /api/saas/accounts`), select `monthly` (30-day cycle) or `yearly` (365-day cycle with 20% annual discount), manage/switch tiers via `POST /api/saas/subscriptions`, and mint `.nblic` licenses.
+- **Privacy Undertaking**: SaaS stores only organization name, admin email, tier, billing cycle, compliance acceptance timestamp, and minted license metadata.
+- **Disclaimer**: Provided "AS IS" under UCC § 2-316 without implied warranties; subscription cancellations take effect at the end of the active 30-day or 365-day license period.
 
 ### 2.10 IntelliJ / PyCharm & VS Code IDE Plugins `(a)`
 - **Audience**: Developer

@@ -93,12 +93,12 @@
     {
       "id": "cap_saas_onboarding",
       "cap_ids": ["CAP-13", "CAP-15"],
-      "name": "SaaS Onboarding & Provisioning (c) (CAP-13)",
+      "name": "SaaS Onboarding & Monthly/Yearly Subscriptions (c) (CAP-13)",
       "audience": "Tenant Admin",
       "mandatory_notice": true,
-      "instructions": "Create tenant accounts (`POST /api/saas/accounts`) and mint `.nblic` licenses on `/onboarding`.",
-      "privacy_statement": "Stores organization name, admin email, tier, compliance acceptance timestamp, and minted license metadata.",
-      "disclaimer": "Provided AS IS under UCC § 2-316 without implied warranties."
+      "instructions": "Create tenant accounts (`POST /api/saas/accounts`) with `monthly` or `yearly` (20% off) billing, switch/cancel via `/api/saas/subscriptions`, and mint `.nblic` licenses on `/onboarding`.",
+      "privacy_statement": "Stores organization name, admin email, tier, billing cycle, compliance acceptance timestamp, and minted license metadata.",
+      "disclaimer": "Provided AS IS under UCC § 2-316; cancellations apply at the end of the active 30-day or 365-day period."
     },
     {
       "id": "cap_ide_plugins",

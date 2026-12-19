@@ -128,27 +128,35 @@ pub async fn overview_handler() -> Json<Value> {
 
 pub async fn tiers_handler() -> Json<Value> {
     let specs = [
-        ("Free Community", CommercialTier::Free, 0),
-        ("Team", CommercialTier::Team, 1499),
-        ("Business", CommercialTier::Business, 4499),
-        ("Enterprise Dedicated", CommercialTier::Enterprise, 9999),
+        ("Free Community", CommercialTier::Free, 0_u64),
+        ("Team", CommercialTier::Team, 1499_u64),
+        ("Business", CommercialTier::Business, 4499_u64),
+        ("Enterprise Dedicated", CommercialTier::Enterprise, 9999_u64),
     ];
+    let yearly_discount_pct: u8 = 20;
     let tiers: Vec<Value> = specs
         .iter()
         .map(|(name, tier, price)| {
             let caps = tier.get_capabilities();
+            let monthly_f = *price as f64;
+            let yearly_effective_monthly = (monthly_f * 0.80 * 100.0).round() / 100.0;
+            let yearly_billed = (yearly_effective_monthly * 12.0 * 100.0).round() / 100.0;
             json!({
                 "name": name,
                 "tier": format!("plan_{}", tier.as_str()),
                 "seats": if caps.max_seats == u32::MAX { json!("unlimited") } else { json!(caps.max_seats) },
                 "price_usd": price,
+                "monthly_price_usd": price,
+                "yearly_discount_pct": yearly_discount_pct,
+                "yearly_effective_monthly_usd": yearly_effective_monthly,
+                "yearly_price_usd": yearly_billed,
                 "allows_custom_agents": caps.allows_custom_agents,
                 "allows_sealed_nbpack": caps.allows_sealed_nbpack,
                 "allows_multi_cloud": caps.allows_multi_cloud,
             })
         })
         .collect();
-    Json(json!({ "tiers": tiers }))
+    Json(json!({ "tiers": tiers, "yearly_discount_pct": yearly_discount_pct }))
 }
 
 pub async fn workflows_handler() -> Json<Value> {

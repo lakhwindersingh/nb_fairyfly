@@ -118,7 +118,7 @@ file_versions:
     path: concise.md
     version: 1.1.0
     last_modified: '2026-12-19'
-    content_hash: de17b47060db1a73100ca0de2201095968e1d809d2c9d534d22afbb82932a9f2
+    content_hash: c5e619cbee64944359c1a481a3272b2764395d1df1dad7722e7f2c7a32556ca1
     line_count: 149
     primary_purpose: Complete specification for agentic context
   detailed:

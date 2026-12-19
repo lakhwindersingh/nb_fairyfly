@@ -125,6 +125,18 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
             )
             .route("/api/saas/accounts", get(saas::list_accounts_handler))
             .route("/api/saas/accounts", post(saas::create_account_handler))
+            .route(
+                "/api/saas/subscriptions",
+                get(saas::list_subscriptions_handler),
+            )
+            .route(
+                "/api/saas/subscriptions",
+                post(saas::create_or_update_subscription_handler),
+            )
+            .route(
+                "/api/saas/subscriptions/cancel",
+                post(saas::cancel_subscription_handler),
+            )
             .route("/api/saas/licenses/status", get(saas::list_licenses_handler))
             .route("/api/saas/licenses/mint", post(saas::mint_license_handler))
             .route("/api/saas/licenses/revoke", post(saas::revoke_license_handler))
@@ -772,5 +784,79 @@ mod tests {
         )
         .unwrap();
         assert!(!body.contains("ghp_1234567890abcdef1234567890abcdef1234"));
+    }
+
+    #[cfg(feature = "saas")]
+    #[tokio::test]
+    async fn test_saas_account_and_monthly_yearly_subscriptions() {
+        let app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Saas,
+            ..Default::default()
+        });
+        let create_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/accounts")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"org_name":"Sub Co","admin_email":"billing@sub.io","tier":"team","billing_cycle":"yearly","accepted_compliance_version":"1.0.0"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(create_res.status(), StatusCode::CREATED);
+        let create_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(create_res.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        assert_eq!(create_json["subscription"]["billing_cycle"], "yearly");
+        assert_eq!(create_json["subscription"]["annual_discount_pct"], 20);
+        assert_eq!(create_json["subscription"]["billed_amount_usd"], 14390.4);
+        assert_eq!(create_json["account"]["accepted_compliance_version"], "1.0.0");
+
+        let switch_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/subscriptions")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"tenant_id":"tenant_sub_co","tier":"business","billing_cycle":"monthly"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(switch_res.status(), StatusCode::OK);
+        let switch_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(switch_res.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        assert_eq!(switch_json["subscription"]["tier"], "plan_business");
+        assert_eq!(switch_json["subscription"]["billing_cycle"], "monthly");
+        assert_eq!(switch_json["subscription"]["billed_amount_usd"], 4499.0);
+
+        let cancel_res = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/subscriptions/cancel")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"tenant_id":"tenant_sub_co"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cancel_res.status(), StatusCode::OK);
+        let cancel_json: serde_json::Value = serde_json::from_slice(
+            &to_bytes(cancel_res.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+        assert_eq!(cancel_json["canceled"], true);
+        assert_eq!(cancel_json["subscription"]["status"], "CANCELED");
     }
 }

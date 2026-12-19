@@ -159,7 +159,13 @@
         <div class="card" style="margin-top: 16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <h2 style="margin:0; font-size:18px;">Commercial Tier Matrix</h2>
-            <span class="badge badge-accent">Live from percipience-packager</span>
+            <div class="toolbar-group">
+              <select id="showcase-billing-cycle" class="select-control" aria-label="Billing Cycle">
+                <option value="monthly">Monthly Billing</option>
+                <option value="yearly">Yearly Billing (Save 20%)</option>
+              </select>
+              <span class="badge badge-accent">Live from percipience-packager</span>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -280,10 +286,14 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
             <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
             <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
             <select id="saas-tier" class="select-control">
-              <option value="free">Free Community</option>
-              <option value="team">Team</option>
-              <option value="business">Business</option>
-              <option value="enterprise" selected>Enterprise Dedicated</option>
+              <option value="free">Free Community ($0/mo)</option>
+              <option value="team">Team ($1,499/mo)</option>
+              <option value="business">Business ($4,499/mo)</option>
+              <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+            </select>
+            <select id="saas-billing-cycle" class="select-control" aria-label="Account Billing Cycle">
+              <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
+              <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
             </select>
             <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary);">
               <input type="checkbox" id="saas-accept-compliance" checked />
@@ -303,6 +313,45 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
             </select>
             <button type="button" class="btn btn-primary" id="btn-mint-license">Mint License</button>
             <pre id="saas-license-result" class="mono-box">No licenses minted in this session.</pre>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Manage Tier Subscriptions (Monthly / Yearly)</h2>
+            <span class="badge badge-gain">20% Annual Discount</span>
+          </div>
+          <div class="toolbar-group" style="margin-top: 10px;">
+            <input type="text" id="sub-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_corp)" />
+            <select id="sub-tier" class="select-control">
+              <option value="free">Free Community</option>
+              <option value="team">Team</option>
+              <option value="business">Business</option>
+              <option value="enterprise" selected>Enterprise Dedicated</option>
+            </select>
+            <select id="sub-cycle" class="select-control">
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly (20% off)</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btn-update-subscription">Subscribe / Switch Plan</button>
+          </div>
+          <div class="table-wrap" style="margin-top: 12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Subscription ID</th>
+                  <th>Tenant ID</th>
+                  <th>Tier</th>
+                  <th>Cycle</th>
+                  <th>Billed Amount</th>
+                  <th>Period End</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="saas-subscriptions-tbody">
+                <tr><td colspan="7">No subscriptions recorded in this session.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
