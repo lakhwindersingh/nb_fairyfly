@@ -1,0 +1,122 @@
+{
+  "plan_id": "ext_capability_compliance_documentation",
+  "version": "1.0.0",
+  "title": "Percipience Capability Compliance, Disclaimers & Telemetry Undertakings",
+  "surfaces": ["saas", "control-center"],
+  "undertakings": {
+    "zero_source_egress": "Local nodes transmit only node_id, hostname, tenant_id, license_id, active_worktrees, total_tokens_saved, total_gross_savings_usd, and merkle_commits. Source code and prompts never leave the workspace.",
+    "snapshot_telemetry": "Control Center ingests latest-snapshot telemetry per heartbeat without per-health-check aggregation, preventing double counting.",
+    "asymmetric_licensing": "Ed25519 .nblic licenses verify offline using the SaaS public key; expired or revoked licenses downgrade to plan_free.",
+    "warranty_disclaimer": "Provided AS IS under UCC § 2-316. Automated gates, AST pruning, and AI swarm outputs assist engineering workflows and do not replace human review."
+  },
+  "capabilities": [
+    {
+      "id": "cap_ast_pruning",
+      "name": "AST Pruning & Token FinOps (CAP-03)",
+      "audience": "Developer / FinOps",
+      "mandatory_notice": true,
+      "instructions": "Run `percipience tokens summary` or inspect `.nb/context/ledger/token_savings_ledger.yaml`.",
+      "privacy_statement": "AST skeletonization executes locally; source code never leaves the workspace.",
+      "disclaimer": "Token and USD figures are telemetry approximations, not binding provider invoices."
+    },
+    {
+      "id": "cap_merkle_ledger",
+      "name": "Merkle DAG Ledger & Sealing",
+      "audience": "SRE / Auditor",
+      "mandatory_notice": true,
+      "instructions": "Run `percipience audit` to verify SHA-256 chain integrity across `.nb/context/ledger/context_ledger.yaml`.",
+      "privacy_statement": "Commits store cryptographic hashes and action metadata only.",
+      "disclaimer": "Provides tamper-evidence, not a replacement for VCS remote backups."
+    },
+    {
+      "id": "cap_rulesync",
+      "name": "Rulesync Policy Projection (CAP-37)",
+      "audience": "Developer / Admin",
+      "mandatory_notice": true,
+      "instructions": "Edit `.rulesync/rules/` and run `percipience rulesync generate` then `percipience rulesync check`.",
+      "privacy_statement": "Operates strictly on local workspace configuration files.",
+      "disclaimer": "Generated tool files are build artifacts; operators must review policy changes."
+    },
+    {
+      "id": "cap_swarm_consensus",
+      "name": "Swarm & Multi-Model Consensus",
+      "audience": "Developer / SRE",
+      "mandatory_notice": true,
+      "instructions": "Use isolated worktrees and run `percipience gate` before merging AI-assisted changes.",
+      "privacy_statement": "Prompt payloads are never included in Control Center fleet telemetry.",
+      "disclaimer": "AI outputs are probabilistic and require human review before production merge."
+    },
+    {
+      "id": "cap_sandbox",
+      "name": "MicroVM Sandbox Execution",
+      "audience": "SRE / Security",
+      "mandatory_notice": true,
+      "instructions": "Run untrusted commands via `percipience sandbox exec`.",
+      "privacy_statement": "Ephemeral sandbox state is discarded after execution.",
+      "disclaimer": "Reduces blast radius without absolute warranty against host kernel zero-days."
+    },
+    {
+      "id": "cap_oidc_cbac",
+      "name": "OIDC & CBAC Workload Tokens",
+      "audience": "Security / Admin",
+      "mandatory_notice": true,
+      "instructions": "Mint short-lived workload tokens with `percipience oidc token` and bind tenant IAM trust policies.",
+      "privacy_statement": "Signing keys remain in operator-controlled enclaves or KMS.",
+      "disclaimer": "IAM scoping, audience checks, and key rotation remain tenant responsibilities."
+    },
+    {
+      "id": "cap_nblic_licensing",
+      "name": "Ed25519 .nblic Licensing & Seat Quotas",
+      "audience": "Tenant Admin",
+      "mandatory_notice": true,
+      "instructions": "Mint `.nblic` on SaaS `/onboarding`, import into Control Center, and bind nodes with `--license-file`.",
+      "privacy_statement": "Nodes verify licenses offline using only the Ed25519 public key.",
+      "disclaimer": "Expired or revoked licenses automatically downgrade entitlements to `plan_free`."
+    },
+    {
+      "id": "cap_fleet_control_center",
+      "name": "Fleet Heartbeats & Control Center (b)",
+      "audience": "Tenant Admin / SRE",
+      "mandatory_notice": true,
+      "instructions": "Run nodes with `--mode local --heartbeat-interval-secs 30` and monitor `/control-center`.",
+      "privacy_statement": "Zero-Source-Egress: transmits node metrics, savings totals, and Merkle commit counts only.",
+      "disclaimer": "Latest-snapshot ingestion; telemetry depends on reachability of `control_center_url`."
+    },
+    {
+      "id": "cap_saas_onboarding",
+      "name": "SaaS Onboarding & Provisioning (c)",
+      "audience": "Tenant Admin",
+      "mandatory_notice": true,
+      "instructions": "Create tenant accounts and mint `.nblic` licenses on `/onboarding`.",
+      "privacy_statement": "Stores organization name, admin email, tier, and minted license metadata.",
+      "disclaimer": "Provided AS IS under UCC § 2-316 without implied warranties."
+    },
+    {
+      "id": "cap_ide_plugins",
+      "name": "IntelliJ & VS Code IDE Plugins (a)",
+      "audience": "Developer",
+      "mandatory_notice": true,
+      "instructions": "Place `.nblic` in `.nb/keys/` to auto-adjust enabled IDE actions by tier.",
+      "privacy_statement": "IDE bundles include local `(a)` variant only and exclude `(b)` and `(c)`.",
+      "disclaimer": "Feature gating reflects local license state; verify expiry when offline."
+    },
+    {
+      "id": "cap_gatekeeper",
+      "name": "7-Stage Pre-Merge Gatekeeper",
+      "audience": "Developer / CI",
+      "mandatory_notice": true,
+      "instructions": "Execute `percipience gate` before merging changes.",
+      "privacy_statement": "Runs hermetically inside the local or CI workspace.",
+      "disclaimer": "Automated gate passes do not replace human architectural sign-off."
+    },
+    {
+      "id": "cap_persistence",
+      "name": "Cloud-Agnostic Substrate & Multi-Tenant Store",
+      "audience": "SRE / Infra",
+      "mandatory_notice": true,
+      "instructions": "Configure `PERCIPIENCE_DATABASE_URL` or `PERCIPIENCE_DATA_DIR` with `PERCIPIENCE_JWT_SECRET`.",
+      "privacy_statement": "All fleet queries and snapshots are strictly isolated by `tenant_id`.",
+      "disclaimer": "Backup cadence, TLS termination, and DR SLAs are operator responsibilities."
+    }
+  ]
+}

@@ -64,7 +64,8 @@ plan_dag:
       - CAP-37
       specs:
       - .nb/context/contracts/master_parent_framework_contract.yaml
-  successors: []
+  successors:
+  - ext_capability_compliance_documentation
   emits:
     capabilities:
     - commercial_packaging_multi_tier_provisioner_ed25519_license_minting
@@ -116,22 +117,22 @@ file_versions:
   concise:
     path: concise.md
     version: 1.1.0
-    last_modified: '2026-12-11'
-    content_hash: e2c0fd0a4c5b474c1a5df2e06beeb39acd7d0695c53801eabb93c5f081246551
-    line_count: 108
+    last_modified: '2026-12-19'
+    content_hash: 1d8459c5967e6a3b71fc356c4e83403e1fde971b4aa14d2f8e6eac6bb6ac5528
+    line_count: 147
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.1.0
-    last_modified: '2026-12-11'
-    content_hash: e076374d77cf9f2010bc711c29ac80cec4207293c55152b4333d608f38226a82
-    line_count: 336
+    last_modified: '2026-12-19'
+    content_hash: 007c73af3d77e210b692277d59e9e6fed5e0d981c1ead345ac9f620ed650c373
+    line_count: 364
     primary_purpose: Extended implementation guide with web architecture, commercial
       packager provisioner and multi-tenant isolation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-12-11'
+    last_modified: '2026-12-19'
     content_hash: 9dde005d0088aed98d556e951acc9801a185de094ec847d37b06b6d6fb348a45
     line_count: 28
     primary_purpose: Quick reference and navigation

@@ -63,6 +63,7 @@ plan_dag:
   - domain_saas_portal
   - domain_tiered_wheel_packaging
   - domain_vscode_plugin
+  - ext_capability_compliance_documentation
   - generic_multitenant_security_mesh
   - master_cloud_agnostic_infrastructure_substrate
   - master_enterprise_ui_design_system
@@ -176,29 +177,29 @@ file_versions:
   concise:
     path: concise.md
     version: 7.7.0
-    last_modified: '2026-12-11'
-    content_hash: cd4ef181d8ac9d6bf8f20a2594a4fa7117bc9af9a57071e524f32a91a584bb5c
-    line_count: 243
+    last_modified: '2026-12-19'
+    content_hash: d197aa10c98757c94a8d967b55284274a873a83e09364fcead76b036fd34fbbe
+    line_count: 265
     primary_purpose: Complete specification for agentic context with Phase 1 bootstrap
       tracking
   detailed:
     path: detailed.md
     version: 7.7.0
-    last_modified: '2026-12-11'
-    content_hash: 29d147ec59923497e8278c7765201bbcec4921223c5b93873320c698f4260414
-    line_count: 1787
+    last_modified: '2026-12-19'
+    content_hash: 053a8a7ff4a280396111d3e9b8c33a0abd9fa71b2a639addb10588b64a1f6d60
+    line_count: 1809
     primary_purpose: Extended implementation guide with complete capability breakdowns
   readme:
     path: README.md
     version: 7.7.0
-    last_modified: '2026-12-11'
+    last_modified: '2026-12-19'
     content_hash: 7732c8c2089950b86d588cd022cbfc3b931ea1707eb8f9d7dac6c45eab44318a
     line_count: 32
     primary_purpose: Quick reference and navigation
   phase1_checklist:
     path: ../PHASE_1_CAPABILITY_CHECKLIST.md
     version: 1.0.0
-    last_modified: '2026-12-11'
+    last_modified: '2026-12-19'
     content_hash: 41f4e78f14d1cca1d2e3edcb4f5f5bd8dc47b55a9c3db36353e6aa1676cceae7
     line_count: 335
     primary_purpose: Absolute implementation tracker for Phase 1-4 essential capabilities

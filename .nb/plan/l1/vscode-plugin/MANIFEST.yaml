@@ -93,21 +93,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-12-11'
-    content_hash: dd756215d34e07769b6e5a8cb97a1a38ea06bc454e5c42ba38ea27176d74769d
-    line_count: 103
+    last_modified: '2026-12-19'
+    content_hash: 49ab2fa6901cad757d114842b9e34f793feccc8af07cef1ce2d7a5c5c22f50fa
+    line_count: 125
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-12-11'
-    content_hash: 60c18f06ba73e1a2043f1cedd2dd69848f657f68e6094f0cc722732e96ba391b
-    line_count: 362
+    last_modified: '2026-12-19'
+    content_hash: 86ecadec55a5c610692ed7cd1f8729022a995b1030732384998587dadb4a125f
+    line_count: 384
     primary_purpose: Extended implementation guide with LSP 3.17 and Webview architecture
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-12-11'
+    last_modified: '2026-12-19'
     content_hash: 11bd6821c5138f2e1d34b1f726d63840bf63c6ec73ce70ba45233fac4d689b49
     line_count: 31
     primary_purpose: Quick reference and navigation

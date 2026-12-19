@@ -103,22 +103,22 @@ file_versions:
   concise:
     path: concise.md
     version: 1.3.0
-    last_modified: '2026-12-11'
-    content_hash: c9f24b2e4de61033061b9863651bcd44194d45547e534a58d24958113d42b2e5
-    line_count: 142
+    last_modified: '2026-12-19'
+    content_hash: 94b4bdcdbcf4a9ed3327a98534ad7a7ed9e7f5d6db45555bb88b7704a87492e3
+    line_count: 164
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.3.0
-    last_modified: '2026-12-11'
-    content_hash: 3d83f0bec4aaadaf517b0172da5fcafffc1be68005b9ec98c357c827b9c72efa
-    line_count: 662
+    last_modified: '2026-12-19'
+    content_hash: d2d724f6bdb2eb7993a3af5ecc63d120c8b94783baaa89fe0d43a030f5e8fcda
+    line_count: 684
     primary_purpose: Extended implementation guide with JetBrains SDK, PSI architecture,
       and Claude MCP integration
   readme:
     path: README.md
     version: 1.3.0
-    last_modified: '2026-12-11'
+    last_modified: '2026-12-19'
     content_hash: 9cc2489ac12ae2488c3a9c367d8d98464dd73e43fa22f8c4f3f5b87c158234e6
     line_count: 35
     primary_purpose: Quick reference and navigation

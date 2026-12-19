@@ -8,6 +8,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::Path;
 
+const COMPLIANCE_DOCS_JSON: &str =
+    include_str!("../../../portal/content/capability_legal_matrix.json");
+
 #[derive(Deserialize)]
 pub struct PiiMaskRequest {
     pub text: String,
@@ -242,4 +245,10 @@ pub async fn pii_mask_handler(Json(req): Json<PiiMaskRequest>) -> Json<Value> {
         "secret_redacted": redacted,
         "masked_value": masked.masked_value
     }))
+}
+
+pub async fn compliance_documentation_handler() -> Json<Value> {
+    let val: Value =
+        serde_json::from_str(COMPLIANCE_DOCS_JSON).unwrap_or_else(|_| json!({ "capabilities": [] }));
+    Json(val)
 }

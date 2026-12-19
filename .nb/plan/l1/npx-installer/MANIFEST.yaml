@@ -93,21 +93,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-12-11'
-    content_hash: f1a25ad7f7ea00cf5c70558c74a266fd1d87ffa235a5a5e9a95b6edfcea422af
-    line_count: 144
+    last_modified: '2026-12-19'
+    content_hash: 2d9d0eaeee9f2464f504bdde09eab2503976bbf9ec86c56dd8a6ecedd87c5931
+    line_count: 166
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-12-11'
-    content_hash: 614dc2a1db009a9940dc079f757b6076a15a76f5d9c3231e8d094a4334990acb
-    line_count: 385
+    last_modified: '2026-12-19'
+    content_hash: 00b3d23ee9f59f840cdd2197f7fb122b8b93da47bbb394bc3fc7ad7cd0b9c18d
+    line_count: 407
     primary_purpose: Extended implementation guide for npx distribution
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-12-11'
+    last_modified: '2026-12-19'
     content_hash: 1cfebddab0c8110e8d770f141da5512325dba87b2b4c0197c216580533e4951a
     line_count: 28
     primary_purpose: Quick reference and navigation

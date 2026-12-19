@@ -13,6 +13,7 @@
     onboarding: "SaaS Onboarding & Licensing (c)",
     capabilities: "Capabilities Matrix",
     comparison: "Multi-Agentic Code Generation Report",
+    "compliance-docs": "Capability Compliance & Disclaimers",
     governance: "Admin & Governance Console",
     operations: "Operations & FinOps Workspace",
   };
@@ -436,12 +437,15 @@
       const [overview, tiers, dag, audit, rulesync, tokens, parity, merkle, workflows] =
         await Promise.all(basePromises);
 
-      const [wsStatus, fleetNodes, caps, comps, report] = await Promise.all([
+      const [wsStatus, fleetNodes, caps, comps, report, complianceDocs] = await Promise.all([
         active.local ? fetchJson("/api/workspace/status").catch(() => null) : null,
         active.control_center ? fetchJson("/api/fleet/nodes").catch(() => null) : null,
         active.saas ? fetchJson("/api/capabilities").catch(() => null) : null,
         active.saas ? fetchJson("/api/comparatives").catch(() => null) : null,
         active.saas ? fetchJson("/api/reports/multi-agentic-comparison").catch(() => null) : null,
+        active.saas || active.control_center
+          ? fetchJson("/api/compliance/documentation").catch(() => null)
+          : null,
       ]);
 
       scheduleRender(() => {
@@ -475,6 +479,42 @@
         if (report) {
           document.getElementById("report-source-path").textContent = report.source_path;
           document.getElementById("report-content").innerHTML = renderMarkdown(report.markdown);
+        }
+        if (complianceDocs) {
+          const u = complianceDocs.undertakings || {};
+          const uGrid = document.getElementById("compliance-undertakings-grid");
+          if (uGrid) {
+            uGrid.innerHTML = [
+              ["Zero-Source-Egress Guarantee", u.zero_source_egress],
+              ["Latest-Snapshot Telemetry", u.snapshot_telemetry],
+              ["Asymmetric Ed25519 Licensing", u.asymmetric_licensing],
+              ["UCC § 2-316 Warranty Disclaimer", u.warranty_disclaimer],
+            ]
+              .map(
+                ([title, body]) => `<div class="card" style="padding:12px;">
+                  <strong>${escapeHtml(title)}</strong>
+                  <p style="margin:6px 0 0; color:var(--text-secondary); font-size:13px;">${escapeHtml(body || "")}</p>
+                </div>`
+              )
+              .join("");
+          }
+          const rows = complianceDocs.capabilities || [];
+          const tbody = document.getElementById("compliance-docs-tbody");
+          if (tbody) {
+            tbody.innerHTML = rows.length
+              ? rows
+                  .map(
+                    (c) => `<tr>
+                      <td><strong>${escapeHtml(c.name)}</strong></td>
+                      <td>${escapeHtml(c.audience)}</td>
+                      <td>${escapeHtml(c.instructions)}</td>
+                      <td>${escapeHtml(c.privacy_statement)}</td>
+                      <td>${escapeHtml(c.disclaimer)}</td>
+                    </tr>`
+                  )
+                  .join("")
+              : '<tr><td colspan="5">No compliance documentation entries found.</td></tr>';
+          }
         }
       });
     } catch (err) {
@@ -685,6 +725,8 @@
       ? "capabilities"
       : path === "/reports/multi-agentic-comparison"
       ? "comparison"
+      : path === "/compliance-docs"
+      ? "compliance-docs"
       : "showcase";
   setSurface(initialSurface, false);
   refreshAll();

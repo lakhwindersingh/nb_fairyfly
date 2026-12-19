@@ -131,6 +131,16 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
             .route("/api/saas/public-key", get(saas::public_key_handler));
     }
 
+    #[cfg(any(feature = "control-center", feature = "saas"))]
+    if mode.includes_control_center() || mode.includes_saas() {
+        router = router
+            .route("/compliance-docs", get(index_handler))
+            .route(
+                "/api/compliance/documentation",
+                get(api::compliance_documentation_handler),
+            );
+    }
+
     router.with_state(state)
 }
 
