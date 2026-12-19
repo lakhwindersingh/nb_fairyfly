@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { PercipienceDaemonClient } from '../ipc/daemonClient';
 import { DELIVERY_PIPELINES_REGISTRY } from '../providers/workflowTreeProvider';
+import { LicenseFeatureManager } from '../licensing/licenseFeatureManager';
 
 export interface TierEntitlements {
   tierId: string;
@@ -23,7 +24,8 @@ export class DashboardPanel {
   private constructor(
     panel: vscode.WebviewPanel,
     private readonly extensionUri: vscode.Uri,
-    private readonly daemonClient: PercipienceDaemonClient
+    private readonly daemonClient: PercipienceDaemonClient,
+    private readonly licenseManager?: LicenseFeatureManager
   ) {
     this.panel = panel;
     this.panel.webview.html = this.getHtmlForWebview();
@@ -59,7 +61,11 @@ export class DashboardPanel {
     );
   }
 
-  public static createOrShow(extensionUri: vscode.Uri, daemonClient: PercipienceDaemonClient) {
+  public static createOrShow(
+    extensionUri: vscode.Uri,
+    daemonClient: PercipienceDaemonClient,
+    licenseManager?: LicenseFeatureManager
+  ) {
     const column = vscode.window.activeTextEditor
       ? vscode.window.activeTextEditor.viewColumn
       : undefined;
@@ -79,11 +85,13 @@ export class DashboardPanel {
       }
     );
 
-    DashboardPanel.currentPanel = new DashboardPanel(panel, extensionUri, daemonClient);
+    DashboardPanel.currentPanel = new DashboardPanel(panel, extensionUri, daemonClient, licenseManager);
   }
 
   private resolveTier(): TierEntitlements {
-    const rawTier = process.env.PERCIPIENCE_PLAN || 'plan_free';
+    const rawTier = this.licenseManager
+      ? this.licenseManager.getCurrentFeatures().tier
+      : (process.env.PERCIPIENCE_PLAN || 'plan_free');
     const normalized = rawTier.toLowerCase();
 
     if (normalized.includes('enterprise') || normalized.includes('dedicated')) {

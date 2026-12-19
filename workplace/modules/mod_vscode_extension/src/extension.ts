@@ -36,7 +36,7 @@ export function activate(context: vscode.ExtensionContext) {
   // Register Commands
   context.subscriptions.push(
     vscode.commands.registerCommand('percipience.openDashboard', () => {
-      DashboardPanel.createOrShow(context.extensionUri, daemonClient);
+      DashboardPanel.createOrShow(context.extensionUri, daemonClient, licenseManager);
     }),
     vscode.commands.registerCommand('percipience.executeWorkflow', async () => {
       vscode.window.showInformationMessage('Executing Percipience Delivery Workflow...');
