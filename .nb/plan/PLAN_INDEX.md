@@ -138,7 +138,15 @@ organization_schema: "hierarchical_with_dual_format_and_canonical_v3_manifest"
 - **Concise Spec**: [l1/saas-portal-domain/concise.md](./l1/saas-portal-domain/concise.md)
 - **Detailed Guide**: [l1/saas-portal-domain/detailed.md](./l1/saas-portal-domain/detailed.md)
 - **Manifest**: [l1/saas-portal-domain/MANIFEST.yaml](./l1/saas-portal-domain/MANIFEST.yaml)
-- **Purpose**: Next.js 14 / Axum Rust modular web portal, RBAC & PostgreSQL RLS, FinOps token analytics, and interactive visual pipeline DAG & stage contract inspector drawer.
+- **Purpose**: Axum Rust modular web portal (`local` / `control-center` / `saas`), RBAC & multi-tenant persistence, FinOps token analytics, and interactive visual pipeline DAG & stage contract inspector drawer.
+
+### Percipience Capability Compliance Documentation Space
+- **ID**: `ext_capability_compliance_documentation`
+- **Location**: [l2/capability-compliance-documentation/](./l2/capability-compliance-documentation/)
+- **Concise Spec**: [l2/capability-compliance-documentation/concise.md](./l2/capability-compliance-documentation/concise.md)
+- **Detailed Guide**: [l2/capability-compliance-documentation/detailed.md](./l2/capability-compliance-documentation/detailed.md)
+- **Manifest**: [l2/capability-compliance-documentation/MANIFEST.yaml](./l2/capability-compliance-documentation/MANIFEST.yaml)
+- **Purpose**: Operational disclaimers, zero-source-egress undertakings, and UCC § 2-316 notices across all 52 `CAP-*` capabilities, served on SaaS `(c)` and Control Center `(b)` via `/compliance-docs`.
 
 ### NPX Instant Execution & Bootstrapping Space
 - **ID**: `domain_npx_installer`
