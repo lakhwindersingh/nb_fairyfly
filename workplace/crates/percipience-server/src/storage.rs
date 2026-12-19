@@ -180,6 +180,7 @@ impl TenantStore {
                     active_worktrees: node.active_worktrees,
                     tokens_saved_delta: node.total_tokens_saved,
                     gross_savings_usd_delta: node.total_gross_savings_usd,
+                    merkle_commits: node.merkle_commits,
                 };
                 let _ = fleet.ingest_heartbeat(pkt);
             }

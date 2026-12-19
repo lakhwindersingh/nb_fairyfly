@@ -44,10 +44,13 @@ pub struct HeartbeatPacket {
     pub cpu_load_pct: f32,
     pub mem_used_mb: u64,
     pub active_worktrees: u32,
-    /// Token savings realized since last heartbeat (for FinOps rollup).
+    /// Cumulative token savings reported by the node.
     pub tokens_saved_delta: u64,
-    /// Gross savings USD realized since last heartbeat.
+    /// Cumulative gross savings USD reported by the node.
     pub gross_savings_usd_delta: f64,
+    /// Total Merkle ledger commits recorded on the node.
+    #[serde(default)]
+    pub merkle_commits: u64,
 }
 
 // ─── Fleet node ───────────────────────────────────────────────────────────────
@@ -64,6 +67,8 @@ pub struct FleetNode {
     pub last_seen: DateTime<Utc>,
     pub total_tokens_saved: u64,
     pub total_gross_savings_usd: f64,
+    #[serde(default)]
+    pub merkle_commits: u64,
     pub active_worktrees: u32,
 }
 
@@ -78,6 +83,7 @@ impl FleetNode {
             last_seen: packet.timestamp,
             total_tokens_saved: packet.tokens_saved_delta,
             total_gross_savings_usd: packet.gross_savings_usd_delta,
+            merkle_commits: packet.merkle_commits,
             active_worktrees: packet.active_worktrees,
         }
     }
@@ -99,6 +105,8 @@ pub struct FleetReport {
     pub quarantined_nodes: usize,
     pub total_active_worktrees: u32,
     pub total_tokens_saved: u64,
+    #[serde(default)]
+    pub total_merkle_commits: u64,
     pub total_gross_savings_usd: f64,
     /// 15% performance fee (rev-share) across the fleet.
     pub total_rev_share_usd: f64,
@@ -131,13 +139,15 @@ impl FleetCoordinator {
         }
     }
 
-    /// Ingest a heartbeat from a node. Creates or updates the node record.
+    /// Ingest a heartbeat from a node. Creates or updates the node record
+    /// using latest-snapshot semantics (no per-health-check aggregation).
     pub fn ingest_heartbeat(&mut self, packet: HeartbeatPacket) -> Result<()> {
         let key = Self::node_key(&packet.tenant_id, &packet.node_id);
         if let Some(entry) = self.nodes.get_mut(&key) {
             entry.last_seen = packet.timestamp;
-            entry.total_tokens_saved += packet.tokens_saved_delta;
-            entry.total_gross_savings_usd += packet.gross_savings_usd_delta;
+            entry.total_tokens_saved = packet.tokens_saved_delta;
+            entry.total_gross_savings_usd = packet.gross_savings_usd_delta;
+            entry.merkle_commits = packet.merkle_commits;
             entry.active_worktrees = packet.active_worktrees;
             entry.license_id = packet.license_id;
             entry.status = FleetNodeStatus::Healthy;
@@ -176,6 +186,7 @@ impl FleetCoordinator {
 
         let total_worktrees: u32 = self.nodes.values().map(|n| n.active_worktrees).sum();
         let total_tokens: u64 = self.nodes.values().map(|n| n.total_tokens_saved).sum();
+        let total_merkle: u64 = self.nodes.values().map(|n| n.merkle_commits).sum();
         let gross_usd: f64 = self.nodes.values().map(|n| n.total_gross_savings_usd).sum();
         let rev_share = gross_usd * (self.rev_share_pct / 100.0);
         let net_usd = gross_usd - rev_share;
@@ -188,6 +199,7 @@ impl FleetCoordinator {
             quarantined_nodes: quarantined,
             total_active_worktrees: total_worktrees,
             total_tokens_saved: total_tokens,
+            total_merkle_commits: total_merkle,
             total_gross_savings_usd: gross_usd,
             total_rev_share_usd: rev_share,
             total_net_savings_usd: net_usd,
@@ -231,6 +243,7 @@ impl FleetCoordinator {
             .count();
         let total_worktrees: u32 = tenant_nodes.iter().map(|n| n.active_worktrees).sum();
         let total_tokens: u64 = tenant_nodes.iter().map(|n| n.total_tokens_saved).sum();
+        let total_merkle: u64 = tenant_nodes.iter().map(|n| n.merkle_commits).sum();
         let gross_usd: f64 = tenant_nodes.iter().map(|n| n.total_gross_savings_usd).sum();
         let rev_share = gross_usd * (self.rev_share_pct / 100.0);
         let net_usd = gross_usd - rev_share;
@@ -243,6 +256,7 @@ impl FleetCoordinator {
             quarantined_nodes: quarantined,
             total_active_worktrees: total_worktrees,
             total_tokens_saved: total_tokens,
+            total_merkle_commits: total_merkle,
             total_gross_savings_usd: gross_usd,
             total_rev_share_usd: rev_share,
             total_net_savings_usd: net_usd,
@@ -275,6 +289,7 @@ mod tests {
             active_worktrees: 2,
             tokens_saved_delta: tokens,
             gross_savings_usd_delta: usd,
+            merkle_commits: 42,
         }
     }
 
@@ -321,12 +336,14 @@ mod tests {
     }
 
     #[test]
-    fn cumulative_savings_accumulate_across_heartbeats() {
+    fn latest_heartbeat_replaces_snapshot_without_double_counting() {
         let mut coord = FleetCoordinator::new();
         coord.ingest_heartbeat(make_packet("node_01", 100_000, 0.30)).unwrap();
-        coord.ingest_heartbeat(make_packet("node_01", 50_000, 0.15)).unwrap();
+        coord.ingest_heartbeat(make_packet("node_01", 100_000, 0.30)).unwrap();
         let node = coord.nodes.get("node_01").unwrap();
-        assert_eq!(node.total_tokens_saved, 150_000);
+        assert_eq!(node.total_tokens_saved, 100_000);
+        assert!((node.total_gross_savings_usd - 0.30).abs() < 1e-9);
+        assert_eq!(node.merkle_commits, 42);
     }
 
     #[test]

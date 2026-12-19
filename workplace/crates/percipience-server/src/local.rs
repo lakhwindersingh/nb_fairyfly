@@ -27,8 +27,51 @@ fn verify_or_local(state: &AppState, req: &RemoteActionRequest, action: &str) ->
     }
 }
 
+fn read_local_token_savings() -> (u64, f64) {
+    let path = std::path::Path::new(".nb/context/ledger/token_savings_ledger.yaml");
+    if let Ok(content) = std::fs::read_to_string(path) {
+        if let Ok(yaml_val) = serde_yaml::from_str::<serde_yaml::Value>(&content) {
+            if let Some(summary) = yaml_val.get("summary") {
+                let tokens = summary
+                    .get("total_tokens_saved")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0);
+                let gross_usd = summary
+                    .get("total_gross_savings_usd")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0);
+                return (tokens, gross_usd);
+            }
+        }
+    }
+    (0, 0.0)
+}
+
+fn read_local_merkle_commits() -> u64 {
+    let path = std::path::Path::new(".nb/context/ledger/context_ledger.yaml");
+    if let Ok(content) = std::fs::read_to_string(path) {
+        if let Ok(yaml_val) = serde_yaml::from_str::<serde_yaml::Value>(&content) {
+            if let Some(seq) = yaml_val
+                .get("ledger_chain")
+                .or_else(|| yaml_val.get("blocks"))
+                .and_then(|b| b.as_sequence())
+            {
+                return seq.len() as u64;
+            }
+        }
+        // Fallback for ledgers with minor YAML formatting issues
+        return content
+            .lines()
+            .filter(|l| l.trim_start().starts_with("block_hash:"))
+            .count() as u64;
+    }
+    0
+}
+
 pub fn build_local_heartbeat(state: &AppState) -> HeartbeatPacket {
     let active_lic = state.active_license.lock().unwrap().clone();
+    let (tokens_saved, gross_savings_usd) = read_local_token_savings();
+    let merkle_commits = read_local_merkle_commits();
     HeartbeatPacket {
         node_id: state.config.node_id.clone(),
         hostname: std::env::var("HOSTNAME").unwrap_or_else(|_| "localhost".to_string()),
@@ -44,8 +87,9 @@ pub fn build_local_heartbeat(state: &AppState) -> HeartbeatPacket {
         cpu_load_pct: 12.5,
         mem_used_mb: 256,
         active_worktrees: 1,
-        tokens_saved_delta: 4200,
-        gross_savings_usd_delta: 0.0126,
+        tokens_saved_delta: tokens_saved,
+        gross_savings_usd_delta: gross_savings_usd,
+        merkle_commits,
     }
 }
 

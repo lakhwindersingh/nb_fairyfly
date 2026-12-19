@@ -654,6 +654,7 @@ mod tests {
             active_worktrees: 1,
             tokens_saved_delta: 8888,
             gross_savings_usd_delta: 0.025,
+            merkle_commits: 17,
         });
         store.save_tenant(&state1, "tenant_persist").unwrap();
 

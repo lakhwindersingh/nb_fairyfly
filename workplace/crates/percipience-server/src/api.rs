@@ -38,14 +38,12 @@ fn read_merkle_summary() -> Value {
     let path = Path::new(".nb/context/ledger/context_ledger.yaml");
     if let Ok(content) = std::fs::read_to_string(path) {
         if let Ok(yaml_val) = serde_yaml::from_str::<serde_yaml::Value>(&content) {
-            let blocks = yaml_val
-                .get("blocks")
-                .and_then(|b| b.as_sequence())
-                .map(|s| s.len())
-                .unwrap_or(0);
-            let latest_hash = yaml_val
-                .get("blocks")
-                .and_then(|b| b.as_sequence())
+            let seq = yaml_val
+                .get("ledger_chain")
+                .or_else(|| yaml_val.get("blocks"))
+                .and_then(|b| b.as_sequence());
+            let blocks = seq.map(|s| s.len()).unwrap_or(0);
+            let latest_hash = seq
                 .and_then(|s| s.last())
                 .and_then(|last| last.get("hash").or_else(|| last.get("block_hash")))
                 .and_then(|h| h.as_str())

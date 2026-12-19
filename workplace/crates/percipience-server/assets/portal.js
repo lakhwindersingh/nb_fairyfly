@@ -395,11 +395,12 @@
               <td><span class="badge badge-gain">${escapeHtml(n.status)}</span></td>
               <td class="tabular-nums">${n.active_worktrees}</td>
               <td class="tabular-nums">${Number(n.total_tokens_saved).toLocaleString()}</td>
+              <td class="tabular-nums">${Number(n.merkle_commits || 0).toLocaleString()}</td>
               <td class="tabular-nums">$${Number(n.total_gross_savings_usd).toFixed(4)}</td>
             </tr>`
           )
           .join("")
-      : `<tr><td colspan="7">${escapeHtml(emptyMsg)}</td></tr>`;
+      : `<tr><td colspan="8">${escapeHtml(emptyMsg)}</td></tr>`;
   }
 
   let initialSurfaceResolved = false;
