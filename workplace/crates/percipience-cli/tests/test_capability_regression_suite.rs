@@ -236,10 +236,58 @@ async fn cap_13_zero_overhead_dual_mode_architecture_and_cloud_saas_portal() {
 
 #[test]
 fn cap_14_proprietary_ip_packaging_and_ram_enclave_sealing_nbpack() {
-    let bundle = PackagerProvisioner::assemble_bundle(CommercialTier::Business, "tenant_cap14")
+    // 1. Tier entitlement matrix: Free/Team cannot seal .nbpack; Business/Enterprise can.
+    let free = PackagerProvisioner::assemble_bundle(CommercialTier::Free, "tenant_free")
+        .expect("assemble free bundle");
+    assert_eq!(free["allows_sealed_nbpack"], false);
+
+    let team = PackagerProvisioner::assemble_bundle(CommercialTier::Team, "tenant_team")
+        .expect("assemble team bundle");
+    assert_eq!(team["allows_sealed_nbpack"], false);
+
+    let biz = PackagerProvisioner::assemble_bundle(CommercialTier::Business, "tenant_cap14")
         .expect("assemble business bundle");
-    assert_eq!(bundle["tier"], "Business");
-    assert_eq!(bundle["allows_sealed_nbpack"], true);
+    assert_eq!(biz["tier"], "Business");
+    assert_eq!(biz["allows_sealed_nbpack"], true);
+
+    let ent = PackagerProvisioner::assemble_bundle(CommercialTier::Enterprise, "tenant_ent")
+        .expect("assemble enterprise bundle");
+    assert_eq!(ent["allows_sealed_nbpack"], true);
+
+    // 2. Instruction set & portal mounting documentation must exist.
+    let root = repo_root();
+    let guide = std::fs::read_to_string(
+        root.join("workplace/docs/guides/cap_14_nbpack_sealed_plans_guide.md"),
+    )
+    .expect("CAP-14 guide exists");
+    assert!(guide.contains("--in-memory-only"));
+    assert!(guide.contains("percipience layer pack"));
+    assert!(guide.contains("percipience layer apply"));
+
+    // 3. CLI `layer pack` must reject Free tier and succeed on Enterprise tier,
+    //    and `layer apply --in-memory-only` must mount cleanly.
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let denied = std::process::Command::new(bin)
+        .args(["layer", "pack", "--plan", "domain_sample", "--output", "/tmp/test.nbpack"])
+        .env("PERCIPIENCE_PLAN", "plan_free")
+        .output()
+        .expect("run percipience layer pack free");
+    assert!(!denied.status.success(), "Free tier must be denied .nbpack sealing");
+
+    let packed = std::process::Command::new(bin)
+        .args(["layer", "pack", "--plan", "domain_sample", "--output", "/tmp/test.nbpack"])
+        .env("PERCIPIENCE_PLAN", "plan_enterprise")
+        .output()
+        .expect("run percipience layer pack enterprise");
+    assert!(packed.status.success(), "Enterprise tier must seal .nbpack");
+
+    let mounted = std::process::Command::new(bin)
+        .args(["layer", "apply", "--pack", "/tmp/test.nbpack", "--in-memory-only"])
+        .output()
+        .expect("run percipience layer apply --in-memory-only");
+    assert!(mounted.status.success(), "RAM enclave mount must succeed");
+    let stdout = String::from_utf8_lossy(&mounted.stdout);
+    assert!(stdout.contains("in_memory_only: true"));
 }
 
 #[test]

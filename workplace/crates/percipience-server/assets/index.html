@@ -247,6 +247,81 @@
             </article>
           </div>
         </div>
+
+        <!-- Governed SDLC vs. Vibe-Coded Solutions -->
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Governed SDLC vs. Vibe-Coded Solutions</h2>
+            <span class="badge badge-accent">DETERMINISTIC ENGINEERING LIFECYCLE</span>
+          </div>
+          <p style="margin:8px 0 12px; color:var(--text-secondary); max-width:88ch;">
+            Ad-hoc &ldquo;vibe coding&rdquo; optimizes for first-draft speed at the cost of compounding architectural rot, undocumented side effects, and fragile rewrites.
+            Percipience replaces prompt-and-pray generation with a <strong>Governed SDLC</strong> so codebases stay clean, extensible, and production-safe from day one through year five.
+          </p>
+          <div class="grid-2">
+            <article class="card">
+              <span class="badge badge-gain">MAINTAINABILITY</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Zero Architectural Rot</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                Quad-Space boundaries, Tree-Sitter AST skeletons, and autonomous living documentation keep module contracts explicit and readable &mdash; avoiding the duplicated helpers and dead-code sprawl typical of vibe-coded repos.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge badge-accent">FEATURE ADDITIONS</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Composable Plan DAGs</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                New features layer cleanly onto existing <code>master</code> &rarr; <code>l1</code> &rarr; <code>l2</code> plans. Predecessor contracts and wire schemas are resolved before code is generated, preventing conflicting assumptions across modules.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge badge-gain">CODE ENHANCEMENT</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Regression-Proof Refactoring</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                Every enhancement passes the 7-stage pre-merge gatekeeper (AST syntax, wire contracts, invariant tests, red-team security, docs sync, Rulesync parity, and 6-vector semantic parity) with bounded self-healing and surgical rollback.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge badge-accent">TEAM CONTINUITY</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Shared Truth Across 15 AI Tools</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                Rulesync (<code>CAP-37</code>) and the SHA-256 Merkle ledger (<code>CAP-08</code>) ensure any developer or agent picking up the repo months later inherits verified rules, decisions, and full requirements traceability.
+              </p>
+            </article>
+          </div>
+          <div class="table-wrap" style="margin-top: 12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Engineering Dimension</th>
+                  <th>Vibe-Coded Solutions</th>
+                  <th>Percipience Governed SDLC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Maintainability</strong></td>
+                  <td>Prompt-driven patches accumulate hidden coupling &amp; duplicated logic</td>
+                  <td>Contract-first AST context + Quad-Space modularity + living docs sync</td>
+                </tr>
+                <tr>
+                  <td><strong>Feature Additions</strong></td>
+                  <td>Each new prompt risks breaking undocumented assumptions</td>
+                  <td>Layerable Plan DAG resolves predecessors &amp; emitted specs deterministically</td>
+                </tr>
+                <tr>
+                  <td><strong>Code Enhancement</strong></td>
+                  <td>Manual debugging loops with silent regressions</td>
+                  <td>7-stage gatekeeper + bounded TDD self-healing + surgical rollback</td>
+                </tr>
+                <tr>
+                  <td><strong>Compliance &amp; Audit</strong></td>
+                  <td>No provenance of why or how code changed</td>
+                  <td>Tamper-evident SHA-256 Merkle DAG &amp; zero-source-egress telemetry</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- Surface A2: Industry Solution Comparison & Benchmarks -->
@@ -384,6 +459,45 @@ python3 .nb/plan/scripts/validate_dag.py</pre>
 .nb/bin/percipience plan evaluate --target domain_sample_feature --tier free --enforce
 .nb/bin/percipience plan implement domain_sample_feature
 .nb/bin/percipience gate</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Sealed <code>.nbpack</code> Plans &amp; RAM Enclave Mounting (CAP-14)</h2>
+            <span class="badge badge-accent">BUSINESS+ · ZERO PLAINTEXT EGRESS</span>
+          </div>
+          <p style="margin:8px 0 12px; color:var(--text-secondary); max-width:88ch;">
+            Compile proprietary layerable plans into cryptographically sealed <code>.nbpack</code> envelopes and mount them strictly inside a volatile RAM enclave (<code>--in-memory-only</code>) so sensitive architecture specs never touch contractor or CI runner disks in plaintext.
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <span class="badge badge-accent">HOW TO PACK &amp; MOUNT SEALED PLANS</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">1. Seal &amp; 2. Mount In-Memory Only</h3>
+              <pre class="mono-box" style="margin:0;"># 1. Verify DAG &amp; seal plan into .nbpack (Business / Enterprise)
+python3 .nb/plan/scripts/validate_dag.py
+.nb/bin/percipience layer pack \
+  --plan domain_proprietary_core \
+  --output dist/domain_proprietary_core.nbpack
+
+# 2. Mount &amp; apply sealed plan inside RAM enclave (no disk plaintext)
+.nb/bin/percipience layer apply \
+  --pack dist/domain_proprietary_core.nbpack \
+  --in-memory-only
+
+# 3. Verify 7-stage gatekeeper &amp; Merkle seal
+.nb/bin/percipience gate &amp;&amp; .nb/bin/percipience audit</pre>
+            </div>
+            <div class="card">
+              <span class="badge badge-gain">BENEFITS OF SEALED .NBPACK PLANS</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Why Enterprises Seal Plan Layers</h3>
+              <ul style="margin:6px 0 0; padding-left:18px; color:var(--text-secondary); font-size:13px; display:flex; flex-direction:column; gap:6px;">
+                <li><strong>Zero Plaintext Disk Egress:</strong> Proprietary specifications, prompts, and invariants stay encrypted on disk and decrypt only inside RAM.</li>
+                <li><strong>Safe Partner &amp; CI Distribution:</strong> Share executable plan layers with external teams or ephemeral runners without exposing raw <code>.nb/plan/</code> markdown.</li>
+                <li><strong>Deterministic Tier Gating:</strong> <code>Free</code> and <code>Team</code> tiers are blocked from exporting or sealing <code>.nbpack</code> bundles (<code>allows_sealed_nbpack</code>).</li>
+                <li><strong>Merkle Provenance &amp; DAG Parity:</strong> Sealed layers resolve in the topological DAG and seal SHA-256 Merkle audit blocks identically to local plans.</li>
+              </ul>
             </div>
           </div>
         </div>
