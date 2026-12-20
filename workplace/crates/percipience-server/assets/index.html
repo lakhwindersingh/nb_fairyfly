@@ -854,6 +854,61 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
         </div>
 
         <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Regulatory, Privacy &amp; Cryptographic Controls</h2>
+            <span class="badge badge-gain">ZERO-SOURCE-EGRESS VERIFIED</span>
+          </div>
+          <div class="grid-3" style="margin-top: 12px;">
+            <article class="card">
+              <span class="badge badge-accent">SOC 2 · MULTI-TENANT</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Tenant Isolation &amp; Zero-Trust IAM</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                Control Center enforces strict <code>tenant_id</code> isolation across JWT claims, ReBAC/RBAC permission gates, and persistent storage. Heartbeats transmit metadata metrics only — proprietary source code never leaves local workspaces.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge badge-gain">GDPR · CAP-38 PII VAULT</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">In-Memory PII &amp; Secret Sanitization</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                4-tier sensitivity classification (<code>Level1Public</code> to <code>Level4RestrictedPii</code>) and format-preserving secret masking (<code>[REDACTED_FPE_TOKEN]</code>) sanitize prompts and telemetry before model or network egress.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge badge-accent">SEC 17a-4 · CAP-08 / CAP-23</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Tamper-Evident Merkle &amp; Ed25519</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                Every gatekeeper run seals a SHA-256 Merkle block in <code>.nb/context/ledger/context_ledger.yaml</code>, while asymmetric Ed25519 <code>.nblic</code> licenses verify offline without shared secrets.
+              </p>
+            </article>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Legal Warranties, Shared Responsibility &amp; Audit Artifacts</h2>
+            <span class="badge badge-warn">UCC § 2-316 · v1.0.0</span>
+          </div>
+          <div class="grid-2" style="margin-top: 12px;">
+            <article class="card">
+              <h3 style="margin:0 0 4px; font-size:15px;">Software &ldquo;AS IS&rdquo; &amp; Human-in-the-Loop</h3>
+              <p style="margin:0; color:var(--text-secondary); font-size:13px;">
+                Provided &ldquo;AS IS&rdquo; without implied warranties under UCC &sect; 2-316. Deterministic AST pruning, 7-stage gatekeepers, and bounded TDD self-healing reduce drift, but human engineering review remains mandatory prior to production release.
+              </p>
+            </article>
+            <article class="card">
+              <h3 style="margin:0 0 4px; font-size:15px;">Machine-Readable Compliance Endpoints</h3>
+              <p style="margin:0 0 8px; color:var(--text-secondary); font-size:13px;">
+                Integrate Percipience compliance metadata directly into GRC workflows or download the signed Markdown compendium:
+              </p>
+              <div class="toolbar-group">
+                <a class="btn" href="/api/compliance/documentation" target="_blank" rel="noopener">View JSON Catalog</a>
+                <a class="btn btn-primary" href="/api/compliance/documentation/markdown" download="CAPABILITY_COMPLIANCE_DISCLAIMERS_MASTER.md">Download Markdown</a>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
           <h2 style="margin:0; font-size:18px;">Subsystem Compliance &amp; Disclaimer Matrix</h2>
           <div class="table-wrap" style="margin-top: 12px;">
             <table class="data-table">
@@ -969,6 +1024,40 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
           </div>
         </div>
       </section>
+
+      <!-- SaaS Portal Footer with Document Links -->
+      <footer class="portal-footer" data-variant="saas" aria-label="Portal Footer">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <div class="brand" style="padding:0;">
+              <div class="brand-mark" aria-hidden="true">NB</div>
+              <div class="brand-text" style="font-size:15px;">Neutron Binary Percipience</div>
+            </div>
+            <p style="margin:8px 0 0; color:var(--text-secondary); font-size:12px; max-width:36ch;">
+              Pure-Rust Context Engineering OS &amp; Deterministic Multi-Agent SDLC Runtime. Zero-source-egress telemetry, Ed25519 licensing, and SHA-256 Merkle provenance.
+            </p>
+          </div>
+          <div class="footer-col">
+            <div class="footer-heading">Platform</div>
+            <a class="footer-link" href="/">Overview</a>
+            <a class="footer-link" href="/compare">Compare Solutions</a>
+            <a class="footer-link" href="/capabilities">52 Capabilities</a>
+            <a class="footer-link" href="/get-started">Get Started &amp; .nbpack Guide</a>
+            <a class="footer-link" href="/onboarding">Pricing &amp; Onboarding</a>
+          </div>
+          <div class="footer-col">
+            <div class="footer-heading">Documents &amp; Reports</div>
+            <a class="footer-link" href="/reports/multi-agentic-comparison">Multi-Agentic Architecture Report</a>
+            <a class="footer-link" href="/compliance-docs">Capability Compliance &amp; Disclaimers</a>
+            <a class="footer-link" href="/api/compliance/documentation/markdown" download="CAPABILITY_COMPLIANCE_DISCLAIMERS_MASTER.md">Compliance Compendium (Markdown)</a>
+            <a class="footer-link" href="/api/compliance/documentation" target="_blank" rel="noopener">Compliance Catalog (JSON)</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>&copy; 2026 Neutron Binary &middot; Percipience Platform v3.1.0</span>
+          <span class="tabular-nums">Axum / Tokio &middot; Zero-Source-Egress &middot; UCC &sect; 2-316</span>
+        </div>
+      </footer>
     </main>
   </div>
 
