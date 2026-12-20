@@ -6,6 +6,10 @@
    - Tabular numerics, Collapsible Chrome Shell, Rule-of-3 tabs, WCAG 2.5.5
    ========================================================================== */
 
+[hidden] {
+  display: none !important;
+}
+
 :root {
   color-scheme: light;
 

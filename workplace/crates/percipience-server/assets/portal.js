@@ -48,6 +48,16 @@
     }
   }
 
+  let lastActiveSurfaces = { local: false, control_center: false, saas: false };
+
+  function syncKpiStripVisibility(surface) {
+    const kpi = document.getElementById("kpi-pulse-strip");
+    if (!kpi) return;
+    const variantOk = Boolean(lastActiveSurfaces.local || lastActiveSurfaces.control_center);
+    const surfaceOk = ["workspace", "control-center", "governance", "operations"].includes(surface);
+    kpi.hidden = !(variantOk && surfaceOk);
+  }
+
   function setSurface(surface, broadcast = true) {
     SHELL.setAttribute("data-surface", surface);
     BREADCRUMB.textContent = SURFACE_TITLES[surface] || surface;
@@ -60,6 +70,7 @@
     document.querySelectorAll("[data-surface-panel]").forEach((panel) => {
       panel.hidden = panel.getAttribute("data-surface-panel") !== surface;
     });
+    syncKpiStripVisibility(surface);
     if (broadcast && channel) {
       channel.postMessage({ type: "surface", surface });
     }
@@ -584,9 +595,11 @@
     try {
       const modeInfo = await fetchJson("/api/portal/mode");
       const active = modeInfo.active_surfaces || {};
+      lastActiveSurfaces = active;
       document.querySelectorAll("[data-variant]").forEach((el) => {
         el.hidden = !isVariantAllowed(el.getAttribute("data-variant"), active);
       });
+      syncKpiStripVisibility(SHELL.getAttribute("data-surface") || "");
 
       if (!initialSurfaceResolved) {
         initialSurfaceResolved = true;
