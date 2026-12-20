@@ -127,6 +127,18 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
             .route("/api/saas/accounts", get(saas::list_accounts_handler))
             .route("/api/saas/accounts", post(saas::create_account_handler))
             .route(
+                "/api/saas/payments/checkout",
+                post(saas::checkout_payment_handler),
+            )
+            .route(
+                "/api/saas/payments/confirm",
+                post(saas::confirm_payment_handler),
+            )
+            .route(
+                "/api/saas/payments/status",
+                get(saas::list_payments_handler),
+            )
+            .route(
                 "/api/saas/subscriptions",
                 get(saas::list_subscriptions_handler),
             )
@@ -348,6 +360,68 @@ mod tests {
     }
 
     #[cfg(feature = "saas")]
+    async fn test_issue_jwt(app: &Router, tenant_id: &str, role: &str) -> String {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/auth/token")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        serde_json::json!({ "sub": "test_admin@percipience.dev", "tenant_id": tenant_id, "role": role }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::CREATED);
+        let v: serde_json::Value =
+            serde_json::from_slice(&to_bytes(res.into_body(), usize::MAX).await.unwrap()).unwrap();
+        v["access_token"].as_str().unwrap().to_string()
+    }
+
+    #[cfg(feature = "saas")]
+    async fn test_pay_for_tier(app: &Router, jwt: &str, tenant_id: &str, tier: &str, cycle: &str) -> String {
+        let co = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/payments/checkout")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
+                    .body(Body::from(
+                        serde_json::json!({ "tenant_id": tenant_id, "payer_email": "billing@acme.io", "tier": tier, "billing_cycle": cycle }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(co.status(), StatusCode::CREATED);
+        let co_v: serde_json::Value =
+            serde_json::from_slice(&to_bytes(co.into_body(), usize::MAX).await.unwrap()).unwrap();
+        let pid = co_v["payment"]["payment_id"].as_str().unwrap().to_string();
+        let cf = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/payments/confirm")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
+                    .body(Body::from(
+                        serde_json::json!({ "payment_id": pid, "payment_method_token": "pm_test_visa", "card_last4": "4242" }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cf.status(), StatusCode::OK);
+        pid
+    }
+
+    #[cfg(feature = "saas")]
     #[tokio::test]
     async fn test_saas_account_and_license_lifecycle() {
         let app = create_router_with_config(PortalConfig {
@@ -355,7 +429,8 @@ mod tests {
             ..Default::default()
         });
 
-        let acct = app
+        // 1. Unauthenticated onboarding & minting must be rejected (401)
+        let unauth = app
             .clone()
             .oneshot(
                 Request::builder()
@@ -364,6 +439,44 @@ mod tests {
                     .header(header::CONTENT_TYPE, "application/json")
                     .body(Body::from(
                         r#"{"org_name":"Acme Fintech","admin_email":"ops@acme.io","tier":"enterprise"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauth.status(), StatusCode::UNAUTHORIZED);
+
+        // 2. Authenticated without payment must be rejected (402 Payment Required)
+        let jwt = test_issue_jwt(&app, "*", "platform_admin").await;
+        let unpaid = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/accounts")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
+                    .body(Body::from(
+                        r#"{"org_name":"Acme Fintech","admin_email":"ops@acme.io","tier":"enterprise"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unpaid.status(), StatusCode::PAYMENT_REQUIRED);
+
+        // 3. Complete payment gateway checkout + confirm, then onboard & mint
+        let payment_id = test_pay_for_tier(&app, &jwt, "tenant_acme_fintech", "enterprise", "monthly").await;
+        let acct = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/saas/accounts")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
+                    .body(Body::from(
+                        serde_json::json!({"org_name":"Acme Fintech","admin_email":"ops@acme.io","tier":"enterprise","payment_id":payment_id}).to_string(),
                     ))
                     .unwrap(),
             )
@@ -378,6 +491,7 @@ mod tests {
                     .method("POST")
                     .uri("/api/saas/licenses/mint")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(
                         r#"{"tenant_id":"tenant_acme_fintech","tier":"enterprise"}"#,
                     ))
@@ -406,6 +520,7 @@ mod tests {
         });
 
         // 1. (c) Mint licenses for tenant_alpha (free => 1 seat) and tenant_beta (team => 15 seats)
+        let jwt = test_issue_jwt(&saas_app, "*", "platform_admin").await;
         let mint_a = saas_app
             .clone()
             .oneshot(
@@ -413,6 +528,7 @@ mod tests {
                     .method("POST")
                     .uri("/api/saas/licenses/mint")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(
                         r#"{"tenant_id":"tenant_alpha","tier":"free","control_center_url":"http://127.0.0.1:3100"}"#,
                     ))
@@ -427,14 +543,16 @@ mod tests {
         .unwrap();
         let lic_a_str = serde_json::to_string(&lic_a_json["license"]).unwrap();
 
+        let pay_b = test_pay_for_tier(&saas_app, &jwt, "tenant_beta", "team", "monthly").await;
         let mint_b = saas_app
             .oneshot(
                 Request::builder()
                     .method("POST")
                     .uri("/api/saas/licenses/mint")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(
-                        r#"{"tenant_id":"tenant_beta","tier":"team","control_center_url":"http://127.0.0.1:3100"}"#,
+                        serde_json::json!({"tenant_id":"tenant_beta","tier":"team","control_center_url":"http://127.0.0.1:3100","payment_id":pay_b}).to_string(),
                     ))
                     .unwrap(),
             )
@@ -589,14 +707,17 @@ mod tests {
             ..Default::default()
         });
 
+        let jwt = test_issue_jwt(&saas_app, "*", "platform_admin").await;
+        let pay_cold = test_pay_for_tier(&saas_app, &jwt, "tenant_cold", "enterprise", "yearly").await;
         let mint = saas_app
             .oneshot(
                 Request::builder()
                     .method("POST")
                     .uri("/api/saas/licenses/mint")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(
-                        r#"{"tenant_id":"tenant_cold","tier":"enterprise","control_center_url":"https://cc.test"}"#,
+                        serde_json::json!({"tenant_id":"tenant_cold","tier":"enterprise","control_center_url":"https://cc.test","payment_id":pay_cold}).to_string(),
                     ))
                     .unwrap(),
             )
@@ -794,6 +915,8 @@ mod tests {
             mode: PortalMode::Saas,
             ..Default::default()
         });
+        let jwt = test_issue_jwt(&app, "*", "platform_admin").await;
+        let pay_sub = test_pay_for_tier(&app, &jwt, "tenant_sub_co", "team", "yearly").await;
         let create_res = app
             .clone()
             .oneshot(
@@ -801,8 +924,9 @@ mod tests {
                     .method("POST")
                     .uri("/api/saas/accounts")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(
-                        r#"{"org_name":"Sub Co","admin_email":"billing@sub.io","tier":"team","billing_cycle":"yearly","accepted_compliance_version":"1.0.0"}"#,
+                        serde_json::json!({"org_name":"Sub Co","admin_email":"billing@sub.io","tier":"team","billing_cycle":"yearly","accepted_compliance_version":"1.0.0","payment_id":pay_sub}).to_string(),
                     ))
                     .unwrap(),
             )
@@ -818,6 +942,7 @@ mod tests {
         assert_eq!(create_json["subscription"]["billed_amount_usd"], 14390.4);
         assert_eq!(create_json["account"]["accepted_compliance_version"], "1.0.0");
 
+        let _pay_biz = test_pay_for_tier(&app, &jwt, "tenant_sub_co", "business", "monthly").await;
         let switch_res = app
             .clone()
             .oneshot(
@@ -825,6 +950,7 @@ mod tests {
                     .method("POST")
                     .uri("/api/saas/subscriptions")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(
                         r#"{"tenant_id":"tenant_sub_co","tier":"business","billing_cycle":"monthly"}"#,
                     ))
@@ -847,6 +973,7 @@ mod tests {
                     .method("POST")
                     .uri("/api/saas/subscriptions/cancel")
                     .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, format!("Bearer {jwt}"))
                     .body(Body::from(r#"{"tenant_id":"tenant_sub_co"}"#))
                     .unwrap(),
             )

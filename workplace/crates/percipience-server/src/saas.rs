@@ -1,9 +1,11 @@
+use crate::auth;
 use crate::state::{
-    AppState, BillingCycle, MintedLicense, SaasAccount, SubscriptionStatus, TenantSubscription,
+    AppState, BillingCycle, MintedLicense, PaymentReceipt, PaymentStatus, SaasAccount,
+    SubscriptionStatus, TenantSubscription,
 };
 use axum::{
     extract::{Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     Json,
 };
 use chrono::Utc;
@@ -30,6 +32,28 @@ pub struct CreateAccountRequest {
     pub control_center_url: Option<String>,
     #[serde(default)]
     pub accepted_compliance_version: Option<String>,
+    #[serde(default)]
+    pub payment_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct CheckoutPaymentRequest {
+    #[serde(default)]
+    pub tenant_id: String,
+    pub payer_email: String,
+    #[serde(default = "default_tier")]
+    pub tier: String,
+    #[serde(default = "default_billing_cycle")]
+    pub billing_cycle: String,
+}
+
+#[derive(Deserialize)]
+pub struct ConfirmPaymentRequest {
+    pub payment_id: String,
+    #[serde(default)]
+    pub payment_method_token: String,
+    #[serde(default)]
+    pub card_last4: Option<String>,
 }
 
 fn default_tier() -> String {
@@ -178,6 +202,8 @@ pub struct MintLicenseRequest {
     #[serde(default = "default_tier")]
     pub tier: String,
     pub control_center_url: Option<String>,
+    #[serde(default)]
+    pub payment_id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -205,15 +231,151 @@ pub async fn multi_agentic_report_handler() -> Json<Value> {
     }))
 }
 
-pub async fn list_accounts_handler(State(state): State<AppState>) -> Json<Value> {
-    let accounts = state.saas_accounts.lock().unwrap().clone();
-    Json(json!({ "accounts": accounts }))
+pub async fn list_accounts_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let ctx = auth::require_authenticated_user(&state, &headers, None)?;
+    let accounts: Vec<SaasAccount> = state
+        .saas_accounts
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|a| {
+            ctx.role == "platform_admin"
+                || ctx.tenant_id.as_deref() == Some("*")
+                || ctx.tenant_id.as_deref() == Some(&a.tenant_id)
+        })
+        .cloned()
+        .collect();
+    Ok(Json(json!({ "accounts": accounts })))
+}
+
+fn verify_paid_receipt(
+    state: &AppState,
+    payment_id: Option<&str>,
+    expected_tier: &str,
+    tenant_id: Option<&str>,
+) -> Result<Option<String>, (StatusCode, Json<Value>)> {
+    if expected_tier == "plan_free" {
+        return Ok(payment_id.map(str::to_string));
+    }
+    let payments = state.saas_payments.lock().unwrap();
+    if let Some(pid) = payment_id {
+        if let Some(rec) = payments.iter().find(|p| p.payment_id == pid) {
+            if rec.status == PaymentStatus::Paid && rec.tier == expected_tier {
+                return Ok(Some(rec.payment_id.clone()));
+            }
+        }
+    }
+    if let Some(tid) = tenant_id {
+        if let Some(rec) = payments
+            .iter()
+            .find(|p| p.tenant_id == tid && p.status == PaymentStatus::Paid && p.tier == expected_tier)
+        {
+            return Ok(Some(rec.payment_id.clone()));
+        }
+    }
+    Err((
+        StatusCode::PAYMENT_REQUIRED,
+        Json(json!({
+            "error": "PAYMENT_REQUIRED",
+            "detail": format!("Verified payment required for '{}' before onboarding or minting license.", expected_tier)
+        })),
+    ))
+}
+
+pub async fn checkout_payment_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<CheckoutPaymentRequest>,
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, None)?;
+    let tier = CommercialTier::parse_str(&req.tier);
+    let cycle = BillingCycle::parse_str(&req.billing_cycle);
+    let (_, _, _, amount_usd) = compute_subscription_pricing(&tier, cycle);
+    let tier_id = format!("plan_{}", tier.as_str());
+    let provider = if std::env::var("STRIPE_SECRET_KEY").is_ok() {
+        "stripe".to_string()
+    } else {
+        "percipience_pay_sandbox".to_string()
+    };
+    let now = Utc::now();
+    let is_free = amount_usd <= 0.0;
+    let receipt = PaymentReceipt {
+        payment_id: format!("pay_{}", &Uuid::new_v4().to_string()[..12]),
+        tenant_id: req.tenant_id,
+        payer_email: req.payer_email,
+        tier: tier_id,
+        billing_cycle: cycle,
+        amount_usd,
+        currency: "USD".to_string(),
+        provider,
+        status: if is_free {
+            PaymentStatus::Paid
+        } else {
+            PaymentStatus::Pending
+        },
+        last4: None,
+        created_at: now,
+        paid_at: if is_free { Some(now) } else { None },
+    };
+    state.saas_payments.lock().unwrap().push(receipt.clone());
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "payment": receipt,
+            "client_secret": format!("nbpay_sec_{}", receipt.payment_id),
+        })),
+    ))
+}
+
+pub async fn confirm_payment_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<ConfirmPaymentRequest>,
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, None)?;
+    if req.payment_method_token.trim().is_empty() && req.card_last4.as_deref().unwrap_or("").is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "PAYMENT_METHOD_REQUIRED" })),
+        ));
+    }
+    let mut payments = state.saas_payments.lock().unwrap();
+    let Some(rec) = payments.iter_mut().find(|p| p.payment_id == req.payment_id) else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "PAYMENT_NOT_FOUND" })),
+        ));
+    };
+    rec.status = PaymentStatus::Paid;
+    rec.paid_at = Some(Utc::now());
+    rec.last4 = req.card_last4.or_else(|| Some("4242".to_string()));
+    let confirmed = rec.clone();
+    drop(payments);
+    state.record_event(
+        "saas",
+        "payment_confirmed",
+        format!("Confirmed payment '{}' (${:.2} {})", confirmed.payment_id, confirmed.amount_usd, confirmed.tier),
+    );
+    Ok((StatusCode::OK, Json(json!({ "payment": confirmed }))))
+}
+
+pub async fn list_payments_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, None)?;
+    let payments = state.saas_payments.lock().unwrap().clone();
+    Ok(Json(json!({ "payments": payments })))
 }
 
 pub async fn create_account_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<CreateAccountRequest>,
-) -> (StatusCode, Json<Value>) {
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
     let slug: String = req
         .org_name
         .to_ascii_lowercase()
@@ -221,6 +383,13 @@ pub async fn create_account_handler(
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
     let tenant_id = format!("tenant_{}", slug.trim_matches('_'));
+    let _ctx = auth::require_authenticated_user(&state, &headers, Some(&tenant_id))?;
+
+    let tier = CommercialTier::parse_str(&req.tier);
+    let tier_id = format!("plan_{}", tier.as_str());
+    let verified_payment_id =
+        verify_paid_receipt(&state, req.payment_id.as_deref(), &tier_id, Some(&tenant_id))?;
+
     let cc_url = req
         .control_center_url
         .unwrap_or_else(|| "http://127.0.0.1:3100".to_string());
@@ -242,6 +411,7 @@ pub async fn create_account_handler(
         tier: sub.tier.clone(),
         billing_cycle: Some(cycle.as_str().to_string()),
         subscription_id: Some(sub.subscription_id.clone()),
+        payment_id: verified_payment_id,
         control_center_url: Some(cc_url),
         accepted_compliance_version: req.accepted_compliance_version,
         accepted_compliance_at: accepted_at,
@@ -259,20 +429,22 @@ pub async fn create_account_handler(
             cycle.as_str()
         ),
     );
-    (
+    Ok((
         StatusCode::CREATED,
         Json(json!({
             "account": account,
             "subscription": sub,
             "license": lic,
         })),
-    )
+    ))
 }
 
 pub async fn list_subscriptions_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<SubscriptionQuery>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, query.tenant_id.as_deref())?;
     let subs: Vec<TenantSubscription> = state
         .saas_subscriptions
         .lock()
@@ -287,13 +459,18 @@ pub async fn list_subscriptions_handler(
         })
         .cloned()
         .collect();
-    Json(json!({ "subscriptions": subs }))
+    Ok(Json(json!({ "subscriptions": subs })))
 }
 
 pub async fn create_or_update_subscription_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<SubscribeRequest>,
-) -> (StatusCode, Json<Value>) {
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, Some(&req.tenant_id))?;
+    let tier = CommercialTier::parse_str(&req.tier);
+    let tier_id = format!("plan_{}", tier.as_str());
+    let _ = verify_paid_receipt(&state, None, &tier_id, Some(&req.tenant_id))?;
     let (sub, lic) = upsert_subscription_internal(
         &state,
         &req.tenant_id,
@@ -319,16 +496,18 @@ pub async fn create_or_update_subscription_handler(
             sub.billing_cycle.as_str()
         ),
     );
-    (
+    Ok((
         StatusCode::OK,
         Json(json!({ "subscription": sub, "license": lic })),
-    )
+    ))
 }
 
 pub async fn cancel_subscription_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<CancelSubscriptionRequest>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, Some(&req.tenant_id))?;
     let mut updated: Option<TenantSubscription> = None;
     {
         let mut subs = state.saas_subscriptions.lock().unwrap();
@@ -345,19 +524,35 @@ pub async fn cancel_subscription_handler(
             format!("Canceled subscription for '{}'", req.tenant_id),
         );
     }
-    Json(json!({ "canceled": updated.is_some(), "subscription": updated }))
+    Ok(Json(json!({ "canceled": updated.is_some(), "subscription": updated })))
 }
 
-pub async fn list_licenses_handler(State(state): State<AppState>) -> Json<Value> {
+pub async fn list_licenses_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, None)?;
     let licenses = state.minted_licenses.lock().unwrap().clone();
-    Json(json!({ "licenses": licenses }))
+    Ok(Json(json!({ "licenses": licenses })))
 }
 
 pub async fn mint_license_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<MintLicenseRequest>,
-) -> (StatusCode, Json<Value>) {
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, Some(&req.tenant_id))?;
     let tier = CommercialTier::parse_str(&req.tier);
+    let tier_id = format!("plan_{}", tier.as_str());
+    let has_active_sub = state
+        .saas_subscriptions
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|s| s.tenant_id == req.tenant_id && s.status == SubscriptionStatus::Active && s.tier == tier_id);
+    if !has_active_sub {
+        let _ = verify_paid_receipt(&state, req.payment_id.as_deref(), &tier_id, Some(&req.tenant_id))?;
+    }
     let caps = tier.get_capabilities();
     let license_id = format!("nblic_{}", &Uuid::new_v4().to_string()[..12]);
     let account_cc_url = state
@@ -374,7 +569,7 @@ pub async fn mint_license_handler(
     let mut lic = MintedLicense {
         license_id: license_id.clone(),
         tenant_id: req.tenant_id,
-        tier: format!("plan_{}", tier.as_str()),
+        tier: tier_id,
         max_seats: caps.max_seats,
         control_center_url: cc_url,
         issued_at: Utc::now(),
@@ -391,7 +586,7 @@ pub async fn mint_license_handler(
         "license_minted",
         format!("Minted license '{}' ({})", lic.license_id, lic.tier),
     );
-    (StatusCode::CREATED, Json(json!({ "license": lic })))
+    Ok((StatusCode::CREATED, Json(json!({ "license": lic }))))
 }
 
 pub async fn public_key_handler(State(state): State<AppState>) -> Json<Value> {
@@ -403,8 +598,10 @@ pub async fn public_key_handler(State(state): State<AppState>) -> Json<Value> {
 
 pub async fn revoke_license_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<RevokeLicenseRequest>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let _ctx = auth::require_authenticated_user(&state, &headers, None)?;
     let mut found = false;
     {
         let mut lics = state.minted_licenses.lock().unwrap();
@@ -422,5 +619,5 @@ pub async fn revoke_license_handler(
             format!("Revoked license '{}'", req.license_id),
         );
     }
-    Json(json!({ "revoked": found, "license_id": req.license_id }))
+    Ok(Json(json!({ "revoked": found, "license_id": req.license_id })))
 }

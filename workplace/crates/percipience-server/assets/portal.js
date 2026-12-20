@@ -7,7 +7,7 @@
   const ZEN_EXIT_FAB = document.getElementById("zen-exit-fab");
 
   const SURFACE_TITLES = {
-    showcase: "Product Showcase",
+    showcase: "Welcome & Product Showcase",
     workspace: "Local Workspace Portal (a)",
     "control-center": "Enterprise Control Center (b)",
     onboarding: "SaaS Onboarding & Licensing (c)",
@@ -41,6 +41,10 @@
     } catch (_) {}
     if (broadcast && channel) {
       channel.postMessage({ type: "theme", theme });
+    }
+    const reportEl = document.getElementById("report-content");
+    if (reportEl && reportEl.querySelector(".mermaid")) {
+      void renderMermaidDiagrams(reportEl);
     }
   }
 
@@ -507,12 +511,23 @@
     if (!rootEl) return;
     const els = Array.from(rootEl.querySelectorAll(".mermaid"));
     if (!els.length) return;
+    els.forEach((el) => {
+      const src = el.getAttribute("data-mermaid-src");
+      if (src) {
+        el.removeAttribute("data-processed");
+        el.textContent = src;
+      }
+    });
     if (window.mermaid && typeof window.mermaid.initialize === "function") {
       try {
         const themeAttr = document.documentElement.getAttribute("data-theme") || "enterprise-dark";
+        const isLight = themeAttr === "corporate-light";
         window.mermaid.initialize({
           startOnLoad: false,
-          theme: themeAttr === "corporate-light" ? "default" : "dark",
+          theme: isLight ? "default" : "dark",
+          themeVariables: isLight
+            ? { background: "transparent", primaryColor: "#e0f2fe", primaryTextColor: "#0f172a", lineColor: "#334155" }
+            : { background: "transparent", primaryColor: "#1e293b", primaryTextColor: "#f8fafc", lineColor: "#94a3b8" },
           securityLevel: "loose",
         });
         await window.mermaid.run({ nodes: els });
@@ -864,26 +879,94 @@
       if (cachedTiersData) renderTiers(cachedTiersData);
     });
   }
+  const btnSaasSignin = document.getElementById("btn-saas-signin");
+  if (btnSaasSignin) {
+    btnSaasSignin.addEventListener("click", async () => {
+      const sub = (document.getElementById("saas-login-email") || {}).value || "ops@acme.io";
+      const tenant_id = (document.getElementById("saas-login-tenant") || {}).value || "*";
+      const role = tenant_id === "*" ? "platform_admin" : "tenant_admin";
+      try {
+        const res = await fetchJson("/api/auth/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sub, tenant_id, role }),
+        });
+        if (res && res.access_token) {
+          sessionStorage.setItem("percipience.bearer", res.access_token);
+          const badge = document.getElementById("saas-auth-badge");
+          if (badge) {
+            badge.textContent = `Authenticated (${sub})`;
+            badge.className = "badge badge-gain";
+          }
+          refreshAll();
+        }
+      } catch (err) {
+        document.getElementById("saas-account-result").textContent = `Sign-in failed: ${err.message}`;
+      }
+    });
+  }
+  const btnSaasPay = document.getElementById("btn-saas-pay");
+  if (btnSaasPay) {
+    btnSaasPay.addEventListener("click", async () => {
+      const payer_email = (document.getElementById("saas-admin-email") || {}).value ||
+        (document.getElementById("saas-login-email") || {}).value || "ops@acme.io";
+      const tier = (document.getElementById("saas-tier") || {}).value || "enterprise";
+      const billing_cycle = (document.getElementById("saas-billing-cycle") || {}).value || "monthly";
+      const card_last4 = (document.getElementById("pay-card-last4") || {}).value || "4242";
+      const payment_method_token = (document.getElementById("pay-method-token") || {}).value || "pm_card_visa";
+      try {
+        const co = await fetchJson("/api/saas/payments/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payer_email, tier, billing_cycle }),
+        });
+        const pid = co.payment && co.payment.payment_id;
+        let finalPay = co.payment;
+        if (pid && co.payment.status !== "PAID") {
+          const cf = await fetchJson("/api/saas/payments/confirm", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ payment_id: pid, payment_method_token, card_last4 }),
+          });
+          finalPay = cf.payment;
+        }
+        const pidInput = document.getElementById("saas-payment-id");
+        if (pidInput && finalPay) pidInput.value = finalPay.payment_id;
+        const pBadge = document.getElementById("saas-payment-badge");
+        if (pBadge && finalPay) {
+          pBadge.textContent = `PAID $${Number(finalPay.amount_usd || 0).toLocaleString()}`;
+          pBadge.className = "badge badge-gain";
+        }
+      } catch (err) {
+        document.getElementById("saas-account-result").textContent = `Payment failed: ${err.message}`;
+      }
+    });
+  }
   document.getElementById("btn-create-account").addEventListener("click", async () => {
     const org_name = document.getElementById("saas-org-name").value || "Acme Corp";
     const admin_email = document.getElementById("saas-admin-email").value || "ops@acme.io";
     const control_center_url = document.getElementById("saas-cc-url").value || "http://127.0.0.1:3100";
     const tier = document.getElementById("saas-tier").value;
     const billing_cycle = (document.getElementById("saas-billing-cycle") || {}).value || "monthly";
+    const payment_id = ((document.getElementById("saas-payment-id") || {}).value || "").trim() || null;
     const acceptEl = document.getElementById("saas-accept-compliance");
     const accepted_compliance_version = acceptEl && acceptEl.checked ? "1.0.0" : null;
-    const res = await fetchJson("/api/saas/accounts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ org_name, admin_email, tier, billing_cycle, control_center_url, accepted_compliance_version }),
-    });
-    document.getElementById("saas-account-result").textContent = JSON.stringify(res, null, 2);
-    if (res && res.account && res.account.tenant_id) {
-      const subTid = document.getElementById("sub-tenant-id");
-      if (subTid) subTid.value = res.account.tenant_id;
+    try {
+      const res = await fetchJson("/api/saas/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ org_name, admin_email, tier, billing_cycle, control_center_url, accepted_compliance_version, payment_id }),
+      });
+      document.getElementById("saas-account-result").textContent = JSON.stringify(res, null, 2);
+      if (res && res.account && res.account.tenant_id) {
+        const subTid = document.getElementById("sub-tenant-id");
+        if (subTid) subTid.value = res.account.tenant_id;
+      }
+      const subs = await fetchJson("/api/saas/subscriptions").catch(() => null);
+      if (subs) renderSubscriptions(subs);
+    } catch (err) {
+      document.getElementById("saas-account-result").textContent = `Onboarding blocked: ${err.message}`;
     }
-    const subs = await fetchJson("/api/saas/subscriptions").catch(() => null);
-    if (subs) renderSubscriptions(subs);
   });
   const btnSub = document.getElementById("btn-update-subscription");
   if (btnSub) {

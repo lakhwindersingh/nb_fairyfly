@@ -164,6 +164,30 @@ pub struct TenantSubscription {
     pub updated_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PaymentStatus {
+    Pending,
+    Paid,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PaymentReceipt {
+    pub payment_id: String,
+    pub tenant_id: String,
+    pub payer_email: String,
+    pub tier: String,
+    pub billing_cycle: BillingCycle,
+    pub amount_usd: f64,
+    pub currency: String,
+    pub provider: String,
+    pub status: PaymentStatus,
+    pub last4: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub paid_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SaasAccount {
     pub tenant_id: String,
@@ -174,6 +198,8 @@ pub struct SaasAccount {
     pub billing_cycle: Option<String>,
     #[serde(default)]
     pub subscription_id: Option<String>,
+    #[serde(default)]
+    pub payment_id: Option<String>,
     #[serde(default)]
     pub control_center_url: Option<String>,
     #[serde(default)]
@@ -238,6 +264,7 @@ pub struct AppState {
     pub compliance_snapshots: Arc<Mutex<HashMap<String, WorkspaceComplianceSnapshot>>>,
     pub saas_accounts: Arc<Mutex<Vec<SaasAccount>>>,
     pub saas_subscriptions: Arc<Mutex<Vec<TenantSubscription>>>,
+    pub saas_payments: Arc<Mutex<Vec<PaymentReceipt>>>,
     pub minted_licenses: Arc<Mutex<Vec<MintedLicense>>>,
     pub imported_licenses: Arc<Mutex<Vec<MintedLicense>>>,
     pub events: Arc<Mutex<Vec<PortalEvent>>>,
@@ -259,6 +286,7 @@ impl AppState {
             compliance_snapshots: Arc::new(Mutex::new(HashMap::new())),
             saas_accounts: Arc::new(Mutex::new(Vec::new())),
             saas_subscriptions: Arc::new(Mutex::new(Vec::new())),
+            saas_payments: Arc::new(Mutex::new(Vec::new())),
             minted_licenses: Arc::new(Mutex::new(Vec::new())),
             imported_licenses: Arc::new(Mutex::new(Vec::new())),
             events: Arc::new(Mutex::new(Vec::new())),

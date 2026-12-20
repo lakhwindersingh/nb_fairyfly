@@ -222,6 +222,56 @@ pub fn authorize_tenant(
     ))
 }
 
+/// Strict authentication gate for protected SaaS onboarding, payment, and license endpoints.
+/// Always requires a valid Bearer JWT regardless of `PERCIPIENCE_AUTH_MODE`.
+pub fn require_authenticated_user(
+    state: &AppState,
+    headers: &HeaderMap,
+    requested_tenant: Option<&str>,
+) -> Result<AuthContext, (StatusCode, Json<Value>)> {
+    let token = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer ").or_else(|| s.strip_prefix("bearer ")))
+        .map(|s| s.trim())
+        .ok_or_else(|| {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({
+                "error": "AUTH_REQUIRED",
+                "detail": "Sign in via POST /api/auth/token and supply Authorization: Bearer <jwt>"
+            })),
+        )
+    })?;
+    let claims = verify_jwt(state, token).map_err(|code| {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": code })),
+        )
+    })?;
+    if let Some(req_tid) = requested_tenant {
+        if !req_tid.is_empty()
+            && claims.role != "platform_admin"
+            && claims.tenant_id != "*"
+            && claims.tenant_id != req_tid
+        {
+            return Err((
+                StatusCode::FORBIDDEN,
+                Json(json!({
+                    "error": "TENANT_ISOLATION_VIOLATION",
+                    "detail": format!("Token tenant '{}' cannot access '{}'", claims.tenant_id, req_tid)
+                })),
+            ));
+        }
+    }
+    Ok(AuthContext {
+        authenticated: true,
+        sub: claims.sub,
+        tenant_id: Some(claims.tenant_id),
+        role: claims.role,
+    })
+}
+
 pub async fn issue_token_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
