@@ -325,6 +325,36 @@ docker compose -f workplace/infra/docker/docker-compose.control-center.yml up -d
             </div>
           </div>
         </div>
+
+        <!-- Section (d): How to Orchestrate & Layer Plans in Current Context -->
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">(d) How to Orchestrate &amp; Layer Plans in Your Context</h2>
+            <span class="badge badge-gain">LAYERABLE PLAN DAG</span>
+          </div>
+          <p style="margin:8px 0 12px; color:var(--text-secondary); max-width:85ch;">
+            Plans under <code>.nb/plan/</code> are composable across layers (<code>master</code> → <code>l1</code> → <code>l2</code>).
+            Start from the minimal <code>.nb/plan/templates/free-starter-sample/</code> template (bundled in both IntelliJ &amp; VS Code plugins, &le;150 lines for Free tier) and layer it into your workspace DAG:
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <span class="badge badge-accent">1 · LAYER &amp; MATERIALIZE DAG</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Declare Predecessors &amp; Emitted Contracts</h3>
+              <pre class="mono-box" style="margin:0;">cp -r .nb/plan/templates/free-starter-sample .nb/plan/l1/my-feature
+# Set dependencies.requires + plan_dag.emits in MANIFEST.yaml
+python3 .nb/plan/scripts/build_plan_dag.py
+python3 .nb/plan/scripts/validate_dag.py</pre>
+            </div>
+            <div class="card">
+              <span class="badge badge-gain">2 · EVALUATE MATURITY &amp; ORCHESTRATE</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Enforce Tier Quotas &amp; Implement</h3>
+              <pre class="mono-box" style="margin:0;">.nb/bin/percipience plan resolve domain_sample_feature
+.nb/bin/percipience plan evaluate --target domain_sample_feature --tier free --enforce
+.nb/bin/percipience plan implement domain_sample_feature
+.nb/bin/percipience gate</pre>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Variant (a): Local Workspace Portal -->
