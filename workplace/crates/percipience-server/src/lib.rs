@@ -116,6 +116,8 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
     if mode.includes_saas() {
         router = router
             .route("/capabilities", get(index_handler))
+            .route("/compare", get(index_handler))
+            .route("/get-started", get(index_handler))
             .route("/reports/multi-agentic-comparison", get(index_handler))
             .route("/onboarding", get(index_handler))
             .route("/api/capabilities", get(saas::capabilities_handler))

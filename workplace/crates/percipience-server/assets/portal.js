@@ -7,10 +7,12 @@
   const ZEN_EXIT_FAB = document.getElementById("zen-exit-fab");
 
   const SURFACE_TITLES = {
-    showcase: "Welcome & Product Showcase",
+    showcase: "Overview",
+    compare: "Industry Comparison & Benchmarks",
+    "get-started": "Install, Adopt & Orchestrate Plans",
     workspace: "Local Workspace Portal (a)",
     "control-center": "Enterprise Control Center (b)",
-    onboarding: "SaaS Onboarding & Licensing (c)",
+    onboarding: "Pricing & Onboarding (c)",
     capabilities: "Capabilities Matrix",
     comparison: "Multi-Agentic Code Generation Report",
     "compliance-docs": "Capability Compliance & Disclaimers",
@@ -1183,6 +1185,10 @@
       ? "onboarding"
       : path === "/capabilities"
       ? "capabilities"
+      : path === "/compare"
+      ? "compare"
+      : path === "/get-started"
+      ? "get-started"
       : path === "/reports/multi-agentic-comparison"
       ? "comparison"
       : path === "/compliance-docs"
