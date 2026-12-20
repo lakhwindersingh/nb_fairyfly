@@ -619,7 +619,8 @@ dialog.cmd-dialog::backdrop {
 
 /* Report Markdown Styling */
 .report-body {
-  max-width: 96ch;
+  width: 100%;
+  max-width: 100%;
   line-height: 1.65;
   color: var(--text-primary);
 }

@@ -382,7 +382,7 @@
           /^(flowchart|graph|sequenceDiagram|stateDiagram|classDiagram|erDiagram)\b/.test(rawCode.trim());
         if (looksLikeMermaid) {
           out.push(
-            `<div class="mermaid-wrap" style="margin:14px 0; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); overflow-x:auto;"><div class="mermaid" data-mermaid-src="${escapeHtml(rawCode)}">${escapeHtml(rawCode)}</div></div>`
+            `<div class="mermaid-wrap" style="margin:14px 0; padding:14px; border:1px solid var(--border-subtle, #cbd5e1); border-radius:10px; background:var(--surface-subtle, #f8fafc); overflow-x:auto;"><div class="mermaid" data-mermaid-src="${escapeHtml(rawCode)}">${escapeHtml(rawCode)}</div></div>`
           );
         } else {
           out.push(`<pre><code>${escapeHtml(rawCode)}</code></pre>`);
@@ -520,28 +520,74 @@
     </svg>`;
   }
 
+  let mermaidRenderSeq = 0;
+
   async function renderMermaidDiagrams(rootEl) {
     if (!rootEl) return;
     const els = Array.from(rootEl.querySelectorAll(".mermaid"));
     if (!els.length) return;
+    const themeAttr = document.documentElement.getAttribute("data-theme") || "enterprise-dark";
+    const isLight = themeAttr === "corporate-light";
+
     els.forEach((el) => {
-      const src = el.getAttribute("data-mermaid-src");
-      if (src) {
-        el.removeAttribute("data-processed");
-        el.textContent = src;
+      const wrap = el.closest(".mermaid-wrap");
+      if (wrap) {
+        wrap.style.background = isLight ? "#f8fafc" : "#0b1220";
+        wrap.style.borderColor = isLight ? "#cbd5e1" : "#1e293b";
       }
     });
+
     if (window.mermaid && typeof window.mermaid.initialize === "function") {
       try {
-        const themeAttr = document.documentElement.getAttribute("data-theme") || "enterprise-dark";
-        const isLight = themeAttr === "corporate-light";
         window.mermaid.initialize({
           startOnLoad: false,
           theme: isLight ? "default" : "dark",
           themeVariables: isLight
-            ? { background: "transparent", primaryColor: "#e0f2fe", primaryTextColor: "#0f172a", lineColor: "#334155" }
-            : { background: "transparent", primaryColor: "#1e293b", primaryTextColor: "#f8fafc", lineColor: "#94a3b8" },
+            ? {
+                darkMode: false,
+                background: "#f8fafc",
+                primaryColor: "#e0f2fe",
+                primaryTextColor: "#0f172a",
+                primaryBorderColor: "#0284c7",
+                lineColor: "#334155",
+                secondaryColor: "#f1f5f9",
+                tertiaryColor: "#ffffff",
+                edgeLabelBackground: "#ffffff",
+                clusterBkg: "#f1f5f9",
+                clusterBorder: "#94a3b8",
+                textColor: "#0f172a",
+              }
+            : {
+                darkMode: true,
+                background: "#0b1220",
+                primaryColor: "#1e293b",
+                primaryTextColor: "#f8fafc",
+                primaryBorderColor: "#38bdf8",
+                lineColor: "#94a3b8",
+                secondaryColor: "#0f172a",
+                tertiaryColor: "#1e293b",
+                edgeLabelBackground: "#0f172a",
+                clusterBkg: "#0f172a",
+                clusterBorder: "#334155",
+                textColor: "#f8fafc",
+              },
           securityLevel: "loose",
+        });
+        if (typeof window.mermaid.render === "function") {
+          for (const el of els) {
+            const src = el.getAttribute("data-mermaid-src") || el.textContent || "";
+            const renderId = `mmd_${++mermaidRenderSeq}_${Date.now()}`;
+            const { svg } = await window.mermaid.render(renderId, src);
+            el.innerHTML = svg;
+          }
+          return;
+        }
+        els.forEach((el) => {
+          const src = el.getAttribute("data-mermaid-src");
+          if (src) {
+            el.removeAttribute("data-processed");
+            el.textContent = src;
+          }
         });
         await window.mermaid.run({ nodes: els });
         return;
