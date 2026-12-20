@@ -217,9 +217,11 @@
 
   function renderDag(dag, audit) {
     const badge = document.getElementById("dag-header-status");
+    const syncedFrom = Array.isArray(dag.consolidated_from_nodes) ? dag.consolidated_from_nodes.length : 0;
+    const syncSuffix = syncedFrom > 0 ? ` · Pulled from ${syncedFrom} node(s)` : "";
     badge.textContent = audit.uniform
-      ? `Uniform (${audit.total_plans}/${audit.total_plans})`
-      : `Non-Uniform (${audit.non_uniform_plans} issues)`;
+      ? `Uniform (${audit.total_plans}/${audit.total_plans})${syncSuffix}`
+      : `Non-Uniform (${audit.non_uniform_plans} issues)${syncSuffix}`;
     badge.className = "badge " + (audit.uniform ? "badge-gain" : "badge-loss");
 
     const nodes = Object.values(dag.nodes || {}).sort((a, b) => a.layer - b.layer);
@@ -228,15 +230,15 @@
           .map(
             (n) => `
       <tr>
-        <td class="tabular-nums"><strong>${n.plan_id}</strong></td>
+        <td class="tabular-nums"><strong>${escapeHtml(n.plan_id)}</strong>${n.source_node ? `<div style="font-size:11px;color:var(--text-muted);">${escapeHtml(n.source_node)}</div>` : ""}</td>
         <td class="tabular-nums">L${n.layer}</td>
-        <td><span class="badge ${n.status === "implemented" ? "badge-gain" : "badge-warn"}">${n.status}</span></td>
-        <td class="tabular-nums">${(n.predecessors || []).join(", ") || "—"}</td>
+        <td><span class="badge ${n.implemented || n.status === "implemented" ? "badge-gain" : "badge-warn"}">${escapeHtml(n.maturity_stage || n.status || (n.implemented ? "COMPLETED" : "PENDING"))}</span></td>
+        <td class="tabular-nums">${(n.predecessors || []).map((p) => (typeof p === "string" ? p : p.plan_id)).join(", ") || "—"}</td>
         <td class="tabular-nums">${(n.successors || []).join(", ") || "—"}</td>
       </tr>`
           )
           .join("")
-      : '<tr><td colspan="5">Container mode: no local .nb/plan directory mounted.</td></tr>';
+      : '<tr><td colspan="5">Waiting for fleet node heartbeats with mounted .nb/plan...</td></tr>';
   }
 
   function renderOperations(tokens, parity, merkle, workflows) {

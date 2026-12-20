@@ -258,6 +258,29 @@ pub fn spawn_heartbeat_loop(state: AppState) {
                 if let Ok(comp_val) = serde_json::to_value(&compliance) {
                     obj.insert("compliance".to_string(), comp_val);
                 }
+                if std::path::Path::new(".nb/plan").exists() {
+                    if let Ok(dag) = PlanDagResolver::discover(".nb/plan") {
+                        if let Ok(dag_val) = serde_json::to_value(&dag) {
+                            obj.insert("plan_dag".to_string(), dag_val);
+                        }
+                    }
+                    if let Ok(hdrs) = PlanDagResolver::evaluate_headers(".nb/plan") {
+                        if let Ok(hdr_val) = serde_json::to_value(&hdrs) {
+                            obj.insert("plan_headers".to_string(), hdr_val);
+                        }
+                    }
+                }
+                if let Ok(tok_raw) =
+                    std::fs::read_to_string(".nb/context/ledger/token_savings_ledger.yaml")
+                {
+                    if let Ok(yaml_val) = serde_yaml::from_str::<serde_yaml::Value>(&tok_raw) {
+                        if let Some(summary) = yaml_val.get("summary") {
+                            if let Ok(sum_val) = serde_json::to_value(summary) {
+                                obj.insert("token_summary".to_string(), sum_val);
+                            }
+                        }
+                    }
+                }
             }
             let url = format!("{}/api/fleet/heartbeat", cc_url.trim_end_matches('/'));
             if let Ok(resp) = client.post(&url).json(&payload).send().await {

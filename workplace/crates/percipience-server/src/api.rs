@@ -178,8 +178,35 @@ pub async fn workflows_handler() -> Json<Value> {
     }))
 }
 
-pub async fn plan_dag_handler() -> (StatusCode, Json<Value>) {
+pub async fn plan_dag_handler(State(state): State<AppState>) -> (StatusCode, Json<Value>) {
     if !Path::new(".nb/plan").exists() {
+        let node_dags = state.node_plan_dags.lock().unwrap();
+        if !node_dags.is_empty() {
+            let mut merged_nodes = serde_json::Map::new();
+            let mut source_nodes = Vec::new();
+            for (node_key, dag_val) in node_dags.iter() {
+                source_nodes.push(node_key.clone());
+                if let Some(nodes_obj) = dag_val.get("nodes").and_then(|v| v.as_object()) {
+                    for (pid, pval) in nodes_obj {
+                        let mut entry = pval.clone();
+                        if let Some(obj) = entry.as_object_mut() {
+                            obj.insert("source_node".to_string(), json!(node_key));
+                        }
+                        let unique_key = format!("{}::{}", node_key, pid);
+                        merged_nodes.insert(unique_key, entry);
+                    }
+                }
+            }
+            source_nodes.sort();
+            return (
+                StatusCode::OK,
+                Json(json!({
+                    "nodes": merged_nodes,
+                    "consolidated_from_nodes": source_nodes,
+                    "container_mode": false
+                })),
+            );
+        }
         return (
             StatusCode::OK,
             Json(json!({ "nodes": {}, "container_mode": true })),
@@ -197,8 +224,34 @@ pub async fn plan_dag_handler() -> (StatusCode, Json<Value>) {
     }
 }
 
-pub async fn plan_audit_headers_handler() -> (StatusCode, Json<Value>) {
+pub async fn plan_audit_headers_handler(State(state): State<AppState>) -> (StatusCode, Json<Value>) {
     if !Path::new(".nb/plan").exists() {
+        let node_hdrs = state.node_plan_headers.lock().unwrap();
+        if !node_hdrs.is_empty() {
+            let mut total_plans: u64 = 0;
+            let mut non_uniform_plans: u64 = 0;
+            let mut all_uniform = true;
+            for hdr_val in node_hdrs.values() {
+                total_plans += hdr_val.get("total_plans").and_then(|v| v.as_u64()).unwrap_or(0);
+                non_uniform_plans += hdr_val
+                    .get("non_uniform_plans")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0);
+                if !hdr_val.get("uniform").and_then(|v| v.as_bool()).unwrap_or(false) {
+                    all_uniform = false;
+                }
+            }
+            return (
+                StatusCode::OK,
+                Json(json!({
+                    "total_plans": total_plans,
+                    "uniform": all_uniform,
+                    "non_uniform_plans": non_uniform_plans,
+                    "consolidated_nodes": node_hdrs.len(),
+                    "container_mode": false
+                })),
+            );
+        }
         return (
             StatusCode::OK,
             Json(json!({ "total_plans": 0, "uniform": true, "non_uniform_plans": 0, "container_mode": true })),
@@ -282,8 +335,49 @@ pub async fn rulesync_status_handler() -> Json<Value> {
     }
 }
 
-pub async fn tokens_summary_handler() -> Json<Value> {
-    Json(read_token_summary())
+pub async fn tokens_summary_handler(State(state): State<AppState>) -> Json<Value> {
+    if Path::new(".nb/context/ledger/token_savings_ledger.yaml").exists() {
+        return Json(read_token_summary());
+    }
+    let summaries = state.node_token_summaries.lock().unwrap();
+    if !summaries.is_empty() {
+        let mut total_events: u64 = 0;
+        let mut total_uncompressed: u64 = 0;
+        let mut total_pruned: u64 = 0;
+        let mut total_saved: u64 = 0;
+        let mut total_net_usd: f64 = 0.0;
+        for s in summaries.values() {
+            total_events += s.get("total_events").and_then(|v| v.as_u64()).unwrap_or(0);
+            total_uncompressed += s.get("total_uncompressed_tokens").and_then(|v| v.as_u64()).unwrap_or(0);
+            total_pruned += s.get("total_pruned_tokens").and_then(|v| v.as_u64()).unwrap_or(0);
+            total_saved += s.get("total_tokens_saved").and_then(|v| v.as_u64()).unwrap_or(0);
+            total_net_usd += s.get("total_net_savings_usd").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        }
+        let avg_pct = if total_uncompressed > 0 {
+            ((total_saved as f64 / total_uncompressed as f64) * 10000.0).round() / 100.0
+        } else {
+            0.0
+        };
+        return Json(json!({
+            "total_events": total_events,
+            "total_uncompressed_tokens": total_uncompressed,
+            "total_pruned_tokens": total_pruned,
+            "total_tokens_saved": total_saved,
+            "average_reduction_pct": avg_pct,
+            "total_net_savings_usd": (total_net_usd * 10000.0).round() / 10000.0,
+            "consolidated_nodes": summaries.len(),
+        }));
+    }
+    // Fallback to FleetCoordinator totals if nodes haven't sent token_summary yet
+    let report = state.fleet.lock().unwrap().generate_report();
+    Json(json!({
+        "total_events": 0,
+        "total_uncompressed_tokens": 0,
+        "total_pruned_tokens": 0,
+        "total_tokens_saved": report.total_tokens_saved,
+        "average_reduction_pct": 0.0,
+        "total_net_savings_usd": (report.total_net_savings_usd * 10000.0).round() / 10000.0,
+    }))
 }
 
 pub async fn drift_parity_handler() -> Json<Value> {

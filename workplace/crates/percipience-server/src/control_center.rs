@@ -22,6 +22,14 @@ pub struct HeartbeatIngestRequest {
     /// self-heal its tenant license registry after a stateless cold start.
     #[serde(default)]
     pub license: Option<MintedLicense>,
+    /// Optional mounted .nb/plan DAG metadata pushed from the local node.
+    #[serde(default)]
+    pub plan_dag: Option<Value>,
+    #[serde(default)]
+    pub plan_headers: Option<Value>,
+    /// Optional token_savings_ledger.yaml summary pushed from the local node.
+    #[serde(default)]
+    pub token_summary: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -141,6 +149,15 @@ pub async fn fleet_heartbeat_handler(
             snap.tenant_id = tenant_id.clone();
         }
         state.compliance_snapshots.lock().unwrap().insert(key.clone(), snap);
+    }
+    if let Some(dag) = req.plan_dag {
+        state.node_plan_dags.lock().unwrap().insert(key.clone(), dag);
+    }
+    if let Some(hdrs) = req.plan_headers {
+        state.node_plan_headers.lock().unwrap().insert(key.clone(), hdrs);
+    }
+    if let Some(tok) = req.token_summary {
+        state.node_token_summaries.lock().unwrap().insert(key.clone(), tok);
     }
 
     // Pull-based command delivery: return any queued commands for this (tenant_id, node_id)
