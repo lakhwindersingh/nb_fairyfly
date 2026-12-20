@@ -8,8 +8,8 @@
 </head>
 <body>
   <div id="app-shell" class="app-shell" data-sidebar="expanded" data-surface="showcase" data-zen="false">
-    <!-- 3-State Collapsible Sidebar (240px / 64px / 0px) -->
-    <aside class="sidebar" aria-label="Workspace Navigation">
+    <!-- 3-State Collapsible Sidebar (240px / 64px / 0px) — hidden on SaaS Portal -->
+    <aside class="sidebar" data-variant="local,control-center" aria-label="Workspace Navigation">
       <div>
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">NB</div>
@@ -81,10 +81,36 @@
     <!-- Sticky Topbar -->
     <header class="topbar">
       <div class="toolbar-group">
-        <button type="button" class="btn" id="btn-toggle-sidebar" title="Cycle Sidebar (Ctrl/Cmd + B)">
+        <button type="button" class="btn" id="btn-toggle-sidebar" data-variant="local,control-center" title="Cycle Sidebar (Ctrl/Cmd + B)">
           ☰ <span class="kbd">⌘B</span>
         </button>
-        <span id="surface-breadcrumb" style="font-weight: 600;">Product Showcase</span>
+        <span id="surface-breadcrumb" data-variant="local,control-center" style="font-weight: 600;">Product Showcase</span>
+        <div class="brand" data-variant="saas" style="padding:0; margin-right:10px;">
+          <div class="brand-mark" aria-hidden="true">NB</div>
+          <div class="brand-text" style="font-size:14px;">Percipience</div>
+        </div>
+        <nav class="saas-navbar" data-variant="saas" aria-label="SaaS Navigation">
+          <button type="button" class="nav-item saas-nav-btn" data-nav-surface="showcase" aria-current="page">
+            <span aria-hidden="true">🌐</span>
+            <span>Welcome &amp; Showcase</span>
+          </button>
+          <button type="button" class="nav-item saas-nav-btn" data-nav-surface="onboarding">
+            <span aria-hidden="true">🔑</span>
+            <span>SaaS Onboarding</span>
+          </button>
+          <button type="button" class="nav-item saas-nav-btn" data-nav-surface="capabilities">
+            <span aria-hidden="true">⚡</span>
+            <span>Capabilities Matrix</span>
+          </button>
+          <button type="button" class="nav-item saas-nav-btn" data-nav-surface="comparison">
+            <span aria-hidden="true">📑</span>
+            <span>Multi-Agentic Report</span>
+          </button>
+          <button type="button" class="nav-item saas-nav-btn" data-nav-surface="compliance-docs">
+            <span aria-hidden="true">📜</span>
+            <span>Compliance &amp; Docs</span>
+          </button>
+        </nav>
       </div>
 
       <div class="toolbar-group">
@@ -448,88 +474,118 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
 
       <!-- Variant (c): SaaS Onboarding & License Management -->
       <section data-surface-panel="onboarding" hidden>
-        <!-- Step (1): SaaS Authentication & Registration Gate (always visible; reveals (2), (3), (4) after auth) -->
-        <div class="card" style="margin-bottom: 16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0; font-size:18px;">(1) SaaS Authentication &amp; Registration Gate</h2>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 12px;">
+            <div class="tablist" role="tablist" aria-label="SaaS Onboarding Steps">
+              <button type="button" class="tab-btn" role="tab" id="tab-onb-auth" aria-controls="panel-onb-auth" aria-selected="true">
+                (1) Auth &amp; Register
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-onb-pay" aria-controls="panel-onb-pay" aria-selected="false" disabled>
+                (2) Stripe Payment
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-onb-account" aria-controls="panel-onb-account" aria-selected="false" disabled>
+                (3) Create Account
+              </button>
+              <button type="button" class="tab-btn" role="tab" id="tab-onb-license" aria-controls="panel-onb-license" aria-selected="false" disabled>
+                (4) Licenses &amp; Subscriptions
+              </button>
+            </div>
             <div class="toolbar-group">
               <span id="saas-auth-badge" class="badge badge-warn">Sign-in Required</span>
+              <span id="saas-payment-badge" class="badge badge-warn">Payment Pending</span>
               <button type="button" class="btn" id="btn-saas-signout" hidden>Sign Out</button>
             </div>
           </div>
-          <p style="margin:4px 0 12px; color:var(--text-secondary); font-size:13px;">
-            Register a new SaaS operator account or sign in to unlock <strong>(2) Stripe Payment Gateway</strong>, <strong>(3) Enterprise Account Creation</strong>, and <strong>(4) Ed25519 License Management</strong>.
-          </p>
-          <div class="grid-2">
-            <div class="card">
-              <h3 style="margin:0 0 8px; font-size:15px;">New User Registration</h3>
-              <input type="text" id="saas-reg-name" class="input-control" placeholder="Full Name (e.g. Alex Rivera)" />
-              <input type="email" id="saas-reg-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
-              <input type="password" id="saas-reg-password" class="input-control" placeholder="Password (min 4 chars)" />
-              <button type="button" class="btn btn-primary" id="btn-saas-register">Register &amp; Continue</button>
+
+          <!-- Tab (1): SaaS Authentication & Registration Gate -->
+          <div id="panel-onb-auth" role="tabpanel" aria-labelledby="tab-onb-auth">
+            <h2 style="margin:0 0 4px; font-size:18px;">(1) SaaS Authentication &amp; Registration Gate</h2>
+            <p style="margin:0 0 12px; color:var(--text-secondary); font-size:13px;">
+              Register a new SaaS operator account or sign in to enable <strong>(2) Stripe Payment</strong>, <strong>(3) Create Account</strong>, and <strong>(4) Licenses &amp; Subscriptions</strong>.
+            </p>
+            <div class="grid-2">
+              <div class="card">
+                <h3 style="margin:0 0 8px; font-size:15px;">New User Registration</h3>
+                <input type="text" id="saas-reg-name" class="input-control" placeholder="Full Name (e.g. Alex Rivera)" />
+                <input type="email" id="saas-reg-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
+                <input type="password" id="saas-reg-password" class="input-control" placeholder="Password (min 4 chars)" />
+                <button type="button" class="btn btn-primary" id="btn-saas-register">Register &amp; Continue to (2)</button>
+              </div>
+              <div class="card">
+                <h3 style="margin:0 0 8px; font-size:15px;">Existing User Sign In</h3>
+                <input type="email" id="saas-login-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
+                <input type="password" id="saas-login-password" class="input-control" placeholder="Password" />
+                <button type="button" class="btn btn-primary" id="btn-saas-signin">Sign In &amp; Unlock (2)–(4)</button>
+              </div>
             </div>
-            <div class="card">
-              <h3 style="margin:0 0 8px; font-size:15px;">Existing User Sign In</h3>
-              <input type="email" id="saas-login-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
-              <input type="password" id="saas-login-password" class="input-control" placeholder="Password" />
-              <button type="button" class="btn btn-primary" id="btn-saas-signin">Sign In &amp; Unlock Steps (2)–(4)</button>
+            <pre id="saas-auth-result" class="mono-box" style="margin-top:10px;">Authenticate above to enable Steps (2), (3), and (4).</pre>
+          </div>
+
+          <!-- Tab (2): Stripe Payment Gateway -->
+          <div id="panel-onb-pay" role="tabpanel" aria-labelledby="tab-onb-pay" hidden>
+            <h2 style="margin:0 0 4px; font-size:18px;">(2) Stripe Payment Gateway</h2>
+            <p style="margin:0 0 10px; color:var(--text-secondary); font-size:13px;">
+              Complete Stripe checkout to enable <strong>(3) Enterprise Account Creation</strong> and license minting.
+            </p>
+            <div class="grid-2">
+              <div class="card">
+                <select id="pay-tier" class="select-control">
+                  <option value="free">Free Community ($0/mo)</option>
+                  <option value="team">Team ($1,499/mo)</option>
+                  <option value="business">Business ($4,499/mo)</option>
+                  <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+                </select>
+                <select id="pay-cycle" class="select-control">
+                  <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
+                  <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
+                </select>
+                <input type="text" id="pay-card-last4" class="input-control" placeholder="Card Last 4 (e.g. 4242)" value="4242" maxlength="4" />
+                <input type="text" id="pay-method-token" class="input-control" placeholder="Stripe PaymentMethod (e.g. pm_card_visa)" value="pm_card_visa" />
+                <input type="text" id="saas-payment-id" class="input-control" placeholder="Verified Stripe Payment ID (auto-filled)" readonly />
+                <button type="button" class="btn btn-primary" id="btn-saas-pay">Pay with Stripe &amp; Enable (3)</button>
+              </div>
+              <div class="card">
+                <strong>Stripe Gateway Flow</strong>
+                <p style="margin:6px 0; color:var(--text-secondary); font-size:13px;">
+                  When <code>STRIPE_SECRET_KEY</code> is configured on the server, a live Stripe Checkout Session is created; otherwise Stripe Sandbox (<code>cs_test_*</code>) verifies the payment method and unlocks Tab (3).
+                </p>
+              </div>
             </div>
           </div>
-          <pre id="saas-auth-result" class="mono-box" style="margin-top:10px;">Authenticate above to unlock Steps (2), (3), and (4).</pre>
-        </div>
 
-        <div id="saas-authenticated-steps" hidden>
-          <div class="grid-2" style="margin-bottom: 16px;">
-            <div class="card">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <h2 style="margin:0; font-size:18px;">(2) Stripe Payment Gateway</h2>
-                <span id="saas-payment-badge" class="badge badge-warn">Payment Required for Paid Tiers</span>
+          <!-- Tab (3): Enterprise Account Creation -->
+          <div id="panel-onb-account" role="tabpanel" aria-labelledby="tab-onb-account" hidden>
+            <h2 style="margin:0 0 8px; font-size:18px;">(3) Enterprise Account Creation</h2>
+            <div class="grid-2">
+              <div class="card">
+                <input type="text" id="saas-org-name" class="input-control" placeholder="Organization Name (e.g. Acme Fintech)" />
+                <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
+                <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
+                <select id="saas-tier" class="select-control">
+                  <option value="free">Free Community ($0/mo)</option>
+                  <option value="team">Team ($1,499/mo)</option>
+                  <option value="business">Business ($4,499/mo)</option>
+                  <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+                </select>
+                <select id="saas-billing-cycle" class="select-control" aria-label="Account Billing Cycle">
+                  <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
+                  <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
+                </select>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary);">
+                  <input type="checkbox" id="saas-accept-compliance" checked />
+                  <span>I acknowledge the <a href="/compliance-docs" style="color:var(--accent);">Capability Compliance &amp; Disclaimers (v1.0.0)</a></span>
+                </label>
+                <button type="button" class="btn btn-primary" id="btn-create-account" disabled>Create Account &amp; Bootstrap CLI</button>
               </div>
-              <p style="margin:4px 0 8px; color:var(--text-secondary); font-size:13px;">
-                Complete Stripe checkout before enabling <strong>(3) Enterprise Account Creation</strong> and license minting.
-              </p>
-              <select id="pay-tier" class="select-control">
-                <option value="free">Free Community ($0/mo)</option>
-                <option value="team">Team ($1,499/mo)</option>
-                <option value="business">Business ($4,499/mo)</option>
-                <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
-              </select>
-              <select id="pay-cycle" class="select-control">
-                <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
-                <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
-              </select>
-              <input type="text" id="pay-card-last4" class="input-control" placeholder="Card Last 4 (e.g. 4242)" value="4242" maxlength="4" />
-              <input type="text" id="pay-method-token" class="input-control" placeholder="Stripe PaymentMethod (e.g. pm_card_visa)" value="pm_card_visa" />
-              <input type="text" id="saas-payment-id" class="input-control" placeholder="Verified Stripe Payment ID (auto-filled)" readonly />
-              <button type="button" class="btn btn-primary" id="btn-saas-pay">Pay with Stripe &amp; Enable (3)</button>
-            </div>
-            <div class="card">
-              <h2 style="margin:0; font-size:18px;">(3) Enterprise Account Creation</h2>
-              <input type="text" id="saas-org-name" class="input-control" placeholder="Organization Name (e.g. Acme Fintech)" />
-              <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
-              <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
-              <select id="saas-tier" class="select-control">
-                <option value="free">Free Community ($0/mo)</option>
-                <option value="team">Team ($1,499/mo)</option>
-                <option value="business">Business ($4,499/mo)</option>
-                <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
-              </select>
-              <select id="saas-billing-cycle" class="select-control" aria-label="Account Billing Cycle">
-                <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
-                <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
-              </select>
-              <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary);">
-                <input type="checkbox" id="saas-accept-compliance" checked />
-                <span>I acknowledge the <a href="/compliance-docs" style="color:var(--accent);">Capability Compliance &amp; Disclaimers (v1.0.0)</a></span>
-              </label>
-              <button type="button" class="btn btn-primary" id="btn-create-account" disabled>Create Account &amp; Bootstrap CLI</button>
               <pre id="saas-account-result" class="mono-box">Complete (2) Stripe Payment to enable account creation.</pre>
             </div>
           </div>
-          <div class="card">
-            <h2 style="margin:0; font-size:18px;">(4) Ed25519 License Management &amp; Subscriptions</h2>
-            <div class="grid-2" style="margin-top: 10px;">
-              <div>
+
+          <!-- Tab (4): Ed25519 License Management & Subscriptions -->
+          <div id="panel-onb-license" role="tabpanel" aria-labelledby="tab-onb-license" hidden>
+            <h2 style="margin:0 0 8px; font-size:18px;">(4) Ed25519 License Management &amp; Subscriptions</h2>
+            <div class="grid-2">
+              <div class="card">
                 <input type="text" id="lic-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_fintech)" />
                 <input type="url" id="lic-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
                 <select id="lic-tier" class="select-control">
@@ -540,7 +596,7 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
                 <button type="button" class="btn btn-primary" id="btn-mint-license">Mint License</button>
                 <pre id="saas-license-result" class="mono-box" style="margin-top:8px;">No licenses minted in this session.</pre>
               </div>
-              <div>
+              <div class="card">
                 <div class="toolbar-group">
                   <input type="text" id="sub-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_corp)" />
                   <select id="sub-tier" class="select-control">

@@ -195,6 +195,24 @@ body {
   --sidebar-width: 0px;
   --topbar-height: 0px;
 }
+.app-shell[data-mode="saas"] {
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "topbar"
+    "main";
+}
+.saas-navbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.saas-nav-btn {
+  width: auto;
+  padding: 6px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 
 .topbar {
   grid-area: topbar;
@@ -508,6 +526,10 @@ body {
   background: var(--color-accent-subtle);
   color: var(--color-accent);
   font-weight: 600;
+}
+.tab-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Virtualized / Sticky Data Table */

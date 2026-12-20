@@ -113,14 +113,16 @@
       };
 
       tabs.forEach((tab, idx) => {
-        tab.addEventListener("click", () => activate(tab));
+        tab.addEventListener("click", () => {
+          if (!tab.disabled) activate(tab);
+        });
         tab.addEventListener("keydown", (e) => {
           let nextIdx = null;
           if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
           else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
           else if (e.key === "Home") nextIdx = 0;
           else if (e.key === "End") nextIdx = tabs.length - 1;
-          if (nextIdx !== null) {
+          if (nextIdx !== null && !tabs[nextIdx].disabled) {
             e.preventDefault();
             tabs[nextIdx].focus();
             activate(tabs[nextIdx]);
@@ -644,6 +646,7 @@
       const modeInfo = await fetchJson("/api/portal/mode");
       const active = modeInfo.active_surfaces || {};
       lastActiveSurfaces = active;
+      SHELL.setAttribute("data-mode", modeInfo.mode);
       document.querySelectorAll("[data-variant]").forEach((el) => {
         el.hidden = !isVariantAllowed(el.getAttribute("data-variant"), active);
       });
@@ -940,20 +943,39 @@
       if (cachedTiersData) renderTiers(cachedTiersData);
     });
   }
-  function syncSaasAuthGate(label) {
+  function activateOnboardingTab(tabId) {
+    const tab = document.getElementById(tabId);
+    if (tab && !tab.disabled) tab.click();
+  }
+
+  function syncSaasAuthGate(label, autoTabId) {
     let tok = "";
     try {
       tok = sessionStorage.getItem("percipience.bearer") || "";
     } catch (_) {}
-    const steps = document.getElementById("saas-authenticated-steps");
+    const authed = Boolean(tok);
+    const tier = ((document.getElementById("saas-tier") || {}).value || "enterprise");
+    const pid = ((document.getElementById("saas-payment-id") || {}).value || "").trim();
+    const canCreate = authed && (tier === "free" || Boolean(pid));
+
+    const tabPay = document.getElementById("tab-onb-pay");
+    const tabAcc = document.getElementById("tab-onb-account");
+    const tabLic = document.getElementById("tab-onb-license");
+    if (tabPay) tabPay.disabled = !authed;
+    if (tabAcc) tabAcc.disabled = !canCreate;
+    if (tabLic) tabLic.disabled = !authed;
+
     const badge = document.getElementById("saas-auth-badge");
     const signout = document.getElementById("btn-saas-signout");
-    const authed = Boolean(tok);
-    if (steps) steps.hidden = !authed;
     if (signout) signout.hidden = !authed;
     if (badge) {
       badge.textContent = authed ? (label ? `Authenticated (${label})` : "Authenticated") : "Sign-in Required";
       badge.className = authed ? "badge badge-gain" : "badge badge-warn";
+    }
+    if (!authed) {
+      activateOnboardingTab("tab-onb-auth");
+    } else if (autoTabId) {
+      activateOnboardingTab(autoTabId);
     }
   }
   syncSaasAuthGate();
@@ -973,8 +995,8 @@
         });
         if (res && res.access_token) {
           sessionStorage.setItem("percipience.bearer", res.access_token);
-          if (out) out.textContent = `Registered and signed in as ${res.user.email}. Steps (2), (3), and (4) are now unlocked.`;
-          syncSaasAuthGate(res.user.email);
+          if (out) out.textContent = `Registered and signed in as ${res.user.email}. Tabs (2) and (4) are now enabled.`;
+          syncSaasAuthGate(res.user.email, "tab-onb-pay");
           refreshAll();
         }
       } catch (err) {
@@ -997,8 +1019,8 @@
         });
         if (res && res.access_token) {
           sessionStorage.setItem("percipience.bearer", res.access_token);
-          if (out) out.textContent = `Signed in as ${res.user.email}. Steps (2), (3), and (4) are now unlocked.`;
-          syncSaasAuthGate(res.user.email);
+          if (out) out.textContent = `Signed in as ${res.user.email}. Tabs (2) and (4) are now enabled.`;
+          syncSaasAuthGate(res.user.email, "tab-onb-pay");
           refreshAll();
         }
       } catch (err) {
@@ -1013,9 +1035,11 @@
       try {
         sessionStorage.removeItem("percipience.bearer");
       } catch (_) {}
+      const pidInput = document.getElementById("saas-payment-id");
+      if (pidInput) pidInput.value = "";
       syncSaasAuthGate();
       const out = document.getElementById("saas-auth-result");
-      if (out) out.textContent = "Signed out. Authenticate above to unlock Steps (2), (3), and (4).";
+      if (out) out.textContent = "Signed out. Authenticate above to enable Tabs (2), (3), and (4).";
     });
   }
 
@@ -1030,6 +1054,7 @@
     if (btnCreate) {
       btnCreate.disabled = tier !== "free" && !pid;
     }
+    syncSaasAuthGate();
   };
   if (payTierEl && saasTierEl) {
     payTierEl.addEventListener("change", () => {
@@ -1087,6 +1112,7 @@
           pBadge.className = "badge badge-gain";
         }
         syncCreateButtonState();
+        activateOnboardingTab("tab-onb-account");
       } catch (err) {
         document.getElementById("saas-account-result").textContent = `Stripe payment failed: ${err.message}`;
       }
