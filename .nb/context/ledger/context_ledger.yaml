@@ -1408,6 +1408,28 @@ ledger_chain:
   recovery_point_id: null
   action: PR_GATE_VERIFICATION_PASSED
   block_hash: 71628cc126135b05091579f977ba166a46025939da2493c2f0e122fe0b63cde4
+- hash_version: 2
+  block_id: 836
+  block_type: STATE_UPDATE
+  prev_block_hash: 71628cc126135b05091579f977ba166a46025939da2493c2f0e122fe0b63cde4
+  timestamp: '2026-12-20T01:00:03.050030+00:00'
+  git_sha: HEAD
+  merkle_root: 5de706ba3747c9892c3fbf0a2a82ad1db2147041f8d8f6363184541fea69f6ac
+  current_block_hash: 2d693423679acee62d96627726b61ca7a5a16007be91212e30f7900f5b57b9e2
+  recovery_point_id: null
+  action: PR_GATE_VERIFICATION_PASSED
+  block_hash: 2d693423679acee62d96627726b61ca7a5a16007be91212e30f7900f5b57b9e2
+- hash_version: 2
+  block_id: 837
+  block_type: STATE_UPDATE
+  prev_block_hash: 2d693423679acee62d96627726b61ca7a5a16007be91212e30f7900f5b57b9e2
+  timestamp: '2026-12-20T02:01:15.795481+00:00'
+  git_sha: HEAD
+  merkle_root: 5de706ba3747c9892c3fbf0a2a82ad1db2147041f8d8f6363184541fea69f6ac
+  current_block_hash: d00cc586b28b2b8f6dec4e12917f0edea3e5ff9633eea00b7f0b7c26ed09417b
+  recovery_point_id: null
+  action: PR_GATE_VERIFICATION_PASSED
+  block_hash: d00cc586b28b2b8f6dec4e12917f0edea3e5ff9633eea00b7f0b7c26ed09417b
 quarantined_tests: []
 poisoning_incidents: []
 git_commits:

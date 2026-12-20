@@ -173,6 +173,17 @@ pub enum PaymentStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SaasUser {
+    pub user_id: String,
+    pub email: String,
+    pub full_name: String,
+    pub password_hash: String,
+    pub tenant_scope: String,
+    pub role: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PaymentReceipt {
     pub payment_id: String,
     pub tenant_id: String,
@@ -182,6 +193,10 @@ pub struct PaymentReceipt {
     pub amount_usd: f64,
     pub currency: String,
     pub provider: String,
+    #[serde(default)]
+    pub stripe_session_id: Option<String>,
+    #[serde(default)]
+    pub checkout_url: Option<String>,
     pub status: PaymentStatus,
     pub last4: Option<String>,
     pub created_at: DateTime<Utc>,
@@ -262,6 +277,7 @@ pub struct AppState {
     pub active_control_center_url: Arc<Mutex<Option<String>>>,
     pub pending_commands: Arc<Mutex<HashMap<String, Vec<RemoteCommand>>>>,
     pub compliance_snapshots: Arc<Mutex<HashMap<String, WorkspaceComplianceSnapshot>>>,
+    pub saas_users: Arc<Mutex<Vec<SaasUser>>>,
     pub saas_accounts: Arc<Mutex<Vec<SaasAccount>>>,
     pub saas_subscriptions: Arc<Mutex<Vec<TenantSubscription>>>,
     pub saas_payments: Arc<Mutex<Vec<PaymentReceipt>>>,
@@ -284,6 +300,7 @@ impl AppState {
             active_control_center_url: Arc::new(Mutex::new(cc_url)),
             pending_commands: Arc::new(Mutex::new(HashMap::new())),
             compliance_snapshots: Arc::new(Mutex::new(HashMap::new())),
+            saas_users: Arc::new(Mutex::new(Vec::new())),
             saas_accounts: Arc::new(Mutex::new(Vec::new())),
             saas_subscriptions: Arc::new(Mutex::new(Vec::new())),
             saas_payments: Arc::new(Mutex::new(Vec::new())),

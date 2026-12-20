@@ -124,6 +124,8 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
                 "/api/reports/multi-agentic-comparison",
                 get(saas::multi_agentic_report_handler),
             )
+            .route("/api/saas/auth/register", post(saas::register_user_handler))
+            .route("/api/saas/auth/login", post(saas::login_user_handler))
             .route("/api/saas/accounts", get(saas::list_accounts_handler))
             .route("/api/saas/accounts", post(saas::create_account_handler))
             .route(

@@ -1,8 +1,9 @@
-use crate::auth;
+use crate::auth::{self, JwtClaims};
 use crate::state::{
-    AppState, BillingCycle, MintedLicense, PaymentReceipt, PaymentStatus, SaasAccount,
+    AppState, BillingCycle, MintedLicense, PaymentReceipt, PaymentStatus, SaasAccount, SaasUser,
     SubscriptionStatus, TenantSubscription,
 };
+use sha2::{Digest, Sha256};
 use axum::{
     extract::{Query, State},
     http::{HeaderMap, StatusCode},
@@ -231,6 +232,133 @@ pub async fn multi_agentic_report_handler() -> Json<Value> {
     }))
 }
 
+#[derive(Deserialize)]
+pub struct RegisterUserRequest {
+    pub email: String,
+    #[serde(default)]
+    pub full_name: String,
+    pub password: String,
+    #[serde(default = "default_tenant_scope")]
+    pub tenant_scope: String,
+}
+
+fn default_tenant_scope() -> String {
+    "*".to_string()
+}
+
+#[derive(Deserialize)]
+pub struct LoginUserRequest {
+    pub email: String,
+    pub password: String,
+}
+
+fn hash_password(email: &str, password: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(email.trim().to_ascii_lowercase().as_bytes());
+    h.update(b":percipience-saas:");
+    h.update(password.as_bytes());
+    hex::encode(h.finalize())
+}
+
+pub async fn register_user_handler(
+    State(state): State<AppState>,
+    Json(req): Json<RegisterUserRequest>,
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
+    let email = req.email.trim().to_ascii_lowercase();
+    if email.is_empty() || req.password.len() < 4 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "INVALID_REGISTRATION_INPUT", "detail": "Valid email and password (>= 4 chars) required." })),
+        ));
+    }
+    let mut users = state.saas_users.lock().unwrap();
+    if users.iter().any(|u| u.email == email) {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "USER_ALREADY_EXISTS" })),
+        ));
+    }
+    let role = if req.tenant_scope == "*" {
+        "platform_admin".to_string()
+    } else {
+        "tenant_admin".to_string()
+    };
+    let user = SaasUser {
+        user_id: format!("usr_{}", &Uuid::new_v4().to_string()[..12]),
+        email: email.clone(),
+        full_name: if req.full_name.trim().is_empty() {
+            email.clone()
+        } else {
+            req.full_name.trim().to_string()
+        },
+        password_hash: hash_password(&email, &req.password),
+        tenant_scope: req.tenant_scope.clone(),
+        role: role.clone(),
+        created_at: Utc::now(),
+    };
+    users.push(user.clone());
+    drop(users);
+
+    let now = Utc::now().timestamp();
+    let claims = JwtClaims {
+        sub: email.clone(),
+        tenant_id: req.tenant_scope,
+        role,
+        iss: "percipience-saas".to_string(),
+        iat: now,
+        exp: now + 86400,
+    };
+    let access_token = auth::sign_jwt(&state, &claims);
+    state.record_event("saas", "user_registered", format!("Registered SaaS user '{}'", email));
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "token_type": "Bearer",
+            "access_token": access_token,
+            "user": { "user_id": user.user_id, "email": user.email, "full_name": user.full_name, "role": user.role }
+        })),
+    ))
+}
+
+pub async fn login_user_handler(
+    State(state): State<AppState>,
+    Json(req): Json<LoginUserRequest>,
+) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
+    let email = req.email.trim().to_ascii_lowercase();
+    let expected_hash = hash_password(&email, &req.password);
+    let user = state
+        .saas_users
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|u| u.email == email && u.password_hash == expected_hash)
+        .cloned()
+        .ok_or_else(|| {
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "INVALID_CREDENTIALS" })),
+            )
+        })?;
+    let now = Utc::now().timestamp();
+    let claims = JwtClaims {
+        sub: user.email.clone(),
+        tenant_id: user.tenant_scope.clone(),
+        role: user.role.clone(),
+        iss: "percipience-saas".to_string(),
+        iat: now,
+        exp: now + 86400,
+    };
+    let access_token = auth::sign_jwt(&state, &claims);
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "token_type": "Bearer",
+            "access_token": access_token,
+            "user": { "user_id": user.user_id, "email": user.email, "full_name": user.full_name, "role": user.role }
+        })),
+    ))
+}
+
 pub async fn list_accounts_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -295,10 +423,41 @@ pub async fn checkout_payment_handler(
     let cycle = BillingCycle::parse_str(&req.billing_cycle);
     let (_, _, _, amount_usd) = compute_subscription_pricing(&tier, cycle);
     let tier_id = format!("plan_{}", tier.as_str());
-    let provider = if std::env::var("STRIPE_SECRET_KEY").is_ok() {
+    let stripe_key = std::env::var("STRIPE_SECRET_KEY").ok().filter(|k| !k.trim().is_empty());
+    let mut stripe_session_id = Some(format!("cs_test_{}", &Uuid::new_v4().to_string()[..12]));
+    let mut checkout_url: Option<String> = None;
+    let provider = if let Some(ref sk) = stripe_key {
+        let client = reqwest::Client::new();
+        let cents = (amount_usd * 100.0).round() as u64;
+        if cents > 0 {
+            let params = [
+                ("mode", "payment".to_string()),
+                ("customer_email", req.payer_email.clone()),
+                ("line_items[0][price_data][currency]", "usd".to_string()),
+                ("line_items[0][price_data][product_data][name]", format!("Percipience {} ({})", tier_id, cycle.as_str())),
+                ("line_items[0][price_data][unit_amount]", cents.to_string()),
+                ("line_items[0][quantity]", "1".to_string()),
+                ("success_url", std::env::var("STRIPE_SUCCESS_URL").unwrap_or_else(|_| "https://percipience-saas-portal-873183573315.us-central1.run.app/onboarding?stripe=success".to_string())),
+                ("cancel_url", std::env::var("STRIPE_CANCEL_URL").unwrap_or_else(|_| "https://percipience-saas-portal-873183573315.us-central1.run.app/onboarding?stripe=cancel".to_string())),
+            ];
+            if let Ok(resp) = client
+                .post("https://api.stripe.com/v1/checkout/sessions")
+                .bearer_auth(sk)
+                .form(&params)
+                .send()
+                .await
+            {
+                if let Ok(v) = resp.json::<Value>().await {
+                    if let Some(id) = v.get("id").and_then(|s| s.as_str()) {
+                        stripe_session_id = Some(id.to_string());
+                    }
+                    checkout_url = v.get("url").and_then(|s| s.as_str()).map(str::to_string);
+                }
+            }
+        }
         "stripe".to_string()
     } else {
-        "percipience_pay_sandbox".to_string()
+        "stripe_sandbox".to_string()
     };
     let now = Utc::now();
     let is_free = amount_usd <= 0.0;
@@ -311,6 +470,8 @@ pub async fn checkout_payment_handler(
         amount_usd,
         currency: "USD".to_string(),
         provider,
+        stripe_session_id,
+        checkout_url,
         status: if is_free {
             PaymentStatus::Paid
         } else {

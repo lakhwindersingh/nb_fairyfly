@@ -879,39 +879,124 @@
       if (cachedTiersData) renderTiers(cachedTiersData);
     });
   }
-  const btnSaasSignin = document.getElementById("btn-saas-signin");
-  if (btnSaasSignin) {
-    btnSaasSignin.addEventListener("click", async () => {
-      const sub = (document.getElementById("saas-login-email") || {}).value || "ops@acme.io";
-      const tenant_id = (document.getElementById("saas-login-tenant") || {}).value || "*";
-      const role = tenant_id === "*" ? "platform_admin" : "tenant_admin";
+  function syncSaasAuthGate(label) {
+    let tok = "";
+    try {
+      tok = sessionStorage.getItem("percipience.bearer") || "";
+    } catch (_) {}
+    const steps = document.getElementById("saas-authenticated-steps");
+    const badge = document.getElementById("saas-auth-badge");
+    const signout = document.getElementById("btn-saas-signout");
+    const authed = Boolean(tok);
+    if (steps) steps.hidden = !authed;
+    if (signout) signout.hidden = !authed;
+    if (badge) {
+      badge.textContent = authed ? (label ? `Authenticated (${label})` : "Authenticated") : "Sign-in Required";
+      badge.className = authed ? "badge badge-gain" : "badge badge-warn";
+    }
+  }
+  syncSaasAuthGate();
+
+  const btnSaasRegister = document.getElementById("btn-saas-register");
+  if (btnSaasRegister) {
+    btnSaasRegister.addEventListener("click", async () => {
+      const full_name = (document.getElementById("saas-reg-name") || {}).value || "";
+      const email = (document.getElementById("saas-reg-email") || {}).value || "";
+      const password = (document.getElementById("saas-reg-password") || {}).value || "";
+      const out = document.getElementById("saas-auth-result");
       try {
-        const res = await fetchJson("/api/auth/token", {
+        const res = await fetchJson("/api/saas/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sub, tenant_id, role }),
+          body: JSON.stringify({ full_name, email, password, tenant_scope: "*" }),
         });
         if (res && res.access_token) {
           sessionStorage.setItem("percipience.bearer", res.access_token);
-          const badge = document.getElementById("saas-auth-badge");
-          if (badge) {
-            badge.textContent = `Authenticated (${sub})`;
-            badge.className = "badge badge-gain";
-          }
+          if (out) out.textContent = `Registered and signed in as ${res.user.email}. Steps (2), (3), and (4) are now unlocked.`;
+          syncSaasAuthGate(res.user.email);
           refreshAll();
         }
       } catch (err) {
-        document.getElementById("saas-account-result").textContent = `Sign-in failed: ${err.message}`;
+        if (out) out.textContent = `Registration failed: ${err.message}`;
       }
     });
   }
+
+  const btnSaasSignin = document.getElementById("btn-saas-signin");
+  if (btnSaasSignin) {
+    btnSaasSignin.addEventListener("click", async () => {
+      const email = (document.getElementById("saas-login-email") || {}).value || "";
+      const password = (document.getElementById("saas-login-password") || {}).value || "";
+      const out = document.getElementById("saas-auth-result");
+      try {
+        const res = await fetchJson("/api/saas/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        if (res && res.access_token) {
+          sessionStorage.setItem("percipience.bearer", res.access_token);
+          if (out) out.textContent = `Signed in as ${res.user.email}. Steps (2), (3), and (4) are now unlocked.`;
+          syncSaasAuthGate(res.user.email);
+          refreshAll();
+        }
+      } catch (err) {
+        if (out) out.textContent = `Sign-in failed: ${err.message}`;
+      }
+    });
+  }
+
+  const btnSaasSignout = document.getElementById("btn-saas-signout");
+  if (btnSaasSignout) {
+    btnSaasSignout.addEventListener("click", () => {
+      try {
+        sessionStorage.removeItem("percipience.bearer");
+      } catch (_) {}
+      syncSaasAuthGate();
+      const out = document.getElementById("saas-auth-result");
+      if (out) out.textContent = "Signed out. Authenticate above to unlock Steps (2), (3), and (4).";
+    });
+  }
+
+  const payTierEl = document.getElementById("pay-tier");
+  const saasTierEl = document.getElementById("saas-tier");
+  const payCycleEl = document.getElementById("pay-cycle");
+  const saasCycleEl = document.getElementById("saas-billing-cycle");
+  const syncCreateButtonState = () => {
+    const btnCreate = document.getElementById("btn-create-account");
+    const tier = (saasTierEl || {}).value || "enterprise";
+    const pid = ((document.getElementById("saas-payment-id") || {}).value || "").trim();
+    if (btnCreate) {
+      btnCreate.disabled = tier !== "free" && !pid;
+    }
+  };
+  if (payTierEl && saasTierEl) {
+    payTierEl.addEventListener("change", () => {
+      saasTierEl.value = payTierEl.value;
+      syncCreateButtonState();
+    });
+    saasTierEl.addEventListener("change", () => {
+      payTierEl.value = saasTierEl.value;
+      syncCreateButtonState();
+    });
+  }
+  if (payCycleEl && saasCycleEl) {
+    payCycleEl.addEventListener("change", () => {
+      saasCycleEl.value = payCycleEl.value;
+    });
+    saasCycleEl.addEventListener("change", () => {
+      payCycleEl.value = saasCycleEl.value;
+    });
+  }
+
   const btnSaasPay = document.getElementById("btn-saas-pay");
   if (btnSaasPay) {
     btnSaasPay.addEventListener("click", async () => {
       const payer_email = (document.getElementById("saas-admin-email") || {}).value ||
-        (document.getElementById("saas-login-email") || {}).value || "ops@acme.io";
-      const tier = (document.getElementById("saas-tier") || {}).value || "enterprise";
-      const billing_cycle = (document.getElementById("saas-billing-cycle") || {}).value || "monthly";
+        (document.getElementById("saas-login-email") || {}).value ||
+        (document.getElementById("saas-reg-email") || {}).value || "ops@acme.io";
+      const tier = (payTierEl || saasTierEl || {}).value || "enterprise";
+      const billing_cycle = (payCycleEl || saasCycleEl || {}).value || "monthly";
       const card_last4 = (document.getElementById("pay-card-last4") || {}).value || "4242";
       const payment_method_token = (document.getElementById("pay-method-token") || {}).value || "pm_card_visa";
       try {
@@ -920,6 +1005,9 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ payer_email, tier, billing_cycle }),
         });
+        if (co.payment && co.payment.checkout_url) {
+          window.open(co.payment.checkout_url, "_blank", "noopener");
+        }
         const pid = co.payment && co.payment.payment_id;
         let finalPay = co.payment;
         if (pid && co.payment.status !== "PAID") {
@@ -934,11 +1022,12 @@
         if (pidInput && finalPay) pidInput.value = finalPay.payment_id;
         const pBadge = document.getElementById("saas-payment-badge");
         if (pBadge && finalPay) {
-          pBadge.textContent = `PAID $${Number(finalPay.amount_usd || 0).toLocaleString()}`;
+          pBadge.textContent = `Stripe PAID $${Number(finalPay.amount_usd || 0).toLocaleString()}`;
           pBadge.className = "badge badge-gain";
         }
+        syncCreateButtonState();
       } catch (err) {
-        document.getElementById("saas-account-result").textContent = `Payment failed: ${err.message}`;
+        document.getElementById("saas-account-result").textContent = `Stripe payment failed: ${err.message}`;
       }
     });
   }

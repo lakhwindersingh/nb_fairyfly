@@ -59,13 +59,13 @@
           </button>
         </nav>
 
-        <nav class="nav-group" aria-label="Quick Actions">
+        <nav class="nav-group" data-variant="local,control-center" aria-label="Quick Actions">
           <div class="nav-label">Tools</div>
-          <button type="button" class="nav-item" id="nav-cmd-palette">
+          <button type="button" class="nav-item" id="nav-cmd-palette" data-variant="local,control-center">
             <span aria-hidden="true">⌘</span>
             <span class="nav-text">Command Palette</span>
           </button>
-          <button type="button" class="nav-item" id="nav-inspector">
+          <button type="button" class="nav-item" id="nav-inspector" data-variant="local,control-center">
             <span aria-hidden="true">🔎</span>
             <span class="nav-text">Inspector Drawer</span>
           </button>
@@ -88,7 +88,7 @@
       </div>
 
       <div class="toolbar-group">
-        <button type="button" class="btn" id="btn-cmd-palette" title="Command Palette (Ctrl/Cmd + K)">
+        <button type="button" class="btn" id="btn-cmd-palette" data-variant="local,control-center" title="Command Palette (Ctrl/Cmd + K)">
           Search / Run <span class="kbd">⌘K</span>
         </button>
 
@@ -99,7 +99,7 @@
           <option value="pro-oled">High-Contrast OLED</option>
         </select>
 
-        <button type="button" class="btn" id="btn-toggle-inspector" title="Toggle Inspector (Ctrl/Cmd + I)">
+        <button type="button" class="btn" id="btn-toggle-inspector" data-variant="local,control-center" title="Toggle Inspector (Ctrl/Cmd + I)">
           Inspector <span class="kbd">⌘I</span>
         </button>
         <button type="button" class="btn" id="btn-toggle-zen" title="Zen Focus Mode (Ctrl/Cmd + Shift + F)">
@@ -448,103 +448,133 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
 
       <!-- Variant (c): SaaS Onboarding & License Management -->
       <section data-surface-panel="onboarding" hidden>
-        <div class="grid-2" style="margin-bottom: 16px;">
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <h2 style="margin:0; font-size:18px;">1. SaaS Authentication Gate</h2>
+        <!-- Step (1): SaaS Authentication & Registration Gate (always visible; reveals (2), (3), (4) after auth) -->
+        <div class="card" style="margin-bottom: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">(1) SaaS Authentication &amp; Registration Gate</h2>
+            <div class="toolbar-group">
               <span id="saas-auth-badge" class="badge badge-warn">Sign-in Required</span>
+              <button type="button" class="btn" id="btn-saas-signout" hidden>Sign Out</button>
             </div>
-            <p style="margin:4px 0; color:var(--text-secondary); font-size:13px;">
-              Authenticate before accessing payment checkout, onboarding, or `.nblic` license minting.
-            </p>
-            <input type="email" id="saas-login-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
-            <input type="text" id="saas-login-tenant" class="input-control" placeholder="Tenant Scope (* for platform admin)" value="*" />
-            <button type="button" class="btn btn-primary" id="btn-saas-signin">Sign In &amp; Issue Session JWT</button>
           </div>
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <h2 style="margin:0; font-size:18px;">2. Payment Gateway Checkout</h2>
-              <span id="saas-payment-badge" class="badge badge-warn">Payment Pending</span>
+          <p style="margin:4px 0 12px; color:var(--text-secondary); font-size:13px;">
+            Register a new SaaS operator account or sign in to unlock <strong>(2) Stripe Payment Gateway</strong>, <strong>(3) Enterprise Account Creation</strong>, and <strong>(4) Ed25519 License Management</strong>.
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="margin:0 0 8px; font-size:15px;">New User Registration</h3>
+              <input type="text" id="saas-reg-name" class="input-control" placeholder="Full Name (e.g. Alex Rivera)" />
+              <input type="email" id="saas-reg-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
+              <input type="password" id="saas-reg-password" class="input-control" placeholder="Password (min 4 chars)" />
+              <button type="button" class="btn btn-primary" id="btn-saas-register">Register &amp; Continue</button>
             </div>
-            <input type="text" id="pay-card-last4" class="input-control" placeholder="Card Last 4 (e.g. 4242)" value="4242" maxlength="4" />
-            <input type="text" id="pay-method-token" class="input-control" placeholder="Payment Token (e.g. pm_card_visa)" value="pm_card_visa" />
-            <input type="text" id="saas-payment-id" class="input-control" placeholder="Verified Payment ID (auto-filled after checkout)" readonly />
-            <button type="button" class="btn btn-primary" id="btn-saas-pay">Authorize &amp; Pay Selected Tier</button>
+            <div class="card">
+              <h3 style="margin:0 0 8px; font-size:15px;">Existing User Sign In</h3>
+              <input type="email" id="saas-login-email" class="input-control" placeholder="Work Email (e.g. ops@acme.io)" />
+              <input type="password" id="saas-login-password" class="input-control" placeholder="Password" />
+              <button type="button" class="btn btn-primary" id="btn-saas-signin">Sign In &amp; Unlock Steps (2)–(4)</button>
+            </div>
           </div>
-        </div>
-        <div class="grid-2">
-          <div class="card">
-            <h2 style="margin:0; font-size:18px;">3. Enterprise Account Creation</h2>
-            <input type="text" id="saas-org-name" class="input-control" placeholder="Organization Name (e.g. Acme Fintech)" />
-            <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
-            <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
-            <select id="saas-tier" class="select-control">
-              <option value="free">Free Community ($0/mo)</option>
-              <option value="team">Team ($1,499/mo)</option>
-              <option value="business">Business ($4,499/mo)</option>
-              <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
-            </select>
-            <select id="saas-billing-cycle" class="select-control" aria-label="Account Billing Cycle">
-              <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
-              <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
-            </select>
-            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary);">
-              <input type="checkbox" id="saas-accept-compliance" checked />
-              <span>I acknowledge the <a href="/compliance-docs" style="color:var(--accent);">Capability Compliance &amp; Disclaimers (v1.0.0)</a></span>
-            </label>
-            <button type="button" class="btn btn-primary" id="btn-create-account">Create Account &amp; Bootstrap CLI</button>
-            <pre id="saas-account-result" class="mono-box">Submit to generate tenant ID and CLI bootstrap command.</pre>
-          </div>
-          <div class="card">
-            <h2 style="margin:0; font-size:18px;">Ed25519 License Management</h2>
-            <input type="text" id="lic-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_fintech)" />
-            <input type="url" id="lic-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
-            <select id="lic-tier" class="select-control">
-              <option value="team">Team</option>
-              <option value="business">Business</option>
-              <option value="enterprise" selected>Enterprise Dedicated</option>
-            </select>
-            <button type="button" class="btn btn-primary" id="btn-mint-license">Mint License</button>
-            <pre id="saas-license-result" class="mono-box">No licenses minted in this session.</pre>
-          </div>
+          <pre id="saas-auth-result" class="mono-box" style="margin-top:10px;">Authenticate above to unlock Steps (2), (3), and (4).</pre>
         </div>
 
-        <div class="card" style="margin-top: 16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0; font-size:18px;">Manage Tier Subscriptions (Monthly / Yearly)</h2>
-            <span class="badge badge-gain">20% Annual Discount</span>
+        <div id="saas-authenticated-steps" hidden>
+          <div class="grid-2" style="margin-bottom: 16px;">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <h2 style="margin:0; font-size:18px;">(2) Stripe Payment Gateway</h2>
+                <span id="saas-payment-badge" class="badge badge-warn">Payment Required for Paid Tiers</span>
+              </div>
+              <p style="margin:4px 0 8px; color:var(--text-secondary); font-size:13px;">
+                Complete Stripe checkout before enabling <strong>(3) Enterprise Account Creation</strong> and license minting.
+              </p>
+              <select id="pay-tier" class="select-control">
+                <option value="free">Free Community ($0/mo)</option>
+                <option value="team">Team ($1,499/mo)</option>
+                <option value="business">Business ($4,499/mo)</option>
+                <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+              </select>
+              <select id="pay-cycle" class="select-control">
+                <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
+                <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
+              </select>
+              <input type="text" id="pay-card-last4" class="input-control" placeholder="Card Last 4 (e.g. 4242)" value="4242" maxlength="4" />
+              <input type="text" id="pay-method-token" class="input-control" placeholder="Stripe PaymentMethod (e.g. pm_card_visa)" value="pm_card_visa" />
+              <input type="text" id="saas-payment-id" class="input-control" placeholder="Verified Stripe Payment ID (auto-filled)" readonly />
+              <button type="button" class="btn btn-primary" id="btn-saas-pay">Pay with Stripe &amp; Enable (3)</button>
+            </div>
+            <div class="card">
+              <h2 style="margin:0; font-size:18px;">(3) Enterprise Account Creation</h2>
+              <input type="text" id="saas-org-name" class="input-control" placeholder="Organization Name (e.g. Acme Fintech)" />
+              <input type="email" id="saas-admin-email" class="input-control" placeholder="Admin Email (e.g. ops@acme.io)" />
+              <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
+              <select id="saas-tier" class="select-control">
+                <option value="free">Free Community ($0/mo)</option>
+                <option value="team">Team ($1,499/mo)</option>
+                <option value="business">Business ($4,499/mo)</option>
+                <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+              </select>
+              <select id="saas-billing-cycle" class="select-control" aria-label="Account Billing Cycle">
+                <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
+                <option value="yearly">Yearly Billing — Save 20% (365-day cycle)</option>
+              </select>
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary);">
+                <input type="checkbox" id="saas-accept-compliance" checked />
+                <span>I acknowledge the <a href="/compliance-docs" style="color:var(--accent);">Capability Compliance &amp; Disclaimers (v1.0.0)</a></span>
+              </label>
+              <button type="button" class="btn btn-primary" id="btn-create-account" disabled>Create Account &amp; Bootstrap CLI</button>
+              <pre id="saas-account-result" class="mono-box">Complete (2) Stripe Payment to enable account creation.</pre>
+            </div>
           </div>
-          <div class="toolbar-group" style="margin-top: 10px;">
-            <input type="text" id="sub-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_corp)" />
-            <select id="sub-tier" class="select-control">
-              <option value="free">Free Community</option>
-              <option value="team">Team</option>
-              <option value="business">Business</option>
-              <option value="enterprise" selected>Enterprise Dedicated</option>
-            </select>
-            <select id="sub-cycle" class="select-control">
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly (20% off)</option>
-            </select>
-            <button type="button" class="btn btn-primary" id="btn-update-subscription">Subscribe / Switch Plan</button>
-          </div>
-          <div class="table-wrap" style="margin-top: 12px;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Subscription ID</th>
-                  <th>Tenant ID</th>
-                  <th>Tier</th>
-                  <th>Cycle</th>
-                  <th>Billed Amount</th>
-                  <th>Period End</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="saas-subscriptions-tbody">
-                <tr><td colspan="7">No subscriptions recorded in this session.</td></tr>
-              </tbody>
-            </table>
+          <div class="card">
+            <h2 style="margin:0; font-size:18px;">(4) Ed25519 License Management &amp; Subscriptions</h2>
+            <div class="grid-2" style="margin-top: 10px;">
+              <div>
+                <input type="text" id="lic-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_fintech)" />
+                <input type="url" id="lic-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
+                <select id="lic-tier" class="select-control">
+                  <option value="team">Team</option>
+                  <option value="business">Business</option>
+                  <option value="enterprise" selected>Enterprise Dedicated</option>
+                </select>
+                <button type="button" class="btn btn-primary" id="btn-mint-license">Mint License</button>
+                <pre id="saas-license-result" class="mono-box" style="margin-top:8px;">No licenses minted in this session.</pre>
+              </div>
+              <div>
+                <div class="toolbar-group">
+                  <input type="text" id="sub-tenant-id" class="input-control" placeholder="Tenant ID (e.g. tenant_acme_corp)" />
+                  <select id="sub-tier" class="select-control">
+                    <option value="free">Free Community</option>
+                    <option value="team">Team</option>
+                    <option value="business">Business</option>
+                    <option value="enterprise" selected>Enterprise Dedicated</option>
+                  </select>
+                  <select id="sub-cycle" class="select-control">
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly (20% off)</option>
+                  </select>
+                  <button type="button" class="btn btn-primary" id="btn-update-subscription">Subscribe / Switch Plan</button>
+                </div>
+                <div class="table-wrap" style="margin-top: 10px;">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Subscription ID</th>
+                        <th>Tenant ID</th>
+                        <th>Tier</th>
+                        <th>Cycle</th>
+                        <th>Billed Amount</th>
+                        <th>Period End</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="saas-subscriptions-tbody">
+                      <tr><td colspan="7">No subscriptions recorded in this session.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
