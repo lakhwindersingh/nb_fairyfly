@@ -31,7 +31,7 @@ plan_dag:
   predecessors:
   - plan_id: domain_saas_portal
   - plan_id: master_parent_framework
-  successors: []
+  successors: [ext_capability_regression_suite]
   emits:
     capabilities: [comprehensive_developer_sre_tenant_admin_operating_instructions, data_liability_disclaimers_software_as_is_warranties, limited_liability_undertakings_autonomous_agent_assumption_of_risk, saas_portal_enterprise_control_center_compliance_documentation_surface, soc2_gdpr_zero_source_egress_cryptographic_telemetry_privacy_statements, tailored_operational_disclaimers_for_all_core_percipience_subsystems]
     specs: []

@@ -38,7 +38,8 @@ plan_dag:
   predecessors:
   - plan_id: domain_saas_portal
   - plan_id: master_parent_framework
-  successors: []
+  successors:
+  - ext_capability_regression_suite
   emits:
     capabilities:
     - comprehensive_developer_sre_tenant_admin_operating_instructions
@@ -75,21 +76,21 @@ file_versions:
   concise:
     path: concise.md
     version: 1.0.0
-    last_modified: '2026-12-19'
-    content_hash: c463efb2c1ea71730c5f104bc66f9fd13f3465a836b11649de32abc3d48059ab
+    last_modified: '2026-12-20'
+    content_hash: ae4be6f4a582d2192d503025b481ab9b8e2e2aa6a5ba23a828df57f3f4329996
     line_count: 75
     primary_purpose: Concise documentation
   detailed:
     path: detailed.md
     version: 1.0.0
-    last_modified: '2026-12-19'
-    content_hash: 57ddb861ebbddf0437791bef206e29074e0781fec8c66600c9e52551189848ef
+    last_modified: '2026-12-20'
+    content_hash: 513ef3d050a318048e97616e5e1f8e1a72bd471fd1f83614ae3c79d8158fa000
     line_count: 65
     primary_purpose: Detailed documentation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-12-19'
+    last_modified: '2026-12-20'
     content_hash: 1b92ca739679fbe6ad5ba1aa2a93cdb5c062cc7ac5919110a17758ce170a0b22
     line_count: 8
     primary_purpose: Readme documentation

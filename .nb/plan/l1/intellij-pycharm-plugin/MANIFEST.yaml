@@ -103,14 +103,14 @@ file_versions:
   concise:
     path: concise.md
     version: 1.3.0
-    last_modified: '2026-12-19'
+    last_modified: '2026-12-20'
     content_hash: 94b4bdcdbcf4a9ed3327a98534ad7a7ed9e7f5d6db45555bb88b7704a87492e3
     line_count: 164
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.3.0
-    last_modified: '2026-12-19'
+    last_modified: '2026-12-20'
     content_hash: d2d724f6bdb2eb7993a3af5ecc63d120c8b94783baaa89fe0d43a030f5e8fcda
     line_count: 684
     primary_purpose: Extended implementation guide with JetBrains SDK, PSI architecture,
@@ -118,7 +118,7 @@ file_versions:
   readme:
     path: README.md
     version: 1.3.0
-    last_modified: '2026-12-19'
+    last_modified: '2026-12-20'
     content_hash: 9cc2489ac12ae2488c3a9c367d8d98464dd73e43fa22f8c4f3f5b87c158234e6
     line_count: 35
     primary_purpose: Quick reference and navigation

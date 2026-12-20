@@ -66,6 +66,7 @@ plan_dag:
       - .nb/context/contracts/master_parent_framework_contract.yaml
   successors:
   - ext_capability_compliance_documentation
+  - ext_capability_regression_suite
   emits:
     capabilities:
     - commercial_packaging_multi_tier_provisioner_ed25519_license_minting
@@ -117,22 +118,22 @@ file_versions:
   concise:
     path: concise.md
     version: 1.1.0
-    last_modified: '2026-12-19'
-    content_hash: c5e619cbee64944359c1a481a3272b2764395d1df1dad7722e7f2c7a32556ca1
+    last_modified: '2026-12-20'
+    content_hash: 32103123b474739c9d4b9d576f9518cf1f03f49e37c880f64f31eb8450b360de
     line_count: 149
     primary_purpose: Complete specification for agentic context
   detailed:
     path: detailed.md
     version: 1.1.0
-    last_modified: '2026-12-19'
-    content_hash: 007c73af3d77e210b692277d59e9e6fed5e0d981c1ead345ac9f620ed650c373
+    last_modified: '2026-12-20'
+    content_hash: f0591e107b8f2b91ea511d0527e0ddfb71c29c209a0521028cf68334f5b5a702
     line_count: 364
     primary_purpose: Extended implementation guide with web architecture, commercial
       packager provisioner and multi-tenant isolation
   readme:
     path: README.md
     version: 1.0.0
-    last_modified: '2026-12-19'
+    last_modified: '2026-12-20'
     content_hash: 9dde005d0088aed98d556e951acc9801a185de094ec847d37b06b6d6fb348a45
     line_count: 28
     primary_purpose: Quick reference and navigation

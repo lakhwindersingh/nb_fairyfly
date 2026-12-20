@@ -61,7 +61,7 @@ plan_dag:
     consumes:
       capabilities: [CAP-03, CAP-20, CAP-25, CAP-37]
       specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
-  successors: [ext_capability_compliance_documentation]
+  successors: [ext_capability_compliance_documentation, ext_capability_regression_suite]
   emits:
     capabilities: [commercial_packaging_multi_tier_provisioner_ed25519_license_minting, decoupled_api_gateways_stripe_usage_billing_handlers, modern_frontend_corporate_web_systems, multi_tenant_saas_portals_postgresql_row_level_security, observability_hub_dashboard_real_time_telemetry_feeds, wcag_2_1_aa_core_web_vitals_quality_harnesses]
     specs: [.nb/context/contracts/portal_telemetry_schema.json, .nb/context/contracts/saas_portal_rpc_contract.yaml, .nb/context/rules/multitenant_isolation_invariants.md, .nb/context/rules/portal_rbac_security_rules.md]
