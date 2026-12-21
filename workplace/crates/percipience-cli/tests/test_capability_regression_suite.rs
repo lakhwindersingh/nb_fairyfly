@@ -235,6 +235,37 @@ fn cap_00_subcommand_availability_by_license_tier() {
 }
 
 #[test]
+fn cap_00_subcommands_fail_on_missing_inputs() {
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let invalid_cases = [
+        vec!["optimize", "--file", "/nonexistent/missing.py"],
+        vec!["formalize", "--spec", "out.yaml", "--source", "/nonexistent/source.json"],
+        vec!["merkle", "verify", "--root-chain", "/nonexistent/ledger"],
+        vec!["maturity", "evaluate", "--workspace", "/nonexistent/ws"],
+        vec!["compress", "--target", "/nonexistent/src"],
+        vec!["log", "slice", "--input", "/nonexistent/build.log"],
+        vec!["prompt", "audit", "--manifest", "/nonexistent/prompt.yaml"],
+        vec!["guardrail", "pii", "--payload", "/nonexistent/request.md", "--sanitize"],
+        vec!["guardrail", "injection", "--payload", "/nonexistent/issue.md"],
+        vec!["swarm", "dag-run", "--plan", "/nonexistent/plan.yaml"],
+        vec!["workflow", "fan-out", "--config", "/nonexistent/fanout.yaml"],
+        vec!["agent", "register", "--manifest", "/nonexistent/agent.yaml"],
+    ];
+    for args in invalid_cases {
+        let out = std::process::Command::new(bin)
+            .args(&args)
+            .env("PERCIPIENCE_PLAN", "plan_enterprise")
+            .output()
+            .unwrap();
+        assert!(
+            !out.status.success(),
+            "Subcommand `{}` must fail on missing input path",
+            args.join(" ")
+        );
+    }
+}
+
+#[test]
 fn cap_01_multi_format_mvs_ingestion_and_formalization() {
     let tmp = tempfile::tempdir().unwrap();
     let contract_path = tmp.path().join("mvs_contract.yaml");

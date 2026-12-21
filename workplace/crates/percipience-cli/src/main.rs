@@ -1025,6 +1025,7 @@ async fn main() -> Result<()> {
                 }
             }
             WorkflowCommands::FanOut { config } => {
+                capability_commands::require_existing_file("Workflow fan-out", &config)?;
                 println!("🔀 Workflow Fan-Out / Fan-In Barrier Join executing (config: {config})...");
                 println!("✅ Parallel waves joined cleanly.");
             }
@@ -1395,6 +1396,7 @@ async fn main() -> Result<()> {
                 println!("✅ Quota check PASSED: Agent is within allowed limits.");
             }
             AgentCommands::Register { manifest } => {
+                capability_commands::require_existing_file("Agent register", &manifest)?;
                 println!("🧩 Registered custom agent plugin manifest: {manifest}");
             }
         },
@@ -1455,12 +1457,15 @@ async fn main() -> Result<()> {
                 println!("🛡️ Swarm Authority Audit PASSED (depth_ceiling={depth_ceiling}, verify_leases={verify_leases})");
             }
             SwarmCommands::DagRun { plan, enable_backtracking } => {
+                capability_commands::require_existing_file("Swarm dag-run", &plan)?;
                 println!("🐝 Swarm DAG-Run completed for '{plan}' (backtracking={enable_backtracking})");
             }
             SwarmCommands::Exec { plan, module } => {
+                capability_commands::require_existing_file("Swarm exec", &plan)?;
                 println!("🐳 Swarm Exec completed for plan='{plan}' module='{module}'");
             }
             SwarmCommands::Dispatch { remote, plan } => {
+                capability_commands::require_existing_file("Swarm dispatch", &plan)?;
                 println!("🚀 Swarm Dispatch submitted '{plan}' to '{remote}'");
             }
             SwarmCommands::Consolidate { branches } => {
@@ -1599,7 +1604,7 @@ async fn main() -> Result<()> {
             capability_commands::run_provision(Path::new("."), &tier, &target, bundle.as_deref(), &tenant)?;
         }
         Commands::Formalize { spec, source } => {
-            println!("📐 Formalized MVS spec='{spec}' from source='{source}'");
+            capability_commands::run_formalize(&spec, &source)?;
         }
         Commands::Poison { sub } => match sub {
             PoisonCommands::Scan { target } => println!("🛡️ Context poisoning scan CLEAN on '{target}'"),
@@ -1626,7 +1631,9 @@ async fn main() -> Result<()> {
             HandoffCommands::Verify { token_hash, gate } => println!("🤝 Handover token '{token_hash}' verified at gate '{gate}'"),
         },
         Commands::Maturity { sub } => match sub {
-            MaturityCommands::Evaluate { workspace, min_grade } => println!("📊 Context Maturity Scorecard for '{workspace}': Grade A (>= {min_grade})"),
+            MaturityCommands::Evaluate { workspace, min_grade } => {
+                capability_commands::run_maturity_evaluate(&workspace, &min_grade)?;
+            }
         },
         Commands::Ledger { sub } => match sub {
             LedgerCommands::Query { commit, trace_requirements } => println!("📜 Context Ledger query commit='{commit}' trace_requirements={trace_requirements}"),
@@ -1659,16 +1666,20 @@ async fn main() -> Result<()> {
             DaemonCommands::Fleet { interval, gateway } => println!("💓 Fleet Daemon configured (interval={interval}s, gateway={gateway})"),
         },
         Commands::Compress { all_vectors, target } => {
-            println!("🗜️ 6D Token Compression completed on '{target}' (all_vectors={all_vectors})");
+            capability_commands::run_compress(all_vectors, &target)?;
         }
         Commands::Log { sub } => match sub {
-            LogCommands::Slice { input, dialect, max_tokens } => println!("✂️ Sliced log '{input}' (dialect={dialect}, max_tokens={max_tokens})"),
+            LogCommands::Slice { input, dialect, max_tokens } => {
+                capability_commands::run_log_slice(&input, &dialect, max_tokens)?;
+            }
         },
         Commands::Boundary { sub } => match sub {
             BoundaryCommands::Check { strict } => capability_commands::run_boundary_check(Path::new("."), strict)?,
         },
         Commands::Prompt { sub } => match sub {
-            PromptCommands::Audit { manifest, pin_prefixes } => println!("📌 Prompt manifest '{manifest}' audited (pin_prefixes={pin_prefixes})"),
+            PromptCommands::Audit { manifest, pin_prefixes } => {
+                capability_commands::run_prompt_audit(&manifest, pin_prefixes)?;
+            }
         },
         Commands::Fuzz { target, vectors } => {
             println!("🧪 Adversarial fuzzer PASSED on '{target}' (vectors={vectors})");
