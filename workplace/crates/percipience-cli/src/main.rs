@@ -1680,7 +1680,7 @@ async fn main() -> Result<()> {
             TrajectoryCommands::Replay { session_id } => println!("📼 ReAct trajectory replayed for session '{session_id}'"),
         },
         Commands::Ambiguity { sub } => match sub {
-            AmbiguityCommands::Check { spec } => println!("🔍 Ambiguity gate PASSED for '{spec}'"),
+            AmbiguityCommands::Check { spec } => capability_commands::run_ambiguity_check(&spec)?,
         },
         Commands::Guardrail { sub } => match sub {
             GuardrailCommands::Pii { payload, sanitize } => capability_commands::run_guardrail_pii(&payload, sanitize)?,

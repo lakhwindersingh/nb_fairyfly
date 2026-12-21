@@ -165,3 +165,45 @@ pub fn run_boundary_check(repo_root: &Path, strict: bool) -> Result<()> {
     );
     Ok(())
 }
+
+pub fn run_ambiguity_check(spec: &str) -> Result<()> {
+    let path = Path::new(spec);
+    if !path.is_file() {
+        anyhow::bail!(
+            "Ambiguity gate FAILED: spec file '{}' does not exist",
+            spec
+        );
+    }
+    let content = std::fs::read_to_string(path)?;
+    if content.trim().is_empty() {
+        anyhow::bail!("Ambiguity gate FAILED: spec file '{}' is empty", spec);
+    }
+
+    let markers = ["TBD", "TODO", "FIXME", "???"];
+    let mut hits = Vec::new();
+    for (idx, line) in content.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('#') || trimmed.starts_with("```") {
+            continue;
+        }
+        for marker in markers {
+            if line.contains(marker) {
+                hits.push(format!("line {}: '{}'", idx + 1, marker));
+            }
+        }
+    }
+    if !hits.is_empty() {
+        anyhow::bail!(
+            "Ambiguity gate FAILED for '{}': unresolved ambiguity marker(s) found ({})",
+            spec,
+            hits.join(", ")
+        );
+    }
+
+    println!(
+        "🔍 Ambiguity gate PASSED for '{}' ({} lines, 0 unresolved markers)",
+        spec,
+        content.lines().count()
+    );
+    Ok(())
+}

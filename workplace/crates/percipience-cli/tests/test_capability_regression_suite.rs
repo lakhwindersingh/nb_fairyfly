@@ -658,6 +658,29 @@ fn cap_34_step_by_step_react_trajectory_recording_and_replay_engine() {
 fn cap_35_autonomous_requirement_ambiguity_resolution_and_rfc_gating() {
     let dag = PlanDagResolver::discover(&repo_root().join(".nb/plan")).unwrap();
     assert!(dag.validate().is_ok());
+
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let missing = std::process::Command::new(bin)
+        .args(["ambiguity", "check", "--spec", ".nb/plan/l1/tiered-wheel-packaging/concise.mdh"])
+        .output()
+        .unwrap();
+    assert!(!missing.status.success(), "Missing spec file must fail ambiguity gate");
+
+    let tmp = tempfile::tempdir().unwrap();
+    let ambiguous_spec = tmp.path().join("ambiguous.md");
+    std::fs::write(&ambiguous_spec, "Requirement: TBD\n").unwrap();
+    let ambig = std::process::Command::new(bin)
+        .args(["ambiguity", "check", "--spec", ambiguous_spec.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!ambig.status.success(), "TBD marker must fail ambiguity gate");
+
+    let clean_spec = repo_root().join(".nb/plan/l1/tiered-wheel-packaging/concise.md");
+    let ok = std::process::Command::new(bin)
+        .args(["ambiguity", "check", "--spec", clean_spec.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(ok.status.success(), "Valid clean spec must pass ambiguity gate");
 }
 
 #[test]
