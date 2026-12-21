@@ -1,0 +1,6 @@
+provider: jira
+epic: PERC-104
+mode: offline_ledger
+pulled: true
+pushed: false
+status: SYNCED

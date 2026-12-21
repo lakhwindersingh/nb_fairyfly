@@ -92,6 +92,149 @@ fn cap_00_catalog_completeness() {
 }
 
 #[test]
+fn cap_00_all_catalog_cli_subcommands_exist() {
+    let root = repo_root();
+    let raw = std::fs::read_to_string(root.join("workplace/portal/content/capabilities.json"))
+        .expect("capabilities.json must exist");
+    let parsed: Value = serde_json::from_str(&raw).unwrap();
+    let bin = env!("CARGO_BIN_EXE_percipience");
+
+    let mut checked = BTreeSet::new();
+    for cap in parsed["capabilities"].as_array().unwrap() {
+        let serialized = cap.to_string();
+        let mut search_from = 0;
+        while let Some(idx) = serialized[search_from..].find("percipience ") {
+            let start = search_from + idx + "percipience ".len();
+            let rest = &serialized[start..];
+            let end = rest.find(|c: char| c == '"' || c == '\\' || c == '#' || c == '&').unwrap_or(rest.len());
+            let tokens: Vec<&str> = rest[..end].split_whitespace().collect();
+            if let Some(sub1) = tokens.first() {
+                if !sub1.starts_with('-') {
+                    let mut args = vec![*sub1];
+                    if let Some(sub2) = tokens.get(1) {
+                        if !sub2.starts_with('-') {
+                            args.push(*sub2);
+                        }
+                    }
+                    let key = args.join(" ");
+                    if checked.insert(key.clone()) {
+                        args.push("--help");
+                        let out = std::process::Command::new(bin)
+                            .args(&args)
+                            .output()
+                            .expect("execute percipience --help");
+                        assert!(
+                            out.status.success(),
+                            "Catalog CLI subcommand `percipience {key} --help` failed: {}",
+                            String::from_utf8_lossy(&out.stderr)
+                        );
+                    }
+                }
+            }
+            search_from = start;
+        }
+    }
+    assert!(checked.len() >= 40, "Expected >= 40 distinct catalog CLI commands, got {}", checked.len());
+}
+
+#[test]
+fn cap_00_subcommand_availability_by_license_tier() {
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let tmp = tempfile::tempdir().unwrap();
+
+    // 1. Free tier: Free commands allowed; Team / Business / Enterprise denied
+    let free_ok = std::process::Command::new(bin)
+        .args(["boundary", "check"])
+        .env("PERCIPIENCE_PLAN", "plan_free")
+        .output()
+        .unwrap();
+    assert!(free_ok.status.success(), "Free tier must allow `boundary check`");
+
+    for blocked in [
+        vec!["issue-sync", "--provider", "jira", "--epic", "PERC-1", "--pull"],
+        vec!["provision", "--tier", "enterprise", "--target", "cli-binary"],
+        vec!["fleet", "status", "--all-nodes"],
+    ] {
+        let out = std::process::Command::new(bin)
+            .args(&blocked)
+            .env("PERCIPIENCE_PLAN", "plan_free")
+            .output()
+            .unwrap();
+        assert!(
+            !out.status.success(),
+            "Free tier must block `{}`",
+            blocked.join(" ")
+        );
+        let combined = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(combined.contains("Access Denied"), "Expected Access Denied for {blocked:?}");
+    }
+
+    // 2. Team tier: Team allowed, Business & Enterprise denied
+    let team_ok = std::process::Command::new(bin)
+        .args([
+            "issue-sync",
+            "--provider",
+            "jira",
+            "--epic",
+            "PERC-104",
+            "--pull",
+            "--repo-root",
+            tmp.path().to_str().unwrap(),
+        ])
+        .env("PERCIPIENCE_PLAN", "plan_team")
+        .output()
+        .unwrap();
+    assert!(team_ok.status.success(), "Team tier must allow `issue-sync`");
+
+    let team_blocked = std::process::Command::new(bin)
+        .args(["fleet", "status", "--all-nodes"])
+        .env("PERCIPIENCE_PLAN", "plan_team")
+        .output()
+        .unwrap();
+    assert!(!team_blocked.status.success(), "Team tier must block `fleet status`");
+
+    // 3. Business tier: Business allowed, Enterprise denied
+    let biz_ok = std::process::Command::new(bin)
+        .args(["swarm", "audit"])
+        .env("PERCIPIENCE_PLAN", "plan_business")
+        .output()
+        .unwrap();
+    assert!(biz_ok.status.success(), "Business tier must allow `swarm audit`");
+
+    let biz_blocked = std::process::Command::new(bin)
+        .args(["tenant", "create", "--tenant", "acme"])
+        .env("PERCIPIENCE_PLAN", "plan_business")
+        .output()
+        .unwrap();
+    assert!(!biz_blocked.status.success(), "Business tier must block `tenant create`");
+
+    // 4. Enterprise .nblic file: Enterprise commands allowed; revoked .nblic downgrades to Free
+    let valid_lic = tmp.path().join("valid.nblic");
+    std::fs::write(&valid_lic, r#"{"tier":"plan_enterprise","revoked":false}"#).unwrap();
+    let ent_ok = std::process::Command::new(bin)
+        .args(["fleet", "status", "--all-nodes"])
+        .env_remove("PERCIPIENCE_PLAN")
+        .env("PERCIPIENCE_LICENSE_FILE", &valid_lic)
+        .output()
+        .unwrap();
+    assert!(ent_ok.status.success(), "Enterprise .nblic must allow `fleet status`");
+
+    let revoked_lic = tmp.path().join("revoked.nblic");
+    std::fs::write(&revoked_lic, r#"{"tier":"plan_enterprise","revoked":true}"#).unwrap();
+    let revoked_blocked = std::process::Command::new(bin)
+        .args(["fleet", "status", "--all-nodes"])
+        .env_remove("PERCIPIENCE_PLAN")
+        .env("PERCIPIENCE_LICENSE_FILE", &revoked_lic)
+        .output()
+        .unwrap();
+    assert!(!revoked_blocked.status.success(), "Revoked .nblic must downgrade to Free and block `fleet status`");
+}
+
+#[test]
 fn cap_01_multi_format_mvs_ingestion_and_formalization() {
     let tmp = tempfile::tempdir().unwrap();
     let contract_path = tmp.path().join("mvs_contract.yaml");
@@ -295,6 +438,29 @@ fn cap_15_bi_directional_issue_tracker_and_jira_mcp_server() {
     let manifest_path = repo_root().join(".nb/agentic/agents/agent_manifest.yaml");
     let manifest = AgentManifest::load_from_yaml(&manifest_path).expect("agent_manifest.yaml loads");
     assert!(!manifest.agents.is_empty());
+
+    let tmp = tempfile::tempdir().unwrap();
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let out = std::process::Command::new(bin)
+        .args([
+            "issue-sync",
+            "--provider",
+            "jira",
+            "--epic",
+            "PERC-104",
+            "--pull",
+            "--repo-root",
+            tmp.path().to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .expect("run percipience issue-sync");
+    assert!(out.status.success(), "issue-sync must succeed");
+    let parsed: Value = serde_json::from_slice(&out.stdout).expect("valid JSON output");
+    assert_eq!(parsed["provider"], "jira");
+    assert_eq!(parsed["epic"], "PERC-104");
+    assert_eq!(parsed["pull"], true);
+    assert!(tmp.path().join(".nb/context/issues/PERC-104.yaml").exists());
 }
 
 #[test]

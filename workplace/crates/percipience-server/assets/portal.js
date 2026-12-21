@@ -291,25 +291,39 @@
       .replace(/"/g, "&quot;");
   }
 
+  const TIER_META = {
+    free: { label: "FREE TIER", cls: "badge-gain" },
+    team: { label: "TEAM+ TIER", cls: "badge-accent" },
+    business: { label: "BUSINESS+ TIER", cls: "badge-warn" },
+    enterprise: { label: "ENTERPRISE TIER", cls: "badge-loss" },
+  };
+
   function renderCapabilitiesGrid() {
     const q = (document.getElementById("cap-search").value || "").toLowerCase().trim();
     const cat = document.getElementById("cap-category").value || "all";
+    const tierFilter = (document.getElementById("cap-tier")?.value || "all").toLowerCase();
     const filtered = cachedCapabilities.filter((c) => {
+      const capTier = (c.min_tier || "free").toLowerCase();
+      if (tierFilter !== "all" && capTier !== tierFilter) return false;
       if (cat !== "all" && c.category_slug !== cat) return false;
       if (!q) return true;
       return (
         (c.code || "").toLowerCase().includes(q) ||
         (c.title || "").toLowerCase().includes(q) ||
         (c.description || "").toLowerCase().includes(q) ||
-        (c.cli || "").toLowerCase().includes(q)
+        (c.cli || "").toLowerCase().includes(q) ||
+        capTier.includes(q)
       );
     });
     document.getElementById("capabilities-grid").innerHTML = filtered
-      .map(
-        (c) => `
+      .map((c) => {
+        const capTier = (c.min_tier || "free").toLowerCase();
+        const tMeta = TIER_META[capTier] || TIER_META.free;
+        return `
       <article class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
           <span class="badge badge-accent">${escapeHtml(c.code)}</span>
+          <span class="badge ${tMeta.cls}">${tMeta.label}</span>
           <span class="badge badge-gain">${escapeHtml(c.category)}</span>
         </div>
         <h3 style="margin:0; font-size:15px;">${escapeHtml(c.title)}</h3>
@@ -318,8 +332,8 @@
           <strong>${escapeHtml(c.sla_label || "")}</strong> ${escapeHtml(c.sla_val || "")} · ${escapeHtml(c.stat_val || "")}
         </div>
         <pre class="mono-box" style="margin:0;">${escapeHtml(c.cli || "")}</pre>
-      </article>`
-      )
+      </article>`;
+      })
       .join("");
   }
 
@@ -680,7 +694,7 @@
       const [wsStatus, fleetNodes, caps, comps, report, complianceDocs, saasSubs] = await Promise.all([
         active.local ? fetchJson("/api/workspace/status").catch(() => null) : null,
         active.control_center ? fetchJson("/api/fleet/nodes").catch(() => null) : null,
-        active.saas ? fetchJson("/api/capabilities").catch(() => null) : null,
+        active.saas || active.control_center ? fetchJson("/api/capabilities").catch(() => null) : null,
         active.saas ? fetchJson("/api/comparatives").catch(() => null) : null,
         active.saas ? fetchJson("/api/reports/multi-agentic-comparison").catch(() => null) : null,
         active.saas || active.control_center
@@ -723,7 +737,7 @@
           }
           renderFleetNodes(fleetNodes);
         }
-        if (caps && comps) initCapabilities(caps, comps);
+        if (caps) initCapabilities(caps, comps || { categories: [] });
         if (report) {
           document.getElementById("report-source-path").textContent = report.source_path;
           const reportEl = document.getElementById("report-content");
@@ -864,6 +878,7 @@
   } catch (_) {}
 
   document.getElementById("cap-search").addEventListener("input", renderCapabilitiesGrid);
+  document.getElementById("cap-tier")?.addEventListener("change", renderCapabilitiesGrid);
   document.getElementById("cap-category").addEventListener("change", renderCapabilitiesGrid);
 
   document.getElementById("btn-emit-heartbeat").addEventListener("click", async () => {

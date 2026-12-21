@@ -12,7 +12,8 @@
       "cli": "percipience formalize --spec mvs_spec.yaml --source openapi.json",
       "sla_label": "Ingestion Latency:",
       "sla_val": "< 45ms",
-      "stat_val": "100% Invariant Compliant"
+      "stat_val": "100% Invariant Compliant",
+      "min_tier": "free"
     },
     {
       "id": "cap_02",
@@ -26,7 +27,8 @@
       "cli": "percipience poison scan --target mod_auth && percipience rollback --incident INC-001",
       "sla_label": "Quarantine Latency:",
       "sla_val": "Sub-1.2s Surgical Revert",
-      "stat_val": "0 Poisoned Workspaces"
+      "stat_val": "0 Poisoned Workspaces",
+      "min_tier": "team"
     },
     {
       "id": "cap_03",
@@ -36,11 +38,12 @@
       "category": "AST & Token FinOps",
       "category_slug": "ast_finops",
       "badge_class": "badge-emerald",
-      "description": "Replaces internal method bodies with syntactic placeholders (... [AST_PRUNED]), cutting LLM prompt token consumption by 50%\u201375% while preserving 100% of public interface contracts, docstrings, and type definitions.",
+      "description": "Replaces internal method bodies with syntactic placeholders (... [AST_PRUNED]), cutting LLM prompt token consumption by 50%–75% while preserving 100% of public interface contracts, docstrings, and type definitions.",
       "cli": "percipience optimize --file payment_service.py --dialect python --preserve-types",
       "sla_label": "Measured Token Drop:",
-      "sla_val": "50.3%\u201375.0% Saved",
-      "stat_val": ".69 Gross Saved / Run"
+      "sla_val": "50.3%–75.0% Saved",
+      "stat_val": ".69 Gross Saved / Run",
+      "min_tier": "free"
     },
     {
       "id": "cap_04",
@@ -54,7 +57,8 @@
       "cli": "percipience route --task \"refactor AST\" --model-tier Tier_B --cost-ceiling 0.05",
       "sla_label": "Routing Overhead:",
       "sla_val": "< 12ms (Optimal Latency)",
-      "stat_val": "38% Net Inference Cost Drop"
+      "stat_val": "38% Net Inference Cost Drop",
+      "min_tier": "team"
     },
     {
       "id": "cap_05",
@@ -68,7 +72,8 @@
       "cli": "percipience worktree acquire --agent agent_dev_04 --ttl 3600",
       "sla_label": "SLA Allocation Latency:",
       "sla_val": "< 180ms",
-      "stat_val": "0 Working-Tree Collisions"
+      "stat_val": "0 Working-Tree Collisions",
+      "min_tier": "team"
     },
     {
       "id": "cap_06",
@@ -82,7 +87,8 @@
       "cli": "percipience drift reconcile --mode revert --module mod_auth",
       "sla_label": "Parity Score:",
       "sla_val": "0.9960 (ALIGNED)",
-      "stat_val": "Zero Silent Regressions"
+      "stat_val": "Zero Silent Regressions",
+      "min_tier": "free"
     },
     {
       "id": "cap_07",
@@ -96,7 +102,8 @@
       "cli": "percipience heal --error-type STRUCTURAL --target-file gateway.py",
       "sla_label": "MTTR Remediation:",
       "sla_val": "< 3 Bounded Iterations",
-      "stat_val": "94.2% Auto-Heal Success"
+      "stat_val": "94.2% Auto-Heal Success",
+      "min_tier": "free"
     },
     {
       "id": "cap_08",
@@ -110,7 +117,8 @@
       "cli": "percipience merkle verify --root-chain .nb/context/ledger/",
       "sla_label": "Chain Verification:",
       "sla_val": "100% Tamper-Evident",
-      "stat_val": "Sub-5ms Epoch Checkpoint"
+      "stat_val": "Sub-5ms Epoch Checkpoint",
+      "min_tier": "free"
     },
     {
       "id": "cap_09",
@@ -124,7 +132,8 @@
       "cli": "percipience handoff verify --token-hash a3f92... --gate stage_ast_diff",
       "sla_label": "Attestation Latency:",
       "sla_val": "< 8ms Handoff Gate",
-      "stat_val": "100% Zero-Loss Lineage"
+      "stat_val": "100% Zero-Loss Lineage",
+      "min_tier": "team"
     },
     {
       "id": "cap_10",
@@ -134,11 +143,12 @@
       "category": "Context & Ingestion",
       "category_slug": "ingestion",
       "badge_class": "badge-cyan",
-      "description": "Evaluates codebase context across 6 structural axes (Syntactic Completeness, Contract Grounding, Test Coverage, Architectural Invariants, Doc Parity, and Security Guardrails) generating an actionable 0.0\u20131.0 maturity grade.",
+      "description": "Evaluates codebase context across 6 structural axes (Syntactic Completeness, Contract Grounding, Test Coverage, Architectural Invariants, Doc Parity, and Security Guardrails) generating an actionable 0.0–1.0 maturity grade.",
       "cli": "percipience maturity evaluate --workspace . --min-grade A",
       "sla_label": "Scan Speed:",
       "sla_val": "< 65ms Full Scan",
-      "stat_val": "Grade A+ (0.96 / 1.00)"
+      "stat_val": "Grade A+ (0.96 / 1.00)",
+      "min_tier": "free"
     },
     {
       "id": "cap_11",
@@ -152,7 +162,8 @@
       "cli": "percipience ledger query --commit HEAD --trace-requirements",
       "sla_label": "Audit Traceability:",
       "sla_val": "100% Bi-Directional Lineage",
-      "stat_val": "Zero Orphaned Commits"
+      "stat_val": "Zero Orphaned Commits",
+      "min_tier": "free"
     },
     {
       "id": "cap_12",
@@ -166,7 +177,8 @@
       "cli": "percipience init --quad-space --enforce-boundaries",
       "sla_label": "Cold Bootstrap Latency:",
       "sla_val": "< 85ms Enclave Init",
-      "stat_val": "100% Boundary Isolation"
+      "stat_val": "100% Boundary Isolation",
+      "min_tier": "free"
     },
     {
       "id": "cap_13",
@@ -180,7 +192,8 @@
       "cli": "percipience runtime start --mode enterprise --port 3000",
       "sla_label": "Server Response SLA:",
       "sla_val": "< 2.8ms Delivery",
-      "stat_val": "Sub-50ms API P99 Latency"
+      "stat_val": "Sub-50ms API P99 Latency",
+      "min_tier": "business"
     },
     {
       "id": "cap_14",
@@ -194,7 +207,8 @@
       "cli": "percipience pack compile --bundle core.nbpack --sign-ed25519",
       "sla_label": "Hydration Latency:",
       "sla_val": "< 35ms RAM Mount",
-      "stat_val": "0 Disk Leaks (Encrypted)"
+      "stat_val": "0 Disk Leaks (Encrypted)",
+      "min_tier": "business"
     },
     {
       "id": "cap_15",
@@ -208,7 +222,8 @@
       "cli": "percipience issue-sync --provider jira --epic PERC-104 --pull",
       "sla_label": "Sync Latency:",
       "sla_val": "< 420ms Contract Sync",
-      "stat_val": "100% State Parity"
+      "stat_val": "100% State Parity",
+      "min_tier": "team"
     },
     {
       "id": "cap_16",
@@ -222,7 +237,8 @@
       "cli": "percipience cicd autonomous --auto-heal --optimize-telemetry",
       "sla_label": "Pipeline Convergence:",
       "sla_val": "< 120s Full Triad Cycle",
-      "stat_val": "100% Autonomous Pass Rate"
+      "stat_val": "100% Autonomous Pass Rate",
+      "min_tier": "team"
     },
     {
       "id": "cap_17",
@@ -236,7 +252,8 @@
       "cli": "percipience agent register --manifest custom_auditor.yaml",
       "sla_label": "Dynamic Hook Injection:",
       "sla_val": "< 15ms DAG Synthesis",
-      "stat_val": "Zero Binary Mutations"
+      "stat_val": "Zero Binary Mutations",
+      "min_tier": "team"
     },
     {
       "id": "cap_18",
@@ -250,7 +267,8 @@
       "cli": "percipience tokens summary --billing-period 2026-Q3",
       "sla_label": "Metering Precision:",
       "sla_val": "100% Micro-Cent Accuracy",
-      "stat_val": "15% Rev-Share on Verified Value"
+      "stat_val": "15% Rev-Share on Verified Value",
+      "min_tier": "free"
     },
     {
       "id": "cap_19",
@@ -264,7 +282,8 @@
       "cli": "percipience otel export --target datadog --endpoint /api/telemetry",
       "sla_label": "Telemetry Throughput:",
       "sla_val": "> 25,000 metrics/sec",
-      "stat_val": "Sub-10ms W3C Span Ingestion"
+      "stat_val": "Sub-10ms W3C Span Ingestion",
+      "min_tier": "business"
     },
     {
       "id": "cap_20",
@@ -278,7 +297,8 @@
       "cli": "percipience byor connect --url git@gitlab.corp:infra.git --provider gitlab",
       "sla_label": "Precedence Audit:",
       "sla_val": "100% Enforced",
-      "stat_val": "Multi-VCS Normalized Webhooks"
+      "stat_val": "Multi-VCS Normalized Webhooks",
+      "min_tier": "team"
     },
     {
       "id": "cap_21",
@@ -292,7 +312,8 @@
       "cli": "percipience docs sync --validate-mermaid --force",
       "sla_label": "Doc Regeneration:",
       "sla_val": "< 1.4s Full Repo",
-      "stat_val": "100% Validated Mermaid Trees"
+      "stat_val": "100% Validated Mermaid Trees",
+      "min_tier": "free"
     },
     {
       "id": "cap_22",
@@ -306,7 +327,8 @@
       "cli": "percipience lock acquire --resource repo_auth --quorum 3 --ttl 60",
       "sla_label": "Quorum Consensus:",
       "sla_val": "< 8ms Latency",
-      "stat_val": "0 Split-Brain Race Conditions"
+      "stat_val": "0 Split-Brain Race Conditions",
+      "min_tier": "team"
     },
     {
       "id": "cap_23",
@@ -320,7 +342,8 @@
       "cli": "percipience worm egress --target s3 --retention-days 2555",
       "sla_label": "Vault Retention:",
       "sla_val": "7 Years Immutable",
-      "stat_val": "100% FINRA / SEC 17a-4 Certified"
+      "stat_val": "100% FINRA / SEC 17a-4 Certified",
+      "min_tier": "enterprise"
     },
     {
       "id": "cap_24",
@@ -334,7 +357,8 @@
       "cli": "percipience daemon start --port 9090 --workers 4",
       "sla_label": "Pruning Throughput:",
       "sla_val": "> 10,000 LOC/sec",
-      "stat_val": "Sub-5ms Unix Socket IPC Latency"
+      "stat_val": "Sub-5ms Unix Socket IPC Latency",
+      "min_tier": "business"
     },
     {
       "id": "cap_25",
@@ -348,7 +372,8 @@
       "cli": "percipience compress --all-vectors --target src/",
       "sla_label": "Context Overhead Drop:",
       "sla_val": "62.8% Average Compression",
-      "stat_val": "Zero Loss on Structural Types"
+      "stat_val": "Zero Loss on Structural Types",
+      "min_tier": "free"
     },
     {
       "id": "cap_26",
@@ -362,7 +387,8 @@
       "cli": "percipience log slice --input build.log --dialect pytest --max-tokens 500",
       "sla_label": "Diagnostic Noise Drop:",
       "sla_val": "91.4% Pruned",
-      "stat_val": "Instant Root-Cause Extraction"
+      "stat_val": "Instant Root-Cause Extraction",
+      "min_tier": "free"
     },
     {
       "id": "cap_27",
@@ -376,7 +402,8 @@
       "cli": "percipience boundary check --strict",
       "sla_label": "Cross-Boundary Leaks:",
       "sla_val": "0 Invocations Leaked",
-      "stat_val": "100% Pure Sandboxed Contracts"
+      "stat_val": "100% Pure Sandboxed Contracts",
+      "min_tier": "free"
     },
     {
       "id": "cap_28",
@@ -390,7 +417,8 @@
       "cli": "percipience workflow fan-out --config parallel_build.yaml",
       "sla_label": "Barrier Join Latency:",
       "sla_val": "< 25ms Thread Sync",
-      "stat_val": "Zero Race-Condition Lockups"
+      "stat_val": "Zero Race-Condition Lockups",
+      "min_tier": "free"
     },
     {
       "id": "cap_29",
@@ -404,7 +432,8 @@
       "cli": "percipience heal --error-type STRUCTURAL --target-file gateway.py",
       "sla_label": "MTTR Remediation:",
       "sla_val": "< 3 Bounded Iterations",
-      "stat_val": "Adaptive Playbook Convergence"
+      "stat_val": "Adaptive Playbook Convergence",
+      "min_tier": "free"
     },
     {
       "id": "cap_30",
@@ -418,7 +447,8 @@
       "cli": "percipience prompt audit --manifest prompt_manifest.yaml --pin-prefixes",
       "sla_label": "Prompt Cache Hit Rate:",
       "sla_val": "> 88% KV-Cache Reuse",
-      "stat_val": "42% Reduction in TTFT Latency"
+      "stat_val": "42% Reduction in TTFT Latency",
+      "min_tier": "free"
     },
     {
       "id": "cap_31",
@@ -432,7 +462,8 @@
       "cli": "percipience swarm audit --depth-ceiling 2 --verify-leases",
       "sla_label": "Rogue Spawns Blocked:",
       "sla_val": "100% Intercepted",
-      "stat_val": "Max Depth Ceiling D=2 Enforced"
+      "stat_val": "Max Depth Ceiling D=2 Enforced",
+      "min_tier": "business"
     },
     {
       "id": "cap_32",
@@ -446,7 +477,8 @@
       "cli": "percipience fuzz --target mod_billing --vectors numerical,sql,schema",
       "sla_label": "Mutation Coverage:",
       "sla_val": "100% Passing Specs",
-      "stat_val": "Zero Unhandled Runtime Crashes"
+      "stat_val": "Zero Unhandled Runtime Crashes",
+      "min_tier": "team"
     },
     {
       "id": "cap_33",
@@ -460,7 +492,8 @@
       "cli": "percipience budget --allocate-quotas --window-size 32000",
       "sla_label": "Attention Degradation:",
       "sla_val": "0% Lost-in-Middle",
-      "stat_val": "100% Invariant Grounding"
+      "stat_val": "100% Invariant Grounding",
+      "min_tier": "free"
     },
     {
       "id": "cap_34",
@@ -474,7 +507,8 @@
       "cli": "percipience trajectory replay --session-id sess_deploy_09",
       "sla_label": "Replay Determinism:",
       "sla_val": "100% Reproducibility",
-      "stat_val": "Full Auditable Reasoning Trail"
+      "stat_val": "Full Auditable Reasoning Trail",
+      "min_tier": "team"
     },
     {
       "id": "cap_35",
@@ -488,7 +522,8 @@
       "cli": "percipience ambiguity check --spec feature_prompt.md",
       "sla_label": "Ambiguity Detection:",
       "sla_val": "> 92% Precision",
-      "stat_val": "Zero Hallucinated Features"
+      "stat_val": "Zero Hallucinated Features",
+      "min_tier": "free"
     },
     {
       "id": "cap_36",
@@ -502,7 +537,8 @@
       "cli": "percipience provision --tier enterprise --bundle .nbpack",
       "sla_label": "Packaging Speed:",
       "sla_val": "< 2.1s Multi-Platform Bundle",
-      "stat_val": "4 Commercial Tiers Provisioned"
+      "stat_val": "4 Commercial Tiers Provisioned",
+      "min_tier": "business"
     },
     {
       "id": "cap_37",
@@ -516,7 +552,8 @@
       "cli": "percipience otel export --target datadog --w3c-traceparent 00-4bf92...",
       "sla_label": "Composite G-Eval Score:",
       "sla_val": "0.962 / 1.00 (PASSED)",
-      "stat_val": "Sub-5ms APM Ingestion Overhead"
+      "stat_val": "Sub-5ms APM Ingestion Overhead",
+      "min_tier": "business"
     },
     {
       "id": "cap_38",
@@ -530,7 +567,8 @@
       "cli": "percipience guardrail pii --payload user_request.md --sanitize",
       "sla_label": "Inspection Overhead:",
       "sla_val": "< 1.2ms (In-Memory Vault)",
-      "stat_val": "100% PII Cloaked (Zero Disk Leak)"
+      "stat_val": "100% PII Cloaked (Zero Disk Leak)",
+      "min_tier": "team"
     },
     {
       "id": "cap_39",
@@ -544,7 +582,8 @@
       "cli": "percipience guardrail injection --payload untrusted_issue.md",
       "sla_label": "Jailbreak Block Rate:",
       "sla_val": "99.8% Adversarial Defense",
-      "stat_val": "Sub-2ms Inspection Latency"
+      "stat_val": "Sub-2ms Inspection Latency",
+      "min_tier": "team"
     },
     {
       "id": "cap_40",
@@ -558,7 +597,8 @@
       "cli": "percipience tenant create --tenant acme-corp --role TENANT_ADMIN",
       "sla_label": "Tenant Setup SLA:",
       "sla_val": "< 450ms Database & Enclave Setup",
-      "stat_val": "100% Cryptographic Tenant Isolation"
+      "stat_val": "100% Cryptographic Tenant Isolation",
+      "min_tier": "enterprise"
     },
     {
       "id": "cap_41",
@@ -572,7 +612,8 @@
       "cli": "percipience gate --mode prod   # Enforces STRICT_BLOCK on breaking contracts",
       "sla_label": "Invariant Guarantee:",
       "sla_val": "100% Zero-Drift Standards",
-      "stat_val": "5 Unified Operator Controls"
+      "stat_val": "5 Unified Operator Controls",
+      "min_tier": "free"
     },
     {
       "id": "cap_42",
@@ -586,7 +627,8 @@
       "cli": "percipience daemon fleet --interval 10 --gateway https://portal.corp",
       "sla_label": "Heartbeat Latency:",
       "sla_val": "< 35ms Periodic Broadcast",
-      "stat_val": "< 1% Workstation CPU Overhead"
+      "stat_val": "< 1% Workstation CPU Overhead",
+      "min_tier": "business"
     },
     {
       "id": "cap_43",
@@ -600,7 +642,8 @@
       "cli": "percipience fleet status --all-nodes --aggregate-finops",
       "sla_label": "Fleet Capacity:",
       "sla_val": "> 10,000 Node Real-Time Telemetry",
-      "stat_val": "100% Unified Fleet Visibility"
+      "stat_val": "100% Unified Fleet Visibility",
+      "min_tier": "enterprise"
     },
     {
       "id": "cap_44",
@@ -614,7 +657,8 @@
       "cli": "percipience fleet kill-task --node-id worker-node-07 --task-id task-99",
       "sla_label": "Remote Command SLA:",
       "sla_val": "< 250ms Push Delivery",
-      "stat_val": "100% Audited Governance Log"
+      "stat_val": "100% Audited Governance Log",
+      "min_tier": "enterprise"
     },
     {
       "id": "cap_45",
@@ -628,7 +672,8 @@
       "cli": "percipience security quarantine-list --filter UNRESOLVED",
       "sla_label": "Incident Lockdown:",
       "sla_val": "Sub-Second Isolation",
-      "stat_val": "0 Breaches Across Quarantined Nodes"
+      "stat_val": "0 Breaches Across Quarantined Nodes",
+      "min_tier": "enterprise"
     },
     {
       "id": "cap_46",
@@ -642,7 +687,8 @@
       "cli": "percipience provision --target intellij --bundle .nbpack",
       "sla_label": "IDE Latency:",
       "sla_val": "Sub-50ms VFS Sync",
-      "stat_val": "Zero Disk Leak (Encrypted Enclaves)"
+      "stat_val": "Zero Disk Leak (Encrypted Enclaves)",
+      "min_tier": "business"
     },
     {
       "id": "cap_47",
@@ -656,7 +702,8 @@
       "cli": "percipience swarm dag-run --plan mvs_spec.yaml --enable-backtracking",
       "sla_label": "DAG Expansion Latency:",
       "sla_val": "< 5ms Kahn Verification",
-      "stat_val": "100% Acyclic Execution Guarantee"
+      "stat_val": "100% Acyclic Execution Guarantee",
+      "min_tier": "business"
     },
     {
       "id": "cap_48",
@@ -670,7 +717,8 @@
       "cli": "docker run --rm -v \\/Users/lakhwinder/PycharmProjects/nb_fairyfly:/workspace percipience/agent-runner:latest test",
       "sla_label": "Container Startup:",
       "sla_val": "< 420ms MicroVM Spin-up",
-      "stat_val": "Non-Root UID 1000 Hardened Security"
+      "stat_val": "Non-Root UID 1000 Hardened Security",
+      "min_tier": "business"
     },
     {
       "id": "cap_49",
@@ -684,7 +732,8 @@
       "cli": "percipience swarm exec --plan .nb/plan/mvs_spec.yaml --module mod_auth",
       "sla_label": "Sandbox Isolation:",
       "sla_val": "100% Zero-Host Leakage",
-      "stat_val": "Deterministic Plan Delivery"
+      "stat_val": "Deterministic Plan Delivery",
+      "min_tier": "business"
     },
     {
       "id": "cap_50",
@@ -698,7 +747,8 @@
       "cli": "percipience bundle create --branch wt_agent_04 --output bundle.pack",
       "sla_label": "Transport Protocol:",
       "sla_val": "0% Remote Branch Clutter",
-      "stat_val": "SHA-256 Bundle Attestation"
+      "stat_val": "SHA-256 Bundle Attestation",
+      "min_tier": "team"
     },
     {
       "id": "cap_51",
@@ -712,7 +762,8 @@
       "cli": "percipience swarm dispatch --remote https://portal.corp --plan spec.yaml",
       "sla_label": "Fleet Dispatch Latency:",
       "sla_val": "< 75ms Async Job Ingestion",
-      "stat_val": "Multi-Master Quorum Verified"
+      "stat_val": "Multi-Master Quorum Verified",
+      "min_tier": "business"
     },
     {
       "id": "cap_52",
@@ -726,7 +777,8 @@
       "cli": "percipience swarm consolidate --branches wt_mod1,wt_mod2,wt_mod3",
       "sla_label": "Consolidation Accuracy:",
       "sla_val": "0 Merge Conflicts",
-      "stat_val": "100% Wire Contract Verification"
+      "stat_val": "100% Wire Contract Verification",
+      "min_tier": "business"
     }
   ]
 }

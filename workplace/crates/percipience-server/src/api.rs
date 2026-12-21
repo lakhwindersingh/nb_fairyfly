@@ -440,3 +440,12 @@ pub async fn compliance_documentation_markdown_handler() -> (StatusCode, [(axum:
         COMPLIANCE_DOCS_MD,
     )
 }
+
+const CATALOG_CAPABILITIES_JSON: &str =
+    include_str!("../../../portal/content/capabilities.json");
+
+pub async fn capabilities_handler() -> Json<Value> {
+    let val: Value = serde_json::from_str(CATALOG_CAPABILITIES_JSON)
+        .unwrap_or_else(|_| json!({ "capabilities": [] }));
+    Json(val)
+}

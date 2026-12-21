@@ -115,12 +115,10 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
     #[cfg(feature = "saas")]
     if mode.includes_saas() {
         router = router
-            .route("/capabilities", get(index_handler))
             .route("/compare", get(index_handler))
             .route("/get-started", get(index_handler))
             .route("/reports/multi-agentic-comparison", get(index_handler))
             .route("/onboarding", get(index_handler))
-            .route("/api/capabilities", get(saas::capabilities_handler))
             .route("/api/comparatives", get(saas::comparatives_handler))
             .route(
                 "/api/reports/multi-agentic-comparison",
@@ -163,6 +161,8 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
     #[cfg(any(feature = "control-center", feature = "saas"))]
     if mode.includes_control_center() || mode.includes_saas() {
         router = router
+            .route("/capabilities", get(index_handler))
+            .route("/api/capabilities", get(api::capabilities_handler))
             .route("/compliance-docs", get(index_handler))
             .route(
                 "/api/compliance/documentation",

@@ -37,7 +37,7 @@
             <span aria-hidden="true">🔑</span>
             <span class="nav-text">SaaS Onboarding</span>
           </button>
-          <button type="button" class="nav-item" data-nav-surface="capabilities" data-variant="saas">
+          <button type="button" class="nav-item" data-nav-surface="capabilities" data-variant="saas,control-center">
             <span aria-hidden="true">⚡</span>
             <span class="nav-text">Capabilities Matrix</span>
           </button>
@@ -815,6 +815,13 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
             </div>
             <div class="toolbar-group">
               <input type="search" id="cap-search" class="input-control" placeholder="Filter capabilities (code, title, CLI)..." />
+              <select id="cap-tier" class="select-control" aria-label="License Tier">
+                <option value="all">All Tiers</option>
+                <option value="free">Free</option>
+                <option value="team">Team+</option>
+                <option value="business">Business+</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
               <select id="cap-category" class="select-control" aria-label="Capability Category">
                 <option value="all">All Categories</option>
               </select>
