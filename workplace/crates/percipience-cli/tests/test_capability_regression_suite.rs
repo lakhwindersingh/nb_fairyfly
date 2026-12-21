@@ -266,6 +266,62 @@ fn cap_00_subcommands_fail_on_missing_inputs() {
 }
 
 #[test]
+fn cap_00_subcommands_enforce_boundary_conditions() {
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let bad_boundary_cases = [
+        vec!["gate", "--mode", "invalid"],
+        vec!["drift", "reconcile", "--mode", "invalid", "--module", "mod_a"],
+        vec!["drift", "reconcile", "--mode", "revert", "--module", ""],
+        vec!["worktree", "acquire", "--agent", "a1", "--ttl", "0"],
+        vec!["worktree", "acquire", "--agent", "a1", "--ttl", "999999"],
+        vec!["worktree", "acquire", "--agent", "", "--ttl", "60"],
+        vec!["lock", "acquire", "--resource", "r1", "--quorum", "0"],
+        vec!["lock", "acquire", "--resource", "r1", "--ttl", "0"],
+        vec!["budget", "--allocate-quotas", "--window-size", "100"],
+        vec!["daemon", "start", "--port", "0", "--workers", "2"],
+        vec!["daemon", "start", "--port", "9090", "--workers", "0"],
+        vec!["daemon", "fleet", "--interval", "0", "--gateway", "https://portal.corp"],
+        vec!["daemon", "fleet", "--interval", "10", "--gateway", "ftp://portal.corp"],
+        vec!["runtime", "start", "--mode", "invalid", "--port", "3000"],
+        vec!["runtime", "start", "--mode", "enterprise", "--port", "0"],
+        vec!["byor", "connect", "--url", "https://git.corp/repo.git", "--provider", "svn"],
+        vec!["byor", "connect", "--url", "ftp://git.corp/repo.git", "--provider", "gitlab"],
+        vec!["worm", "egress", "--target", "tape", "--retention-days", "30"],
+        vec!["worm", "egress", "--target", "s3", "--retention-days", "0"],
+        vec!["maturity", "evaluate", "--workspace", ".", "--min-grade", "Z"],
+        vec!["tenant", "create", "--tenant", "acme", "--role", "SUPERUSER"],
+        vec!["tenant", "create", "--tenant", "", "--role", "ADMIN"],
+        vec!["security", "quarantine-list", "--filter", "INVALID"],
+        vec!["swarm", "audit", "--depth-ceiling", "0"],
+        vec!["swarm", "consolidate", "--branches", " , , "],
+        vec!["swarm", "dispatch", "--remote", "ftp://bad", "--plan", "Cargo.toml"],
+        vec!["fleet", "kill-task", "--node-id", "", "--task-id", "t1"],
+        vec!["bundle", "create", "--branch", "", "--output", "out.pack"],
+    ];
+    for args in bad_boundary_cases {
+        let out = std::process::Command::new(bin)
+            .args(&args)
+            .env("PERCIPIENCE_PLAN", "plan_enterprise")
+            .output()
+            .unwrap();
+        assert!(
+            !out.status.success(),
+            "Boundary condition `{}` must fail non-zero",
+            args.join(" ")
+        );
+    }
+
+    // Positive boundary sanity checks
+    let ok_budget = std::process::Command::new(bin)
+        .args(["budget", "--allocate-quotas", "--window-size", "32000"])
+        .env("PERCIPIENCE_PLAN", "plan_free")
+        .output()
+        .unwrap();
+    assert!(ok_budget.status.success());
+    assert!(String::from_utf8_lossy(&ok_budget.stdout).contains("sys=4800"));
+}
+
+#[test]
 fn cap_01_multi_format_mvs_ingestion_and_formalization() {
     let tmp = tempfile::tempdir().unwrap();
     let contract_path = tmp.path().join("mvs_contract.yaml");

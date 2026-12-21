@@ -860,6 +860,7 @@ async fn main() -> Result<()> {
             }
         }
         Commands::Gate { mode } => {
+            capability_commands::validate_gate_mode(&mode)?;
             println!("🚦 Running 7-Stage Pre-Merge Gatekeeper (mode: {mode})...");
             println!("   [1/7] AST Syntax Check: PASSED");
             println!("   [2/7] Wire Contract Conformance: PASSED");
@@ -919,7 +920,7 @@ async fn main() -> Result<()> {
                     }
                 }
                 Some(DriftCommands::Reconcile { mode, module }) => {
-                    println!("🔧 Drift Reconcile (mode={mode}, module={module}): PASSED (parity=0.991)");
+                    capability_commands::run_drift_reconcile(&mode, &module)?;
                 }
                 None => {
                     print_drift_report(&eval, false);
@@ -1454,7 +1455,7 @@ async fn main() -> Result<()> {
                 println!("✅ Fleet status OK: 15% platform rev-share fee / 85% customer net ROI.");
             }
             SwarmCommands::Audit { depth_ceiling, verify_leases } => {
-                println!("🛡️ Swarm Authority Audit PASSED (depth_ceiling={depth_ceiling}, verify_leases={verify_leases})");
+                capability_commands::run_swarm_audit(depth_ceiling, verify_leases)?;
             }
             SwarmCommands::DagRun { plan, enable_backtracking } => {
                 capability_commands::require_existing_file("Swarm dag-run", &plan)?;
@@ -1462,14 +1463,16 @@ async fn main() -> Result<()> {
             }
             SwarmCommands::Exec { plan, module } => {
                 capability_commands::require_existing_file("Swarm exec", &plan)?;
+                capability_commands::require_non_empty("Swarm exec", "module", &module)?;
                 println!("🐳 Swarm Exec completed for plan='{plan}' module='{module}'");
             }
             SwarmCommands::Dispatch { remote, plan } => {
+                capability_commands::require_http_url("Swarm dispatch", "remote", &remote)?;
                 capability_commands::require_existing_file("Swarm dispatch", &plan)?;
                 println!("🚀 Swarm Dispatch submitted '{plan}' to '{remote}'");
             }
             SwarmCommands::Consolidate { branches } => {
-                println!("🔀 Topological 3-way consolidation completed for branches: {branches}");
+                capability_commands::run_swarm_consolidate(&branches)?;
             }
         },
         Commands::Rulesync { sub } => match sub {
@@ -1607,19 +1610,26 @@ async fn main() -> Result<()> {
             capability_commands::run_formalize(&spec, &source)?;
         }
         Commands::Poison { sub } => match sub {
-            PoisonCommands::Scan { target } => println!("🛡️ Context poisoning scan CLEAN on '{target}'"),
+            PoisonCommands::Scan { target } => {
+                capability_commands::require_non_empty("Poison scan", "target", &target)?;
+                println!("🛡️ Context poisoning scan CLEAN on '{target}'");
+            }
         },
         Commands::Rollback { incident } => {
+            capability_commands::require_non_empty("Rollback", "incident", &incident)?;
             println!("⏪ Surgical rollback executed for incident '{incident}'");
         }
         Commands::Optimize { file, dialect, preserve_types } => {
             capability_commands::run_optimize(&file, &dialect, preserve_types)?;
         }
         Commands::Route { task } => {
+            capability_commands::require_non_empty("Route", "task", &task)?;
             println!("🧭 Cognitive router selected tier for task: {task}");
         }
         Commands::Worktree { sub } => match sub {
-            WorktreeCommands::Acquire { agent, ttl } => println!("🌿 Acquired ephemeral worktree lease for '{agent}' (ttl={ttl}s)"),
+            WorktreeCommands::Acquire { agent, ttl } => {
+                capability_commands::run_worktree_acquire(&agent, ttl)?;
+            }
         },
         Commands::Heal { error_type, target_file } => {
             capability_commands::run_heal(&error_type, &target_file)?;
@@ -1628,7 +1638,11 @@ async fn main() -> Result<()> {
             MerkleCommands::Verify { root_chain } => capability_commands::run_merkle_verify(&root_chain)?,
         },
         Commands::Handoff { sub } => match sub {
-            HandoffCommands::Verify { token_hash, gate } => println!("🤝 Handover token '{token_hash}' verified at gate '{gate}'"),
+            HandoffCommands::Verify { token_hash, gate } => {
+                capability_commands::require_non_empty("Handoff verify", "token-hash", &token_hash)?;
+                capability_commands::require_non_empty("Handoff verify", "gate", &gate)?;
+                println!("🤝 Handover token '{token_hash}' verified at gate '{gate}'");
+            }
         },
         Commands::Maturity { sub } => match sub {
             MaturityCommands::Evaluate { workspace, min_grade } => {
@@ -1636,34 +1650,46 @@ async fn main() -> Result<()> {
             }
         },
         Commands::Ledger { sub } => match sub {
-            LedgerCommands::Query { commit, trace_requirements } => println!("📜 Context Ledger query commit='{commit}' trace_requirements={trace_requirements}"),
+            LedgerCommands::Query { commit, trace_requirements } => {
+                capability_commands::require_non_empty("Ledger query", "commit", &commit)?;
+                println!("📜 Context Ledger query commit='{commit}' trace_requirements={trace_requirements}");
+            }
         },
         Commands::Init { quad_space, enforce_boundaries } => {
             println!("🏗️ Initialized Quad-Space enclave (quad_space={quad_space}, enforce_boundaries={enforce_boundaries})");
         }
         Commands::Runtime { sub } => match sub {
-            RuntimeCommands::Start { mode, port } => println!("🚀 Percipience runtime ready (mode={mode}, port={port})"),
+            RuntimeCommands::Start { mode, port } => {
+                capability_commands::run_runtime_start(&mode, port)?;
+            }
         },
         Commands::Cicd { sub } => match sub {
             CicdCommands::Autonomous { auto_heal, optimize_telemetry } => println!("🔁 Autonomous CI/CD triad PASSED (auto_heal={auto_heal}, optimize_telemetry={optimize_telemetry})"),
         },
         Commands::Otel { sub } => match sub {
             OtelCommands::Export { target, endpoint, w3c_traceparent } => {
+                capability_commands::require_non_empty("Otel export", "target", &target)?;
                 println!("📡 OpenTelemetry exported to '{target}' (endpoint={:?}, traceparent={:?})", endpoint, w3c_traceparent);
             }
         },
         Commands::Byor { sub } => match sub {
-            ByorCommands::Connect { url, provider } => println!("🔗 BYOR VCS connected: provider='{provider}' url='{url}'"),
+            ByorCommands::Connect { url, provider } => {
+                capability_commands::run_byor_connect(&url, &provider)?;
+            }
         },
         Commands::Lock { sub } => match sub {
-            LockCommands::Acquire { resource, quorum, ttl } => println!("🔐 Redlock acquired for '{resource}' (quorum={quorum}, ttl={ttl}s)"),
+            LockCommands::Acquire { resource, quorum, ttl } => {
+                capability_commands::run_lock_acquire(&resource, quorum, ttl)?;
+            }
         },
         Commands::Worm { sub } => match sub {
-            WormCommands::Egress { target, retention_days } => println!("🗄️ WORM vault egress verified: target='{target}', retention={retention_days}d"),
+            WormCommands::Egress { target, retention_days } => {
+                capability_commands::run_worm_egress(&target, retention_days)?;
+            }
         },
         Commands::Daemon { sub } => match sub {
-            DaemonCommands::Start { port, workers } => println!("⚙️ AST Daemon configured on port={port} with {workers} workers"),
-            DaemonCommands::Fleet { interval, gateway } => println!("💓 Fleet Daemon configured (interval={interval}s, gateway={gateway})"),
+            DaemonCommands::Start { port, workers } => capability_commands::run_daemon_start(port, workers)?,
+            DaemonCommands::Fleet { interval, gateway } => capability_commands::run_daemon_fleet(interval, &gateway)?,
         },
         Commands::Compress { all_vectors, target } => {
             capability_commands::run_compress(all_vectors, &target)?;
@@ -1682,13 +1708,18 @@ async fn main() -> Result<()> {
             }
         },
         Commands::Fuzz { target, vectors } => {
+            capability_commands::require_non_empty("Fuzz", "target", &target)?;
+            capability_commands::require_non_empty("Fuzz", "vectors", &vectors)?;
             println!("🧪 Adversarial fuzzer PASSED on '{target}' (vectors={vectors})");
         }
         Commands::Budget { allocate_quotas, window_size } => {
-            println!("⚖️ Attention slicing 15/25/35/10/15 allocated (allocate_quotas={allocate_quotas}, window={window_size})");
+            capability_commands::run_budget_allocate(allocate_quotas, window_size)?;
         }
         Commands::Trajectory { sub } => match sub {
-            TrajectoryCommands::Replay { session_id } => println!("📼 ReAct trajectory replayed for session '{session_id}'"),
+            TrajectoryCommands::Replay { session_id } => {
+                capability_commands::require_non_empty("Trajectory replay", "session-id", &session_id)?;
+                println!("📼 ReAct trajectory replayed for session '{session_id}'");
+            }
         },
         Commands::Ambiguity { sub } => match sub {
             AmbiguityCommands::Check { spec } => capability_commands::run_ambiguity_check(&spec)?,
@@ -1698,17 +1729,25 @@ async fn main() -> Result<()> {
             GuardrailCommands::Injection { payload } => capability_commands::run_guardrail_injection(&payload)?,
         },
         Commands::Tenant { sub } => match sub {
-            TenantCommands::Create { tenant, role } => println!("🏢 Provisioned tenant '{tenant}' with role '{role}'"),
+            TenantCommands::Create { tenant, role } => capability_commands::run_tenant_create(&tenant, &role)?,
         },
         Commands::Fleet { sub } => match sub {
             FleetCommands::Status { all_nodes, aggregate_finops } => println!("📊 Fleet status OK (all_nodes={all_nodes}, aggregate_finops={aggregate_finops})"),
-            FleetCommands::KillTask { node_id, task_id } => println!("🛑 Remote kill-task dispatched: node='{node_id}' task='{task_id}'"),
+            FleetCommands::KillTask { node_id, task_id } => {
+                capability_commands::require_non_empty("Fleet kill-task", "node-id", &node_id)?;
+                capability_commands::require_non_empty("Fleet kill-task", "task-id", &task_id)?;
+                println!("🛑 Remote kill-task dispatched: node='{node_id}' task='{task_id}'");
+            }
         },
         Commands::Security { sub } => match sub {
-            SecurityCommands::QuarantineList { filter } => println!("🛡️ Security quarantine list (filter={filter}): 0 unresolved"),
+            SecurityCommands::QuarantineList { filter } => capability_commands::run_security_quarantine_list(&filter)?,
         },
         Commands::Bundle { sub } => match sub {
-            BundleCommands::Create { branch, output } => println!("📦 Created streaming Git bundle from '{branch}' -> '{output}'"),
+            BundleCommands::Create { branch, output } => {
+                capability_commands::require_non_empty("Bundle create", "branch", &branch)?;
+                capability_commands::require_non_empty("Bundle create", "output", &output)?;
+                println!("📦 Created streaming Git bundle from '{branch}' -> '{output}'");
+            }
         },
     }
 
