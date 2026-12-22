@@ -147,10 +147,15 @@ pub async fn tiers_handler() -> Json<Value> {
             let monthly_f = *price as f64;
             let yearly_effective_monthly = (monthly_f * 0.80 * 100.0).round() / 100.0;
             let yearly_billed = (yearly_effective_monthly * 12.0 * 100.0).round() / 100.0;
+            let is_free = *price == 0;
+            let visibility = if is_free { "public" } else { "rfq" };
+            let display = if is_free { "Free ($0/mo)" } else { "Request for Quote" };
             json!({
                 "name": name,
                 "tier": format!("plan_{}", tier.as_str()),
                 "seats": if caps.max_seats == u32::MAX { json!("unlimited") } else { json!(caps.max_seats) },
+                "pricing_visibility": visibility,
+                "price_display": display,
                 "price_usd": price,
                 "monthly_price_usd": price,
                 "yearly_discount_pct": yearly_discount_pct,
@@ -164,7 +169,43 @@ pub async fn tiers_handler() -> Json<Value> {
             })
         })
         .collect();
-    Json(json!({ "tiers": tiers, "yearly_discount_pct": yearly_discount_pct }))
+    let individual_tiers = json!([
+        {
+            "name": "Individual Free",
+            "tier": "plan_free",
+            "seats": 1,
+            "monthly_price_usd": 0,
+            "yearly_effective_monthly_usd": 0,
+            "yearly_price_usd": 0,
+            "payment_options": ["No card required"],
+            "highlights": "Core local AST pruning, 7-stage gatekeeper, Rulesync"
+        },
+        {
+            "name": "Individual Pro",
+            "tier": "plan_team",
+            "seats": 1,
+            "monthly_price_usd": 49,
+            "yearly_effective_monthly_usd": 39.20,
+            "yearly_price_usd": 470.40,
+            "payment_options": ["Card", "Apple Pay", "Google Pay", "Stripe Link"],
+            "highlights": "Issue-Sync (Jira/GitHub), Worktrees, Guardrails, BYOR, Pack"
+        },
+        {
+            "name": "Individual Power",
+            "tier": "plan_business",
+            "seats": 1,
+            "monthly_price_usd": 149,
+            "yearly_effective_monthly_usd": 119.20,
+            "yearly_price_usd": 1430.40,
+            "payment_options": ["Card", "Apple Pay", "Google Pay", "Stripe Link"],
+            "highlights": "Swarm DAGs, Sealed .nbpack RAM Enclave, OTEL & Daemons"
+        }
+    ]);
+    Json(json!({
+        "tiers": tiers,
+        "individual_tiers": individual_tiers,
+        "yearly_discount_pct": yearly_discount_pct
+    }))
 }
 
 pub async fn workflows_handler() -> Json<Value> {

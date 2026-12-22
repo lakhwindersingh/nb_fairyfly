@@ -46,6 +46,8 @@ pub struct CheckoutPaymentRequest {
     pub tier: String,
     #[serde(default = "default_billing_cycle")]
     pub billing_cycle: String,
+    #[serde(default)]
+    pub account_type: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -92,6 +94,33 @@ fn tier_monthly_list_price(tier: &CommercialTier) -> f64 {
         CommercialTier::Business => 4499.0,
         CommercialTier::Enterprise => 9999.0,
     }
+}
+
+fn compute_subscription_pricing_for_mode(
+    tier: &CommercialTier,
+    cycle: BillingCycle,
+    account_type: Option<&str>,
+) -> (f64, u8, f64, f64) {
+    let is_individual = account_type
+        .map(|s| s.eq_ignore_ascii_case("individual"))
+        .unwrap_or(false);
+    if is_individual {
+        let ind_monthly = match tier {
+            CommercialTier::Free => 0.0,
+            CommercialTier::Team => 49.0,
+            CommercialTier::Business => 149.0,
+            CommercialTier::Enterprise => tier_monthly_list_price(tier),
+        };
+        return match cycle {
+            BillingCycle::Monthly => (ind_monthly, 0, ind_monthly, ind_monthly),
+            BillingCycle::Yearly => {
+                let eff = (ind_monthly * 0.80 * 100.0).round() / 100.0;
+                let billed = (eff * 12.0 * 100.0).round() / 100.0;
+                (ind_monthly, 20, eff, billed)
+            }
+        };
+    }
+    compute_subscription_pricing(tier, cycle)
 }
 
 fn compute_subscription_pricing(tier: &CommercialTier, cycle: BillingCycle) -> (f64, u8, f64, f64) {
@@ -421,7 +450,11 @@ pub async fn checkout_payment_handler(
     let _ctx = auth::require_authenticated_user(&state, &headers, None)?;
     let tier = CommercialTier::parse_str(&req.tier);
     let cycle = BillingCycle::parse_str(&req.billing_cycle);
-    let (_, _, _, amount_usd) = compute_subscription_pricing(&tier, cycle);
+    let (_, _, _, amount_usd) = compute_subscription_pricing_for_mode(
+        &tier,
+        cycle,
+        req.account_type.as_deref(),
+    );
     let tier_id = format!("plan_{}", tier.as_str());
     let stripe_key = std::env::var("STRIPE_SECRET_KEY").ok().filter(|k| !k.trim().is_empty());
     let mut stripe_session_id = Some(format!("cs_test_{}", &Uuid::new_v4().to_string()[..12]));

@@ -629,7 +629,7 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
                   <th>Tier</th>
                   <th>Identifier</th>
                   <th>Seats</th>
-                  <th>Monthly Price</th>
+                  <th>Pricing / Quote</th>
                   <th>Custom Agents</th>
                   <th>Sealed NBPack</th>
                   <th>Multi-Cloud</th>
@@ -639,6 +639,28 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
                 <tr><td colspan="7">Loading tiers...</td></tr>
               </tbody>
             </table>
+          </div>
+          <div style="margin-top: 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <h3 style="margin:0; font-size:15px;">Individual Self-Serve Plans (1 Seat)</h3>
+              <span class="badge badge-gain">CARD · APPLE PAY · GOOGLE PAY · STRIPE LINK</span>
+            </div>
+            <div class="table-wrap" style="margin-top: 8px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Tier</th>
+                    <th>Price</th>
+                    <th>Payment Options</th>
+                    <th>Included Capabilities</th>
+                  </tr>
+                </thead>
+                <tbody id="individual-tiers-tbody">
+                  <tr><td colspan="5">Loading individual plans...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -697,11 +719,15 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
             </p>
             <div class="grid-2">
               <div class="card">
+                <select id="pay-account-type" class="select-control" aria-label="Account Pricing Mode">
+                  <option value="individual" selected>Individual Self-Serve (1 Seat — Card / Wallet)</option>
+                  <option value="commercial">Commercial Organization (Request for Quote / Invoice / ACH)</option>
+                </select>
                 <select id="pay-tier" class="select-control">
                   <option value="free">Free Community ($0/mo)</option>
-                  <option value="team">Team ($1,499/mo)</option>
-                  <option value="business">Business ($4,499/mo)</option>
-                  <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+                  <option value="team" selected>Individual Pro / Team ($49/mo · Commercial: RFQ)</option>
+                  <option value="business">Individual Power / Business ($149/mo · Commercial: RFQ)</option>
+                  <option value="enterprise">Enterprise Dedicated (Request for Quote)</option>
                 </select>
                 <select id="pay-cycle" class="select-control">
                   <option value="monthly" selected>Monthly Billing (30-day cycle)</option>
@@ -713,9 +739,15 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
                 <button type="button" class="btn btn-primary" id="btn-saas-pay">Pay with Stripe &amp; Enable (3)</button>
               </div>
               <div class="card">
-                <strong>Stripe Gateway Flow</strong>
+                <strong>Stripe Gateway &amp; Commercial RFQ Flow</strong>
                 <p style="margin:6px 0; color:var(--text-secondary); font-size:13px;">
-                  When <code>STRIPE_SECRET_KEY</code> is configured on the server, a live Stripe Checkout Session is created; otherwise Stripe Sandbox (<code>cs_test_*</code>) verifies the payment method and unlocks Tab (3).
+                  <strong>Individuals:</strong> Self-serve checkout via Card, Apple Pay, Google Pay, or Stripe Link ($0 / $49 / $149 per month, 20% off yearly).
+                </p>
+                <p style="margin:6px 0; color:var(--text-secondary); font-size:13px;">
+                  <strong>Commercial:</strong> Multi-seat Team, Business, and Enterprise pricing is masked as <em>Request for Quote (RFQ)</em> (with ACH / Wire / Invoice / PO support; operations defaults apply internally).
+                </p>
+                <p style="margin:6px 0 0; color:var(--text-muted); font-size:12px;">
+                  Live Stripe requires <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_PUBLISHABLE_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code>, and <code>STRIPE_SUCCESS_URL</code>/<code>STRIPE_CANCEL_URL</code>.
                 </p>
               </div>
             </div>
@@ -731,9 +763,9 @@ docker run -d -p 3100:3100 -v $(pwd)/licenses:/data/licenses:ro -e PERCIPIENCE_P
                 <input type="url" id="saas-cc-url" class="input-control" placeholder="Control Center URL (e.g. http://127.0.0.1:3100)" />
                 <select id="saas-tier" class="select-control">
                   <option value="free">Free Community ($0/mo)</option>
-                  <option value="team">Team ($1,499/mo)</option>
-                  <option value="business">Business ($4,499/mo)</option>
-                  <option value="enterprise" selected>Enterprise Dedicated ($9,999/mo)</option>
+                  <option value="team">Team (Individual $49/mo · Commercial RFQ)</option>
+                  <option value="business">Business (Individual $149/mo · Commercial RFQ)</option>
+                  <option value="enterprise" selected>Enterprise Dedicated (Request for Quote)</option>
                 </select>
                 <select id="saas-billing-cycle" class="select-control" aria-label="Account Billing Cycle">
                   <option value="monthly" selected>Monthly Billing (30-day cycle)</option>

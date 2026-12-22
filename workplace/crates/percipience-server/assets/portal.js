@@ -180,22 +180,45 @@
     const tbody = document.getElementById("tiers-tbody");
     tbody.innerHTML = (data.tiers || [])
       .map((t) => {
-        const price =
-          cycle === "yearly"
-            ? `$${Number(t.yearly_price_usd ?? t.price_usd * 12).toLocaleString()}/yr ($${Number(t.yearly_effective_monthly_usd ?? t.price_usd).toLocaleString()}/mo)`
+        const isRfq = t.pricing_visibility === "rfq";
+        const priceHtml = isRfq
+          ? `<span class="badge badge-accent">Request for Quote</span>`
+          : cycle === "yearly"
+            ? `$${Number(t.yearly_price_usd ?? t.price_usd * 12).toLocaleString()}/yr`
             : `$${Number(t.monthly_price_usd ?? t.price_usd).toLocaleString()}/mo`;
         return `
       <tr>
         <td><strong>${t.name}</strong></td>
         <td class="tabular-nums">${t.tier}</td>
         <td class="tabular-nums">${t.seats}</td>
-        <td class="tabular-nums">${price}</td>
+        <td class="tabular-nums">${priceHtml}</td>
         <td><span class="badge ${t.allows_custom_agents ? "badge-gain" : "badge-warn"}">${t.allows_custom_agents ? "YES" : "NO"}</span></td>
         <td><span class="badge ${t.allows_sealed_nbpack ? "badge-gain" : "badge-warn"}">${t.allows_sealed_nbpack ? "YES" : "NO"}</span></td>
         <td><span class="badge ${t.allows_multi_cloud ? "badge-gain" : "badge-warn"}">${t.allows_multi_cloud ? "YES" : "NO"}</span></td>
       </tr>`;
       })
       .join("");
+
+    const indTbody = document.getElementById("individual-tiers-tbody");
+    if (indTbody) {
+      indTbody.innerHTML = (data.individual_tiers || [])
+        .map((it) => {
+          const p =
+            cycle === "yearly"
+              ? `$${Number(it.yearly_price_usd || 0).toLocaleString()}/yr ($${Number(it.yearly_effective_monthly_usd || 0)}/mo)`
+              : `$${Number(it.monthly_price_usd || 0).toLocaleString()}/mo`;
+          const opts = (it.payment_options || []).join(" · ");
+          return `
+        <tr>
+          <td><strong>${escapeHtml(it.name)}</strong></td>
+          <td class="tabular-nums">${escapeHtml(it.tier)}</td>
+          <td class="tabular-nums">${p}</td>
+          <td>${escapeHtml(opts)}</td>
+          <td>${escapeHtml(it.highlights || "")}</td>
+        </tr>`;
+        })
+        .join("");
+    }
   }
 
   function renderSubscriptions(subData) {
@@ -1100,13 +1123,14 @@
         (document.getElementById("saas-reg-email") || {}).value || "ops@acme.io";
       const tier = (payTierEl || saasTierEl || {}).value || "enterprise";
       const billing_cycle = (payCycleEl || saasCycleEl || {}).value || "monthly";
+      const account_type = (document.getElementById("pay-account-type") || {}).value || "individual";
       const card_last4 = (document.getElementById("pay-card-last4") || {}).value || "4242";
       const payment_method_token = (document.getElementById("pay-method-token") || {}).value || "pm_card_visa";
       try {
         const co = await fetchJson("/api/saas/payments/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ payer_email, tier, billing_cycle }),
+          body: JSON.stringify({ payer_email, tier, billing_cycle, account_type }),
         });
         if (co.payment && co.payment.checkout_url) {
           window.open(co.payment.checkout_url, "_blank", "noopener");
