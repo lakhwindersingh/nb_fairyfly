@@ -38,6 +38,9 @@ workplace/infra/*
 
 workplace/portal/*
 !workplace/portal/content/
+!workplace/portal/downloads/
+!workplace/portal/downloads/*.zip
+!workplace/portal/downloads/*.vsix
 
 workplace/docs/*
 !workplace/docs/reports/

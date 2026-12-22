@@ -436,6 +436,34 @@ docker compose -f workplace/infra/docker/docker-compose.control-center.yml up -d
 
         <div class="card" style="margin-top: 16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">IDE Plugins &amp; Extensions (Variant a &mdash; Local Only)</h2>
+            <span class="badge badge-gain">AUTO-ADJUSTS BY .NBLIC TIER</span>
+          </div>
+          <p style="margin:8px 0 12px; color:var(--text-secondary); max-width:85ch;">
+            Download the packaged JetBrains and VS Code extensions directly from the SaaS Portal. Both bundles include Variant <code>(a)</code> local workspace runtime only (explicitly excluding Control Center &amp; SaaS) and automatically unlock features when a workspace <code>.nblic</code> license is detected.
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <span class="badge badge-accent">JETBRAINS · INTELLIJ / PYCHARM</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Percipience IntelliJ Plugin (v1.0.0)</h3>
+              <p style="margin:0 0 8px; color:var(--text-secondary); font-size:13px;">
+                Install via <strong>Settings &rarr; Plugins &rarr; &#9881; &rarr; Install Plugin from Disk&hellip;</strong> using the downloaded <code>.zip</code> package.
+              </p>
+              <a class="btn btn-primary" href="/api/saas/downloads/intellij-plugin" download="percipience-intellij-plugin-1.0.0.zip">Download IntelliJ Plugin (.zip)</a>
+            </div>
+            <div class="card">
+              <span class="badge badge-gain">VISUAL STUDIO CODE</span>
+              <h3 style="margin:6px 0 4px; font-size:15px;">Percipience VS Code Extension (v1.0.0)</h3>
+              <p style="margin:0 0 8px; color:var(--text-secondary); font-size:13px;">
+                Install via CLI <code>code --install-extension percipience-vscode-extension-1.0.0.vsix</code> or <strong>Extensions &rarr; Install from VSIX&hellip;</strong>
+              </p>
+              <a class="btn btn-primary" href="/api/saas/downloads/vscode-extension" download="percipience-vscode-extension-1.0.0.vsix">Download VS Code Extension (.vsix)</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <h2 style="margin:0; font-size:18px;">How to Orchestrate &amp; Layer Plans in Your Context</h2>
             <span class="badge badge-gain">LAYERABLE PLAN DAG</span>
           </div>

@@ -815,3 +815,46 @@ pub async fn revoke_license_handler(
     }
     Ok(Json(json!({ "revoked": found, "license_id": req.license_id })))
 }
+
+const INTELLIJ_PLUGIN_ZIP: &[u8] =
+    include_bytes!("../../../portal/downloads/percipience-intellij-plugin-1.0.0.zip");
+const VSCODE_EXTENSION_VSIX: &[u8] =
+    include_bytes!("../../../portal/downloads/percipience-vscode-extension-1.0.0.vsix");
+
+pub async fn download_intellij_plugin_handler() -> (
+    StatusCode,
+    [(axum::http::header::HeaderName, &'static str); 3],
+    &'static [u8],
+) {
+    (
+        StatusCode::OK,
+        [
+            (axum::http::header::CONTENT_TYPE, "application/zip"),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                "attachment; filename=\"percipience-intellij-plugin-1.0.0.zip\"",
+            ),
+            (axum::http::header::CACHE_CONTROL, "no-store"),
+        ],
+        INTELLIJ_PLUGIN_ZIP,
+    )
+}
+
+pub async fn download_vscode_extension_handler() -> (
+    StatusCode,
+    [(axum::http::header::HeaderName, &'static str); 3],
+    &'static [u8],
+) {
+    (
+        StatusCode::OK,
+        [
+            (axum::http::header::CONTENT_TYPE, "application/octet-stream"),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                "attachment; filename=\"percipience-vscode-extension-1.0.0.vsix\"",
+            ),
+            (axum::http::header::CACHE_CONTROL, "no-store"),
+        ],
+        VSCODE_EXTENSION_VSIX,
+    )
+}

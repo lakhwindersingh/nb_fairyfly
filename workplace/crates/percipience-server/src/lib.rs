@@ -155,7 +155,15 @@ pub fn create_router_with_config(config: PortalConfig) -> Router {
             .route("/api/saas/licenses/status", get(saas::list_licenses_handler))
             .route("/api/saas/licenses/mint", post(saas::mint_license_handler))
             .route("/api/saas/licenses/revoke", post(saas::revoke_license_handler))
-            .route("/api/saas/public-key", get(saas::public_key_handler));
+            .route("/api/saas/public-key", get(saas::public_key_handler))
+            .route(
+                "/api/saas/downloads/intellij-plugin",
+                get(saas::download_intellij_plugin_handler),
+            )
+            .route(
+                "/api/saas/downloads/vscode-extension",
+                get(saas::download_vscode_extension_handler),
+            );
     }
 
     #[cfg(any(feature = "control-center", feature = "saas"))]
@@ -990,5 +998,40 @@ mod tests {
         .unwrap();
         assert_eq!(cancel_json["canceled"], true);
         assert_eq!(cancel_json["subscription"]["status"], "CANCELED");
+    }
+
+    #[cfg(feature = "saas")]
+    #[tokio::test]
+    async fn test_saas_ide_plugin_downloads() {
+        let app = create_router_with_config(PortalConfig {
+            mode: PortalMode::Saas,
+            ..Default::default()
+        });
+        let ij_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/saas/downloads/intellij-plugin")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ij_res.status(), StatusCode::OK);
+        let ij_bytes = to_bytes(ij_res.into_body(), usize::MAX).await.unwrap();
+        assert!(ij_bytes.starts_with(b"PK"), "IntelliJ plugin must be a valid ZIP archive");
+
+        let vs_res = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/saas/downloads/vscode-extension")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(vs_res.status(), StatusCode::OK);
+        let vs_bytes = to_bytes(vs_res.into_body(), usize::MAX).await.unwrap();
+        assert!(vs_bytes.starts_with(b"PK"), "VS Code extension must be a valid VSIX archive");
     }
 }

@@ -371,6 +371,128 @@ fn cap_04_3tier_cognitive_router_and_adaptive_cost_quotas() {
 }
 
 #[test]
+fn cap_04_plan_model_switching_and_rulesync_projection() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+
+    let plan_dir = root.join(".nb/plan/master/sample");
+    std::fs::create_dir_all(&plan_dir).unwrap();
+    std::fs::write(
+        plan_dir.join("MANIFEST.yaml"),
+        "plan_id: sample_plan\nlayer: master\nstatus: active\ndependencies:\n  requires: []\n  enables: []\nplan_dag:\n  layer: 0\n  predecessors: []\n  successors: []\n  emits:\n    capabilities: []\n    specs: []\n",
+    )
+    .unwrap();
+    std::fs::write(plan_dir.join("concise.md"), "# Sample Concise\n").unwrap();
+    std::fs::write(plan_dir.join("detailed.md"), "# Sample Detailed\n").unwrap();
+
+    std::fs::create_dir_all(root.join(".rulesync/rules")).unwrap();
+    std::fs::write(root.join(".rulesync/rules/00-core.md"), "# Core Rule\n").unwrap();
+    std::fs::write(
+        root.join(".rulesync/rulesync.jsonc"),
+        "{\n  \"targets\": [\"*\"],\n  \"features\": [\"models\"]\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join(".rulesync/models.json"),
+        serde_json::to_string_pretty(&json!({
+            "default": "claude-3-7-sonnet",
+            "reference_models": {
+                "tier_a": ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o"]
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let switch1 = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "switch-model",
+            "--target",
+            "sample_plan",
+            "--model",
+            "gemini-2.0-pro",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        switch1.status.success(),
+        "First model switch must succeed: stdout={} stderr={}",
+        String::from_utf8_lossy(&switch1.stdout),
+        String::from_utf8_lossy(&switch1.stderr)
+    );
+    let s1: Value = serde_json::from_slice(&switch1.stdout).unwrap();
+    assert_eq!(s1["previous_model"], "claude-3-7-sonnet");
+    assert_eq!(s1["active_model"], "gemini-2.0-pro");
+
+    let claude_models: Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join(".claude/models.json")).unwrap())
+            .unwrap();
+    assert_eq!(claude_models["plan_overrides"]["sample_plan"], "gemini-2.0-pro");
+
+    let switch2 = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "switch-model",
+            "--target",
+            "sample_plan",
+            "--model",
+            "gpt-4o",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(switch2.status.success(), "Second model switch must succeed");
+    let s2: Value = serde_json::from_slice(&switch2.stdout).unwrap();
+    assert_eq!(s2["previous_model"], "gemini-2.0-pro");
+    assert_eq!(s2["active_model"], "gpt-4o");
+
+    let bad_plan = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "switch-model",
+            "--target",
+            "nonexistent_plan",
+            "--model",
+            "gpt-4o",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!bad_plan.status.success(), "Unknown plan must fail");
+
+    let bad_model = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "switch-model",
+            "--target",
+            "sample_plan",
+            "--model",
+            "unknown-model-x",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!bad_model.status.success(), "Unknown model without --force must fail");
+}
+
+#[test]
 fn cap_05_ephemeral_git_worktree_isolation_and_leases() {
     let tmp = tempfile::tempdir().unwrap();
     let mut mgr = WorktreeLeaseManager::new(tmp.path());

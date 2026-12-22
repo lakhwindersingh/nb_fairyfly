@@ -784,6 +784,25 @@ enum PlanCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Switch the AI model assigned to a specific plan and re-project Rulesync models
+    SwitchModel {
+        /// Target plan ID (e.g. master_parent_framework)
+        #[arg(long)]
+        target: String,
+        /// Target model ID (e.g. gemini-2.0-pro, claude-3-7-sonnet, gpt-4o)
+        #[arg(long)]
+        model: String,
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+        /// Allow models outside .rulesync/models.json reference list
+        #[arg(long)]
+        force: bool,
+        /// Emit machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -1363,6 +1382,23 @@ async fn main() -> Result<()> {
                         println!("   ❌ {v}");
                     }
                 }
+            }
+            PlanCommands::SwitchModel {
+                target,
+                model,
+                plan_root,
+                repo_root,
+                force,
+                json,
+            } => {
+                capability_commands::run_plan_switch_model(
+                    Path::new(&repo_root),
+                    Path::new(&plan_root),
+                    &target,
+                    &model,
+                    force,
+                    json,
+                )?;
             }
         },
         Commands::Registry { sub } => match sub {

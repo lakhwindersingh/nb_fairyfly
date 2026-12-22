@@ -466,3 +466,108 @@ pub fn run_ambiguity_check(spec: &str) -> Result<()> {
     );
     Ok(())
 }
+
+pub fn run_plan_switch_model(
+    repo_root: &Path,
+    plan_root: &Path,
+    target_plan: &str,
+    model: &str,
+    force: bool,
+    json_out: bool,
+) -> Result<()> {
+    require_non_empty("Plan switch-model", "target", target_plan)?;
+    require_non_empty("Plan switch-model", "model", model)?;
+
+    let dag = percipience_orchestrator::PlanDagResolver::discover(plan_root)?;
+    if dag.get(target_plan).is_none() {
+        anyhow::bail!(
+            "Plan switch-model FAILED: unknown plan_id '{}' in {}",
+            target_plan,
+            plan_root.display()
+        );
+    }
+
+    let models_path = repo_root.join(".rulesync/models.json");
+    if !models_path.is_file() {
+        anyhow::bail!(
+            "Plan switch-model FAILED: '{}' does not exist",
+            models_path.display()
+        );
+    }
+    let raw = std::fs::read_to_string(&models_path)?;
+    let mut models_json: serde_json::Value = serde_json::from_str(&raw)?;
+
+    if !force {
+        let mut allowed = std::collections::BTreeSet::new();
+        if let Some(d) = models_json.get("default").and_then(|v| v.as_str()) {
+            allowed.insert(d.to_string());
+        }
+        if let Some(fb) = models_json.get("fallback").and_then(|v| v.as_array()) {
+            for m in fb.iter().filter_map(|v| v.as_str()) {
+                allowed.insert(m.to_string());
+            }
+        }
+        if let Some(rm) = models_json.get("reference_models").and_then(|v| v.as_object()) {
+            for arr in rm.values().filter_map(|v| v.as_array()) {
+                for m in arr.iter().filter_map(|v| v.as_str()) {
+                    allowed.insert(m.to_string());
+                }
+            }
+        }
+        if !allowed.is_empty() && !allowed.contains(model) {
+            anyhow::bail!(
+                "Plan switch-model FAILED: model '{}' is not in .rulesync/models.json reference/fallback list (use --force to override)",
+                model
+            );
+        }
+    }
+
+    let previous_model = models_json
+        .get("plan_overrides")
+        .and_then(|o| o.get(target_plan))
+        .and_then(|v| v.as_str())
+        .or_else(|| models_json.get("default").and_then(|v| v.as_str()))
+        .unwrap_or("unassigned")
+        .to_string();
+
+    let obj = models_json
+        .as_object_mut()
+        .ok_or_else(|| anyhow::anyhow!(".rulesync/models.json must be a JSON object"))?;
+    let overrides = obj
+        .entry("plan_overrides")
+        .or_insert_with(|| serde_json::json!({}));
+    let overrides_map = overrides
+        .as_object_mut()
+        .ok_or_else(|| anyhow::anyhow!("plan_overrides must be a JSON object"))?;
+    overrides_map.insert(target_plan.to_string(), serde_json::Value::String(model.to_string()));
+
+    std::fs::write(&models_path, serde_json::to_string_pretty(&models_json)? + "\n")?;
+
+    let targets = vec!["*".to_string()];
+    let features = vec!["models".to_string()];
+    let report = percipience_orchestrator::RulesyncProjector::generate(
+        repo_root, &targets, &features,
+    )?;
+
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "plan_id": target_plan,
+                "previous_model": previous_model,
+                "active_model": model,
+                "rulesync_artifacts": report.projections.len(),
+                "status": "SWITCHED"
+            }))?
+        );
+    } else {
+        println!(
+            "🔀 Switched model for plan '{}': '{}' -> '{}' (projected {} Rulesync model surface(s))",
+            target_plan,
+            previous_model,
+            model,
+            report.projections.len()
+        );
+    }
+    Ok(())
+}
