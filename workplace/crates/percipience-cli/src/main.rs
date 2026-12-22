@@ -803,6 +803,47 @@ enum PlanCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Extract and persist an internal implementation checklist for a plan
+    Checklist {
+        #[arg(long)]
+        target: String,
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+        /// Re-extract checklist from MANIFEST.yaml, concise.md, and detailed.md
+        #[arg(long)]
+        init: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mark a plan checklist item (or ALL) completed with verification evidence
+    CheckItem {
+        #[arg(long)]
+        target: String,
+        #[arg(long)]
+        item: String,
+        #[arg(long)]
+        evidence: Option<String>,
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify 100% of extracted plan checklist items are complete (blocks premature finish)
+    VerifyCompletion {
+        #[arg(long)]
+        target: String,
+        #[arg(long, default_value = ".nb/plan")]
+        plan_root: String,
+        #[arg(long, default_value = ".")]
+        repo_root: String,
+        /// Exit non-zero if any checklist item remains pending
+        #[arg(long)]
+        strict: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -1397,6 +1438,51 @@ async fn main() -> Result<()> {
                     &target,
                     &model,
                     force,
+                    json,
+                )?;
+            }
+            PlanCommands::Checklist {
+                target,
+                plan_root,
+                repo_root,
+                init,
+                json,
+            } => {
+                capability_commands::run_plan_checklist(
+                    Path::new(&repo_root),
+                    Path::new(&plan_root),
+                    &target,
+                    init,
+                    json,
+                )?;
+            }
+            PlanCommands::CheckItem {
+                target,
+                item,
+                evidence,
+                repo_root,
+                json,
+            } => {
+                capability_commands::run_plan_check_item(
+                    Path::new(&repo_root),
+                    &target,
+                    &item,
+                    evidence.as_deref(),
+                    json,
+                )?;
+            }
+            PlanCommands::VerifyCompletion {
+                target,
+                plan_root,
+                repo_root,
+                strict,
+                json,
+            } => {
+                capability_commands::run_plan_verify_completion(
+                    Path::new(&repo_root),
+                    Path::new(&plan_root),
+                    &target,
+                    strict,
                     json,
                 )?;
             }

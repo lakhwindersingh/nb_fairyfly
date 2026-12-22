@@ -571,3 +571,272 @@ pub fn run_plan_switch_model(
     }
     Ok(())
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PlanChecklistItem {
+    pub id: String,
+    pub source: String,
+    pub description: String,
+    pub completed: bool,
+    pub evidence: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PlanChecklist {
+    pub plan_id: String,
+    pub plan_dir: String,
+    pub total_items: usize,
+    pub completed_items: usize,
+    pub items: Vec<PlanChecklistItem>,
+}
+
+fn strip_front_matter(md: &str) -> &str {
+    if let Some(rest) = md.strip_prefix("---\n") {
+        if let Some(end) = rest.find("\n---\n") {
+            return &rest[end + 5..];
+        }
+    }
+    md
+}
+
+fn extract_md_deliverables(md: &str, source: &str, out: &mut Vec<(String, String)>) {
+    let body = strip_front_matter(md);
+    let mut in_code = false;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            in_code = !in_code;
+            continue;
+        }
+        if in_code || trimmed.is_empty() {
+            continue;
+        }
+        let candidate = if let Some(rest) = trimmed.strip_prefix("- [ ] ") {
+            Some(rest.trim())
+        } else if let Some(rest) = trimmed.strip_prefix("- [x] ") {
+            Some(rest.trim())
+        } else if let Some(rest) = trimmed.strip_prefix("- ") {
+            Some(rest.trim())
+        } else if trimmed
+            .chars()
+            .next()
+            .map(|c| c.is_ascii_digit())
+            .unwrap_or(false)
+            && trimmed.contains(". ")
+        {
+            trimmed.split_once(". ").map(|(_, r)| r.trim())
+        } else {
+            None
+        };
+        if let Some(text) = candidate {
+            if text.len() >= 8 && !text.starts_with('|') {
+                out.push((source.to_string(), text.to_string()));
+            }
+        }
+    }
+}
+
+pub fn extract_plan_checklist(plan_id: &str, plan_dir: &Path) -> Result<PlanChecklist> {
+    let mut raw_items: Vec<(String, String)> = Vec::new();
+    let manifest_path = plan_dir.join("MANIFEST.yaml");
+    if manifest_path.is_file() {
+        let m_raw = std::fs::read_to_string(&manifest_path)?;
+        if let Ok(val) = serde_yaml::from_str::<serde_yaml::Value>(&m_raw) {
+            if let Some(kcaps) = val.get("key_capabilities").and_then(|v| v.as_sequence()) {
+                for item in kcaps.iter().filter_map(|v| v.as_str()) {
+                    raw_items.push(("manifest.key_capabilities".into(), item.to_string()));
+                }
+            }
+            if let Some(emits) = val
+                .get("plan_dag")
+                .and_then(|d| d.get("emits"))
+                .and_then(|e| e.get("capabilities"))
+                .and_then(|v| v.as_sequence())
+            {
+                for item in emits.iter().filter_map(|v| v.as_str()) {
+                    raw_items.push(("manifest.emits".into(), item.to_string()));
+                }
+            }
+        }
+    }
+    for fname in ["concise.md", "detailed.md"] {
+        let p = plan_dir.join(fname);
+        if p.is_file() {
+            let content = std::fs::read_to_string(&p)?;
+            extract_md_deliverables(&content, fname, &mut raw_items);
+        }
+    }
+
+    let mut seen = std::collections::BTreeSet::new();
+    let mut items = Vec::new();
+    for (src, desc) in raw_items {
+        let key = desc.to_ascii_lowercase();
+        if seen.insert(key) {
+            items.push(PlanChecklistItem {
+                id: format!("CHK-{:03}", items.len() + 1),
+                source: src,
+                description: desc,
+                completed: false,
+                evidence: None,
+            });
+        }
+    }
+    let total_items = items.len();
+    Ok(PlanChecklist {
+        plan_id: plan_id.to_string(),
+        plan_dir: plan_dir.display().to_string(),
+        total_items,
+        completed_items: 0,
+        items,
+    })
+}
+
+fn checklist_ledger_path(repo_root: &Path, plan_id: &str) -> std::path::PathBuf {
+    repo_root
+        .join(".nb/context/ledger/plan_checklists")
+        .join(format!("{plan_id}.json"))
+}
+
+pub fn run_plan_checklist(
+    repo_root: &Path,
+    plan_root: &Path,
+    target_plan: &str,
+    init: bool,
+    json_out: bool,
+) -> Result<PlanChecklist> {
+    require_non_empty("Plan checklist", "target", target_plan)?;
+    let dag = percipience_orchestrator::PlanDagResolver::discover(plan_root)?;
+    let node = dag.get(target_plan).ok_or_else(|| {
+        anyhow::anyhow!("Plan checklist FAILED: unknown plan_id '{}'", target_plan)
+    })?;
+
+    let out_path = checklist_ledger_path(repo_root, target_plan);
+    let checklist = if !init && out_path.is_file() {
+        serde_json::from_str::<PlanChecklist>(&std::fs::read_to_string(&out_path)?)?
+    } else {
+        let fresh = extract_plan_checklist(target_plan, &node.plan_dir)?;
+        if let Some(parent) = out_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&out_path, serde_json::to_string_pretty(&fresh)? + "\n")?;
+        fresh
+    };
+
+    if json_out {
+        println!("{}", serde_json::to_string_pretty(&checklist)?);
+    } else {
+        println!(
+            "📋 Plan Checklist for '{}' ({}/{} completed) -> {}",
+            checklist.plan_id,
+            checklist.completed_items,
+            checklist.total_items,
+            out_path.display()
+        );
+        for item in &checklist.items {
+            let mark = if item.completed { "x" } else { " " };
+            println!("   [{mark}] {} ({}): {}", item.id, item.source, item.description);
+        }
+    }
+    Ok(checklist)
+}
+
+pub fn run_plan_check_item(
+    repo_root: &Path,
+    target_plan: &str,
+    item_id: &str,
+    evidence: Option<&str>,
+    json_out: bool,
+) -> Result<()> {
+    let out_path = checklist_ledger_path(repo_root, target_plan);
+    if !out_path.is_file() {
+        anyhow::bail!(
+            "Plan check-item FAILED: checklist not initialized for '{}' (run `percipience plan checklist --target {} --init`)",
+            target_plan,
+            target_plan
+        );
+    }
+    let mut checklist: PlanChecklist =
+        serde_json::from_str(&std::fs::read_to_string(&out_path)?)?;
+    let mut matched = false;
+    for item in &mut checklist.items {
+        if item_id.eq_ignore_ascii_case("ALL") || item.id.eq_ignore_ascii_case(item_id) {
+            item.completed = true;
+            if let Some(ev) = evidence {
+                item.evidence = Some(ev.to_string());
+            }
+            matched = true;
+        }
+    }
+    if !matched {
+        anyhow::bail!(
+            "Plan check-item FAILED: item '{}' not found in checklist for '{}'",
+            item_id,
+            target_plan
+        );
+    }
+    checklist.completed_items = checklist.items.iter().filter(|i| i.completed).count();
+    std::fs::write(&out_path, serde_json::to_string_pretty(&checklist)? + "\n")?;
+    if json_out {
+        println!("{}", serde_json::to_string_pretty(&checklist)?);
+    } else {
+        println!(
+            "✅ Checked '{}' on plan '{}' ({}/{} completed)",
+            item_id, target_plan, checklist.completed_items, checklist.total_items
+        );
+    }
+    Ok(())
+}
+
+pub fn run_plan_verify_completion(
+    repo_root: &Path,
+    plan_root: &Path,
+    target_plan: &str,
+    strict: bool,
+    json_out: bool,
+) -> Result<()> {
+    let out_path = checklist_ledger_path(repo_root, target_plan);
+    let checklist = if out_path.is_file() {
+        serde_json::from_str::<PlanChecklist>(&std::fs::read_to_string(&out_path)?)?
+    } else {
+        run_plan_checklist(repo_root, plan_root, target_plan, true, false)?
+    };
+
+    let pending: Vec<&PlanChecklistItem> =
+        checklist.items.iter().filter(|i| !i.completed).collect();
+    let complete = checklist.total_items > 0 && pending.is_empty();
+
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "plan_id": checklist.plan_id,
+                "total_items": checklist.total_items,
+                "completed_items": checklist.completed_items,
+                "pending_ids": pending.iter().map(|i| &i.id).collect::<Vec<_>>(),
+                "complete": complete
+            }))?
+        );
+    } else if complete {
+        println!(
+            "🎉 Plan '{}' completion VERIFIED ({}/{} checklist items completed).",
+            checklist.plan_id, checklist.completed_items, checklist.total_items
+        );
+    } else {
+        println!(
+            "⏳ Plan '{}' INCOMPLETE ({}/{} completed). Remaining items:",
+            checklist.plan_id, checklist.completed_items, checklist.total_items
+        );
+        for item in &pending {
+            println!("   • [ ] {}: {}", item.id, item.description);
+        }
+    }
+
+    if strict && !complete {
+        anyhow::bail!(
+            "PlanCompletionIncomplete: '{}' has {} pending checklist item(s); complete every item before concluding.",
+            checklist.plan_id,
+            pending.len()
+        );
+    }
+    Ok(())
+}

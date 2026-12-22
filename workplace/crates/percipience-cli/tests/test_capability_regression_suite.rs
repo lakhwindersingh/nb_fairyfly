@@ -556,6 +556,101 @@ fn cap_10_6d_context_maturity_scorecard_and_quality_radar() {
 }
 
 #[test]
+fn cap_10_plan_checklist_extraction_and_strict_completion_gate() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let plan_dir = root.join(".nb/plan/l1/feature-x");
+    std::fs::create_dir_all(&plan_dir).unwrap();
+    std::fs::write(
+        plan_dir.join("MANIFEST.yaml"),
+        "plan_id: feature_x\nlayer: l1\nstatus: active\nkey_capabilities:\n- Auth middleware\n- Audit logging\ndependencies:\n  requires: []\n  enables: []\nplan_dag:\n  layer: 1\n  predecessors: []\n  successors: []\n  emits:\n    capabilities: []\n    specs: []\n",
+    )
+    .unwrap();
+    std::fs::write(
+        plan_dir.join("concise.md"),
+        "# Feature X\n\n1. Implement JWT verifier\n2. Add integration tests\n",
+    )
+    .unwrap();
+    std::fs::write(plan_dir.join("detailed.md"), "# Detailed\n").unwrap();
+
+    let bin = env!("CARGO_BIN_EXE_percipience");
+    let init_out = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "checklist",
+            "--target",
+            "feature_x",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+            "--init",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+    let chk: Value = serde_json::from_slice(&init_out.stdout).unwrap();
+    assert_eq!(chk["total_items"], 4);
+    assert_eq!(chk["completed_items"], 0);
+
+    // Strict verification must FAIL when items are still pending
+    let premature = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "verify-completion",
+            "--target",
+            "feature_x",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+            "--strict",
+        ])
+        .output()
+        .unwrap();
+    assert!(!premature.status.success(), "Strict verify-completion must block premature finish");
+
+    // Complete all items with evidence
+    let check_all = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "check-item",
+            "--target",
+            "feature_x",
+            "--item",
+            "ALL",
+            "--evidence",
+            "verified by suite",
+            "--repo-root",
+            root.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(check_all.status.success());
+
+    let done = std::process::Command::new(bin)
+        .args([
+            "plan",
+            "verify-completion",
+            "--target",
+            "feature_x",
+            "--plan-root",
+            root.join(".nb/plan").to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+            "--strict",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(done.status.success(), "Strict verify-completion must pass once 100% complete");
+    let done_json: Value = serde_json::from_slice(&done.stdout).unwrap();
+    assert_eq!(done_json["complete"], true);
+    assert_eq!(done_json["completed_items"], 4);
+}
+
+#[test]
 fn cap_11_master_context_ledger_and_requirements_traceability() {
     let mut ledger = MerkleLedger::with_genesis("trace_genesis");
     ledger
