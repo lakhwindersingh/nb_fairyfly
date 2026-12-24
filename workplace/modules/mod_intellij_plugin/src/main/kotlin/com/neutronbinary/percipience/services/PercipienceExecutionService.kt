@@ -58,39 +58,56 @@ class PercipienceExecutionService(private val project: Project) {
         val basePath = project.basePath
         val candidatePaths = mutableListOf<String>()
 
-        // 1. Virtual environments in current project root
+        // 1. Virtual environments in current project root (Unix & Windows)
         if (basePath != null) {
             val root = File(basePath)
             listOf(
                 File(root, ".venv/bin/python3"),
                 File(root, ".venv/bin/python"),
+                File(root, ".venv/Scripts/python.exe"),
                 File(root, "venv/bin/python3"),
                 File(root, "venv/bin/python"),
+                File(root, "venv/Scripts/python.exe"),
                 File(root, ".env/bin/python3"),
                 File(root, ".env/bin/python"),
+                File(root, ".env/Scripts/python.exe"),
                 File(root, "env/bin/python3"),
-                File(root, "env/bin/python")
+                File(root, "env/bin/python"),
+                File(root, "env/Scripts/python.exe")
             ).forEach { if (it.exists() && it.canExecute()) candidatePaths.add(it.absolutePath) }
         }
 
-        // 2. Known Framework and system Python installations on macOS/Linux/Unix
+        // 2. Known Framework and system Python installations on macOS/Linux/Windows
         val userHome = System.getProperty("user.home") ?: ""
-        val knownSystemCandidates = listOf(
-            "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
-            "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3",
-            "/Library/Frameworks/Python.framework/Versions/3.10/bin/python3",
-            "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
-            "/Library/Frameworks/Python.framework/Versions/Current/bin/python3",
-            "/usr/bin/python3",
-            "/usr/local/bin/python3",
-            "/opt/homebrew/bin/python3",
-            "$userHome/.pyenv/shims/python3",
-            "$userHome/.pyenv/shims/python",
-            "$userHome/miniconda3/bin/python3",
-            "$userHome/anaconda3/bin/python3",
-            "python3",
-            "python"
-        )
+        val localAppData = System.getenv("LOCALAPPDATA") ?: "$userHome\\AppData\\Local"
+        val knownSystemCandidates = if (WorkspaceBootstrapper.isWindows()) {
+            listOf(
+                "$localAppData\\Programs\\Python\\Python313\\python.exe",
+                "$localAppData\\Programs\\Python\\Python312\\python.exe",
+                "$localAppData\\Programs\\Python\\Python311\\python.exe",
+                "python.exe",
+                "python3.exe",
+                "python",
+                "python3"
+            )
+        } else {
+            listOf(
+                "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+                "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3",
+                "/Library/Frameworks/Python.framework/Versions/3.10/bin/python3",
+                "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+                "/Library/Frameworks/Python.framework/Versions/Current/bin/python3",
+                "/usr/bin/python3",
+                "/usr/local/bin/python3",
+                "/opt/homebrew/bin/python3",
+                "$userHome/.pyenv/shims/python3",
+                "$userHome/.pyenv/shims/python",
+                "$userHome/miniconda3/bin/python3",
+                "$userHome/anaconda3/bin/python3",
+                "python3",
+                "python"
+            )
+        }
         candidatePaths.addAll(knownSystemCandidates)
 
         // Pass 1: Prioritize an interpreter that has 'yaml' (PyYAML) installed
@@ -119,7 +136,7 @@ class PercipienceExecutionService(private val project: Project) {
             }
         }
 
-        val fallback = "python3"
+        val fallback = if (WorkspaceBootstrapper.isWindows()) "python" else "python3"
         cachedPythonExecutable = fallback
         return fallback
     }
@@ -127,7 +144,7 @@ class PercipienceExecutionService(private val project: Project) {
     fun getPercipienceBinary(): File {
         val basePath = project.basePath ?: throw IllegalStateException("Project base path is null")
         val root = File(basePath)
-        val bin = File(root, ".nb/bin/percipience")
+        val bin = File(root, WorkspaceBootstrapper.binaryRelativePath())
         if (!bin.exists()) {
             WorkspaceBootstrapper.bootstrapWorkspace(basePath)
         }
@@ -135,6 +152,23 @@ class PercipienceExecutionService(private val project: Project) {
             bin.setExecutable(true, false)
         }
         return bin
+    }
+
+    private fun isPythonScript(bin: File): Boolean {
+        if (bin.name.endsWith(".py")) return true
+        if (!bin.isFile) return false
+        return try {
+            val buf = ByteArray(128)
+            val read = bin.inputStream().use { it.read(buf) }
+            if (read >= 2 && buf[0] == '#'.code.toByte() && buf[1] == '!'.code.toByte()) {
+                val firstLine = String(buf, 0, read, Charsets.UTF_8).lineSequence().firstOrNull().orEmpty()
+                firstLine.contains("python", ignoreCase = true)
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     suspend fun executeCommand(
@@ -151,10 +185,13 @@ class PercipienceExecutionService(private val project: Project) {
         )
 
         val bin = getPercipienceBinary()
-        val python = findPythonExecutable()
 
         val fullCommand = mutableListOf<String>()
-        fullCommand.add(python)
+        if (isPythonScript(bin)) {
+            fullCommand.add(findPythonExecutable())
+        } else if (!bin.canExecute()) {
+            bin.setExecutable(true, false)
+        }
         fullCommand.add(bin.absolutePath)
         fullCommand.add(subcommand)
         fullCommand.addAll(args)
@@ -167,7 +204,11 @@ class PercipienceExecutionService(private val project: Project) {
         env["PERCIPIENCE_ROOT"] = basePath
         env["PERCIPIENCE_CLI_HEADLESS"] = "1"
         env["PYTHONUNBUFFERED"] = "1"
-        env["PYTHONPATH"] = "${File(basePath, ".nb").absolutePath}:${File(basePath, ".nb/core").absolutePath}:${File(basePath, "workplace").absolutePath}"
+        env["PYTHONPATH"] = listOf(
+            File(basePath, ".nb").absolutePath,
+            File(basePath, ".nb/core").absolutePath,
+            File(basePath, "workplace").absolutePath
+        ).joinToString(File.pathSeparator)
 
         return@withContext try {
             val process = pb.start()

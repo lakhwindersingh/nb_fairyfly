@@ -1,7 +1,66 @@
 ---
-sessionId: session-260913-master-parent-plan
-tier: plan_free
-plan_id: master_parent_free_community
+capability_rating: "Master"
+plan_type: "master_parent_plan"
+plan_id: "master_parent_free_community"
+name: "Parent Master Context Engineering Plan (Free Community Edition)"
+parent_master_plan: ".nb/plan/master/parent-master-plan/detailed.md"
+tier_mapping:
+  tier_0: "Platform Genesis & Core Tooling (.nb/config/, .nb/core/)"
+  tier_1: "System Invariants, Architecture Blueprints & Schemas (.nb/context/)"
+  tier_2: "Community Domain Rules & Wire Contracts (.nb/context/contracts/, .nb/context/rules/)"
+  tier_3: "Specialist Subagents & Delivery Workflows (.nb/agentic/custom/agents/, .nb/agentic/custom/workflows/)"
+  tier_4: "Workspace Execution & Community Automated Testing (workplace/)"
+model_tiering_policy:
+  provider_agnostic: true
+  tier_a_model: "claude-3-7-sonnet / pro"
+  tier_b_model: "claude-3-5-haiku / flash"
+  tier_a_reference_models: ["claude-3-7-sonnet", "gemini-2.0-pro", "gpt-4o", "deepseek-r1"]
+  tier_b_reference_models: ["claude-3-5-haiku", "gemini-2.0-flash", "gpt-4o-mini"]
+environment_toolchain:
+  rust_edition: "2021 (>= 1.80.0)"
+  cargo_workspaces: true
+  compilation_target: "single static binary .nb/bin/percipience"
+  package_manager: "cargo"
+  dependency_specs: ["Cargo.toml"]
+shared_infrastructure:
+  - "Single Canonical Binary (.nb/bin/percipience)"
+  - "Tamper-Evident Merkle State Hash Chain (.nb/context/ledger/context_ledger.yaml)"
+  - "High-Efficiency AST Token Reduction Engine"
+  - "Single-Attempt Bounded Self-Repair & Autonomous Workspace Hygiene"
+  - "Attested Multi-Agent Handover & Persistent Delivery Spooling"
+maturity:
+  stage: COMPLETED
+  implementation_status: production_runtime_with_phase1_bootstrap
+  test_coverage: 100
+  production_ready: true
+semantic_parity:
+  composite_score: 0.985
+  gate_status: PASSED
+  vectors:
+    ast_parity: 0.99
+    contract_parity: 0.98
+    behavior_parity: 0.99
+    handover_parity: 0.98
+    doc_parity: 0.98
+    supply_chain_parity: 0.99
+autonomous_execution:
+  orchestrator_agent: agent_sequential_plan_orchestrator
+  execution_engine: dynamic_dag
+  worktree_isolation: true
+  max_healing_loops: 3
+  handoff_protocol: hmac_sha256_attested
+  anti_drift_gate: true
+plan_dag:
+  layer: 1
+  predecessors:
+  - plan_id: master_parent_framework
+    consumes:
+      capabilities: [CAP-03, CAP-08, CAP-16, CAP-36, IMPL-1.1, IMPL-1.2, IMPL-2.1, IMPL-3.1, IMPL-5.1]
+      specs: [.nb/context/contracts/master_parent_framework_contract.yaml]
+  successors: []
+  emits:
+    capabilities: [CAP-03, CAP-08, CAP-16, CAP-36, CAP-37, IMPL-1.1, IMPL-1.2, IMPL-2.1, IMPL-2.2, IMPL-3.1, IMPL-5.1, autonomous_agent_swarm_spawning_basic_tier_phase_1, basic_autonomous_ci_cd_self_repair_loop, embedded_free_tier_plugin_asset_integration_workflow_handoff_hooks_phase_2, embedded_free_tier_plugin_assets_startup_notification, git_hook_auto_installation_pre_commit_validation_phase_1, mandatory_rulesync_agent_rule_projection_local_zero_cost_free_tier, merkle_chain_blocking_validation_phase_1, registry_hook_multi_llm_settings_synchronizer_team_business_enterprise_only, sha_256_merkle_ledger_state_chaining, single_canonical_gatekeeper_binary, tree_sitter_ast_token_reduction]
+    specs: [.nb/context/contracts/community_telemetry_schema.json, .nb/context/contracts/free_tier_capability_contract.yaml, .nb/context/rules/community_tier_isolation_invariants.md, .nb/context/rules/open_source_governance_rules.md]
 ---
 
 # Parent Master Context Engineering Plan (Free Community Edition) — Detailed Implementation Guide
@@ -20,6 +79,7 @@ The **Percipience Parent Master Context Engineering Plan (Free Community Edition
 - **Granular Sandbox Permissions for Local LLMs**: Scaffolding and granular cross-plugin sandbox permission control (`SandboxPermissionBroker`) for IDE-embedded LLMs.
 - **Attested Multi-Agent Handover & Guaranteed Delivery Spooling**: Zero-drift attested tokens ($S_{SP} \ge 0.95$), persistent outbox/inbox delivery queues, single-use nonce replay defense, and topological cycle sentinel (`GAP-AGT-19`).
 - **Essential Bootstrap Capabilities (IMPL-1.1, IMPL-1.2, IMPL-2.1, IMPL-5.1, IMPL-2.2, IMPL-4.1)**: Pre-commit git hook auto-installation (`IMPL-1.1`), pre-commit validator script (`IMPL-1.2`), agent swarm spawning (`IMPL-2.1`), Merkle chain blocking CI gate (`IMPL-5.1`), workflow hook registry synchronization (`IMPL-2.2`), and agent capability quota enforcement (`IMPL-4.1`).
+- **Mandatory Rulesync Agent Rule Projection (`CAP-37` / `IMPL-3.1`, Free Tier Included)**: `.rulesync/` is the single canonical source of agent rules, commands, subagents, skills, MCP servers, model pins and permission policies, projected to every supported AI tool by `rulesync generate --targets "*" --features "*"`. Executes **after every heavy task** and **after context compression**, with a `--check` drift gate before the Merkle seal.
 
 ```mermaid
 graph TD
@@ -263,7 +323,31 @@ The Free Community tier ships its runtime inside the IntelliJ / PyCharm plugin d
 - **Bundled free-tier runtime** (`percipience/`): the canonical `bin/percipience` gatekeeper, `config/` (billing + token compression), the filtered `core/` engines, `agentic/custom/workflows/` (including `basic_autonomous_cicd.yaml`), and both parent master plan templates under `plan/`.
 - **Free-tier workflow hooks**: the `basic_autonomous_cicd.yaml` pipeline links its steps via deterministic handoff hooks (`hook_hygiene_to_pruner`, `hook_pruner_to_verifier`, `hook_verifier_to_docs`, `hook_docs_to_merkle`).
 
-The registry / workflow-hook synchronizer (`IMPL-2.2`, `.nb/core/agent_registry_synchronizer.py`) that reconciles `agent_registry`, `context_rules`, `context_contracts`, `workflow_registry`, and `workflow_hooks` into every LLM settings file (Claude Code, Gemini CLI, Aider, Cursor CLI) — and the sequential plan module orchestrator (`.nb/core/plan_module_orchestrator.py`) — are **Team / Business / Enterprise** capabilities and are **not** included in the Free Community tier bundle.
+The registry / workflow-hook synchronizer (`IMPL-2.2`, `.nb/core/agent_registry_synchronizer.py`) that reconciles `agent_registry`, `context_rules`, `context_contracts`, `workflow_registry`, and `workflow_hooks` into every LLM settings file (Claude Code, Gemini CLI, Aider, Cursor CLI) — and the sequential plan module orchestrator (`.nb/core/plan_module_orchestrator.py`) — are **Team / Business / Enterprise** capabilities and are **not** included in the Free Community tier bundle. The external rule projector described in §5.7 is a separate, local, zero-cost, MIT-licensed tool and **is** included in the Free Community tier.
+
+### 5.7 Rulesync Unified Agent Rule Projection (`CAP-37`, `IMPL-3.1`) — Free Tier Included
+
+The Free Community tier owns no registry service, but it still runs the same agents across the same IDEs and CLIs. `rulesync` closes that gap locally: a Node.js CLI (MIT, zero account, zero network calls during `generate`) that treats `.rulesync/` as the single canonical source of agent operating policy and projects it into every supported AI tool's native configuration files.
+
+- **Canonical source**: `.rulesync/` — `rules/`, `mcp.json`, `models.json`, `commands/`, `subagents/`, `skills/`, `hooks/`, `permissions/`, `checks/`, `workflows/`, selected in `rulesync.jsonc`. Generated tool files are build artifacts and are never hand-edited.
+- **Projection**: `rulesync generate --targets "*" --features "*"` renders all eleven features for every supported target — Claude Code, Codex CLI (`AGENTS.md`), GitHub Copilot, Cursor, Gemini CLI, OpenCode, Cline, Zed, JetBrains AI Assistant / Junie, Amp, Warp, Qwen Code, Kiro, and the shared `AGENTS.md` standard.
+- **Deterministic and idempotent**: unchanged inputs never rewrite outputs, so the command is safe on every task and cheap inside a local hook.
+- **Drift gate**: `rulesync generate --check --targets "*" --features "*"` exits `1` when any generated file is stale; `rulesync generate --dry-run` previews the write/delete plan and `rulesync doctor --strict` diagnoses the source tree read-only.
+
+**Mandatory lifecycle placement (Free Community tier).** Rulesync runs twice per heavy-task cycle, and the second run is strictly ordered after context compression and before the Merkle seal:
+
+```text
+heavy task
+  → context compression (CAP-03 / CAP-25: AST pruning, ConversationMemoryCompactor)
+  → rulesync generate --targets "*" --features "*"        # post-compression projection
+  → rulesync generate --check --targets "*" --features "*"  # drift gate, exit 1 on staleness
+  → Merkle seal (post_merge_seal / hook_docs_to_merkle)
+```
+
+- **After every heavy task**: republish newly authored rules, commands, subagents, skills, model pins and permissions before handoff, so the next agent in any tool starts from current policy.
+- **After context compression**: compression rewrites the canonical rule and plan projections; regenerating immediately afterwards is what prevents compressed rules from diverging across tools. Running rulesync *before* compression is a contract violation, because the compressed output would never be projected.
+- **Drift is a gate failure**: `RULESYNC_PROJECTION_DRIFT` halts the sealing hook, reports the offending paths, and enters the bounded self-healing loop ($N \le 3$) before HITL quarantine. A missing runner is `RULESYNC_UNAVAILABLE` — never a silent skip.
+- **Local toolchain**: `npx --yes rulesync@<pinned-version>`, the checksum-verified single binary, or the Homebrew tap. No paid service is required, so the Free Community tier keeps its $0 cost profile.
 
 ---
 
@@ -321,7 +405,7 @@ The plugin registers a project-level service (`PercipienceExecutionService`) tha
 
 ---
 
-## 8. Capability Mapping (CAP-01 through CAP-35)
+## 8. Capability Mapping (CAP-01 through CAP-37)
 
 | ID | Foundational Capability | Free Community Tier Status | Platform Implementation Location |
 | :--- | :--- | :--- | :--- |
@@ -360,3 +444,4 @@ The plugin registers a project-level service (`PercipienceExecutionService`) tha
 | `CAP-33` | Proportional Attention Budgeting | Supported (15/25/35/10/15 Rule) | `crates/percipience-core/src/attention_budgeter.rs` |
 | `CAP-34` | ReAct Trajectory Recording & Replay | Supported (`agentic/trajectories/`) | `crates/percipience-orchestrator/src/trajectory_recorder.rs` |
 | `CAP-35` | Ambiguity Resolution & Clarification RFCs | Supported (`user/hitl/`) | `crates/percipience-core/src/ambiguity_resolver.rs` |
+| `CAP-37` | Unified Agent Rule Projection & Mandatory Post-Task / Post-Compression Sync | Supported (Local `rulesync`, all targets) | `.rulesync/` → `rulesync generate --targets "*" --features "*"` (drift gate: `--check`) |

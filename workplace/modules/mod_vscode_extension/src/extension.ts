@@ -6,6 +6,7 @@ import { DashboardPanel } from './webview/dashboardPanel';
 import { PercipienceDaemonClient } from './ipc/daemonClient';
 import { PercipienceStatusBarManager } from './statusbar/statusBarManager';
 import { LicenseFeatureManager } from './licensing/licenseFeatureManager';
+import { ensureWorkspaceBinary } from './bootstrap/workspaceBootstrapper';
 
 let lspClient: PercipienceLspClient;
 let statusBarManager: PercipienceStatusBarManager;
@@ -18,8 +19,14 @@ export function activate(context: vscode.ExtensionContext) {
   licenseManager = new LicenseFeatureManager();
   context.subscriptions.push(licenseManager);
 
+  // Provision platform-appropriate .nb/bin/percipience[.exe] in active workspace
+  const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  if (workspaceRoot) {
+    ensureWorkspaceBinary(context.extensionPath, workspaceRoot);
+  }
+
   // Initialize Daemon IPC Client
-  const daemonClient = new PercipienceDaemonClient();
+  const daemonClient = new PercipienceDaemonClient(context.extensionPath);
 
   // Initialize and show Status Bar Metrics
   statusBarManager = new PercipienceStatusBarManager(daemonClient, licenseManager);

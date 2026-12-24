@@ -27,6 +27,10 @@ if [ -f "${PERCIPIENCE}" ]; then
   chmod +x "${PERCIPIENCE}"
   "${PERCIPIENCE}" gate
   "${PERCIPIENCE}" tokens summary
+  if command -v python3 >/dev/null 2>&1 && [ -f "${REPO_ROOT}/workplace/tests/test_percipience_cli_regression.py" ]; then
+    echo "🧪 Running Percipience CLI & Tier Regression Tests..."
+    PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -W ignore::pytest.PytestConfigWarning "${REPO_ROOT}/workplace/tests/test_percipience_cli_regression.py" -q
+  fi
 else
   echo "⚠️ Percipience CLI not found at ${PERCIPIENCE}. Skipping hook."
 fi

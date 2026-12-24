@@ -1,0 +1,36 @@
+name: Percipience Cross-Platform CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  rust-cross-platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run Workspace Tests
+        run: cargo test --workspace
+      - name: Build Local CLI Binary
+        run: cargo build --release -p percipience-cli --no-default-features --features local
+      - name: Smoke Test CLI Capabilities (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          ./target/release/percipience audit --enforce-merkle-chain --min-maturity 0.85
+          ./target/release/percipience rulesync check --targets "*" --features "*"
+          ./target/release/percipience gate
+      - name: Smoke Test CLI Capabilities (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\target\release\percipience.exe audit --enforce-merkle-chain --min-maturity 0.85
+          .\target\release\percipience.exe rulesync check --targets "*" --features "*"
+          .\target\release\percipience.exe gate

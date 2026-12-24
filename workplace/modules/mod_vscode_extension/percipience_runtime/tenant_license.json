@@ -3,14 +3,21 @@
     "allows_custom_agents": false,
     "allows_multi_cloud": false,
     "allows_sealed_nbpack": false,
+    "max_integrated_plans": 2,
     "max_monthly_audits": 500,
+    "max_plan_lines": 150,
     "max_seats": 1,
     "max_worktrees": 1,
     "tier": "Free"
   },
-  "issued_at": "2026-11-19T02:43:30.543342+00:00",
-  "license_id": "d535d469-eb1e-456e-8405-af47049ce1cf",
-  "license_signature": "sha256:c7211db339d6cc9dd2b545701b5502b74be610b609fb5cd8dec05c0fe5d7f553",
+  "excluded_portal_variants": [
+    "control-center",
+    "saas"
+  ],
+  "issued_at": "2026-12-24T21:33:04.214531+00:00",
+  "license_id": "919a622b-12d9-47d9-9dc7-d24ea0ea06a7",
+  "license_signature": "sha256:78d98c6a5c26fec2493d3e48af1d51f696a03724ce0a7cc19240a55eb262b9e8",
+  "portal_variant": "local",
   "status": "PROVISIONED",
   "tenant_id": "tenant_community_default",
   "tier": "free"

@@ -16,9 +16,32 @@ data class BootstrapResult(
 
 object WorkspaceBootstrapper {
 
+    fun isWindows(): Boolean {
+        return System.getProperty("os.name")?.lowercase()?.contains("win") == true
+    }
+
+    fun binaryRelativePath(): String {
+        return if (isWindows()) ".nb/bin/percipience.exe" else ".nb/bin/percipience"
+    }
+
+    fun detectPlatformKey(): String {
+        val os = System.getProperty("os.name")?.lowercase().orEmpty()
+        val archRaw = System.getProperty("os.arch")?.lowercase().orEmpty()
+        val arch = when {
+            archRaw.contains("aarch64") || archRaw.contains("arm64") -> "arm64"
+            else -> "x64"
+        }
+        return when {
+            os.contains("win") -> "windows-$arch"
+            os.contains("mac") || os.contains("darwin") -> "darwin-$arch"
+            else -> "linux-$arch"
+        }
+    }
+
     fun isWorkspaceConfigured(projectBasePath: String): Boolean {
         val root = File(projectBasePath)
-        val binFile = File(root, ".nb/bin/percipience")
+        val binFile = File(root, binaryRelativePath())
+        val binReady = binFile.exists() && (isWindows() || binFile.canExecute())
         val billingFile = File(root, ".nb/config/billing_plans.yaml")
         val planFile = File(root, ".nb/plan/claude-context-engineering-parent-master-free_plan.md")
         val masterPlanFile = File(root, ".nb/plan/claude-context-engineering-parent-master-plan.md")
@@ -26,7 +49,7 @@ object WorkspaceBootstrapper {
         val cicdFile = File(root, ".nb/agentic/custom/workflows/basic_autonomous_cicd.yaml")
         val claudeMcpFile = File(root, ".claude/mcp.json")
         val claudeSettingsFile = File(root, ".claude/settings.json")
-        return (binFile.exists() && binFile.canExecute() &&
+        return (binReady &&
                 billingFile.exists() &&
                 (planFile.exists() || masterPlanFile.exists()) &&
                 ledgerFile.exists() &&
@@ -76,47 +99,28 @@ object WorkspaceBootstrapper {
             }
         }
 
-        // 2. Deploy Canonical Percipience CLI Binary (.nb/bin/percipience)
-        val binFile = File(root, ".nb/bin/percipience")
-        if (!binFile.exists()) {
-            val resourceStream: InputStream? = javaClass.getResourceAsStream("/percipience/bin/percipience")
-            if (resourceStream != null) {
-                resourceStream.use { input ->
-                    binFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-            } else {
-                // Fallback lightweight executable runner
-                val fallbackBinary = """
-#!/usr/bin/env python3
-""${'"'}
-Neutron Binary Percipience CLI (Free Community Edition)
-Autonomous Context Engineering OS & CI/CD Gatekeeper Command-Line Interface.
-""${'"'}
-import os
-import sys
-from pathlib import Path
+        // 2. Deploy or Auto-Upgrade Canonical Percipience CLI Binary (.nb/bin/percipience[.exe])
+        val relBinPath = binaryRelativePath()
+        val binFile = File(root, relBinPath)
+        val platformKey = detectPlatformKey()
+        val exeSuffix = if (isWindows()) ".exe" else ""
+        val platformResourcePath = "/percipience/bin/platforms/$platformKey/percipience$exeSuffix"
+        val genericResourcePath = "/percipience/bin/percipience$exeSuffix"
+        val resourceStream: InputStream =
+            javaClass.getResourceAsStream(platformResourcePath)
+                ?: (if (!isWindows()) javaClass.getResourceAsStream(genericResourcePath) else null)
+                ?: throw IllegalStateException(
+                    "No native Percipience binary bundled for platform '$platformKey' ($platformResourcePath)"
+                )
+        val bundledBytes = resourceStream.use { it.readBytes() }
+        val bundledHash = sha256Bytes(bundledBytes)
+        val existingHash = if (binFile.exists()) sha256Bytes(binFile.readBytes()) else ""
 
-current_p = Path(__file__).resolve()
-REPO_ROOT = current_p.parents[2]
-for path_dir in [REPO_ROOT / ".nb", REPO_ROOT / ".nb" / "core", REPO_ROOT / "workplace"]:
-    if str(path_dir) not in sys.path:
-        sys.path.insert(0, str(path_dir))
-
-if __name__ == "__main__":
-    try:
-        from bin.percipience import main
-        main()
-    except Exception as e:
-        print(f"Percipience CLI: {e}")
-        sys.exit(0)
-""".trimIndent()
-                binFile.writeText(fallbackBinary)
-            }
+        if (!binFile.exists() || existingHash != bundledHash) {
+            binFile.writeBytes(bundledBytes)
             binFile.setExecutable(true, false)
-            createdFiles.add(".nb/bin/percipience")
-        } else {
+            createdFiles.add(relBinPath)
+        } else if (!isWindows() && !binFile.canExecute()) {
             binFile.setExecutable(true, false)
         }
 
@@ -472,75 +476,70 @@ continuity_verified: true
         }
 
         // 9. Ensure Claude & MCP Agent Configuration (.claude/mcp.json & .claude/settings.json) across all bundles
+        val mcpCliCommand = binaryRelativePath()
+        val pyPath = listOf(".", ".nb", ".nb/core", "workplace", "workplace/core").joinToString(File.pathSeparator)
         val claudeMcpFile = File(root, ".claude/mcp.json")
         if (!claudeMcpFile.exists()) {
             val mcpContent = """
 {
   "mcpServers": {
     "percipience": {
-      "command": "python3",
-      "args": [
-        ".nb/bin/percipience"
-      ],
+      "command": "$mcpCliCommand",
+      "args": [],
       "env": {
-        "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core",
+        "PYTHONPATH": "$pyPath",
         "PERCIPIENCE_TERMINAL_MODE": "1",
         "PERCIPIENCE_AST_COMPRESSION": "1"
       },
       "description": "Percipience Context Engineering CLI for running multi-agent workflows, managing worktrees, and auditing Merkle ledger."
     },
     "ast_optimizer": {
-      "command": "python3",
+      "command": "$mcpCliCommand",
       "args": [
-        ".nb/bin/percipience",
         "optimize"
       ],
       "env": {
-        "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core"
+        "PYTHONPATH": "$pyPath"
       },
       "description": "Polyglot Tree-Sitter 6D AST skeletonization and token pruning engine (cuts prompt overhead by 60-85%)."
     },
     "gatekeeper": {
-      "command": "python3",
+      "command": "$mcpCliCommand",
       "args": [
-        ".nb/bin/percipience",
         "gate"
       ],
       "env": {
-        "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core"
+        "PYTHONPATH": "$pyPath"
       },
       "description": "Automated 7-stage CI/CD gatekeeper validating wire contracts, security invariants, and test regressions."
     },
     "merkle_auditor": {
-      "command": "python3",
+      "command": "$mcpCliCommand",
       "args": [
-        ".nb/bin/percipience",
         "audit"
       ],
       "env": {
-        "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core"
+        "PYTHONPATH": "$pyPath"
       },
       "description": "Cryptographic SHA-256 Merkle DAG state auditor, recovery point validator, and maturity scorecard evaluator."
     },
     "worktree_manager": {
-      "command": "python3",
+      "command": "$mcpCliCommand",
       "args": [
-        ".nb/bin/percipience",
         "worktree"
       ],
       "env": {
-        "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core"
+        "PYTHONPATH": "$pyPath"
       },
       "description": "Ephemeral Git worktree allocator and concurrency isolator preventing workspace clobbering."
     },
     "living_doc_engine": {
-      "command": "python3",
+      "command": "$mcpCliCommand",
       "args": [
-        ".nb/bin/percipience",
         "doc"
       ],
       "env": {
-        "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core"
+        "PYTHONPATH": "$pyPath"
       },
       "description": "AST-to-Mermaid architecture synchronizer and living contract documentation generator."
     }
@@ -588,8 +587,8 @@ continuity_verified: true
     }
   },
   "runtime_environment": {
-    "PYTHONPATH": ".:.nb:.nb/core:workplace:workplace/core",
-    "PERCIPIENCE_CLI": ".nb/bin/percipience",
+    "PYTHONPATH": "$pyPath",
+    "PERCIPIENCE_CLI": "$mcpCliCommand",
     "PERCIPIENCE_TERMINAL_MODE": "1",
     "PERCIPIENCE_AST_COMPRESSION": "1"
   },
@@ -658,8 +657,12 @@ continuity_verified: true
     }
 
     private fun sha256(input: String): String {
+        return sha256Bytes(input.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun sha256Bytes(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        val hash = digest.digest(input.toByteArray(Charsets.UTF_8))
+        val hash = digest.digest(bytes)
         return hash.joinToString("") { "%02x".format(it) }
     }
 }

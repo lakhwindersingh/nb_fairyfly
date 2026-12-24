@@ -168,10 +168,15 @@ impl PackagerProvisioner {
 
     /// Locates the native release binary within the workspace
     pub fn find_native_binary(repo_root: &Path) -> Result<PathBuf> {
+        let exe_name = if cfg!(windows) {
+            "percipience.exe"
+        } else {
+            "percipience"
+        };
         let candidates = [
-            repo_root.join("target/release/percipience"),
-            repo_root.join(".nb/bin/percipience"),
-            repo_root.join("percipience"),
+            repo_root.join("target/release").join(exe_name),
+            repo_root.join(".nb/bin").join(exe_name),
+            repo_root.join(exe_name),
         ];
 
         for cand in &candidates {
@@ -184,6 +189,78 @@ impl PackagerProvisioner {
             "Could not find native percipience binary in any expected path: {:?}",
             candidates
         );
+    }
+
+    /// Copies all available cross-platform binaries (macOS arm64/x64, Linux x64/arm64, Windows x64)
+    /// into `<bundle_dir>/bin/platforms/<platform_key>/percipience[.exe]` so IDE plugins
+    /// can bootstrap workspaces on any host OS.
+    pub fn deploy_platform_binaries(repo_root: &Path, bin_dest_dir: &Path) -> Result<usize> {
+        let platforms_dest = bin_dest_dir.join("platforms");
+        if platforms_dest.exists() {
+            let _ = fs::remove_dir_all(&platforms_dest);
+        }
+
+        let specs: &[(&str, &[&str], &str)] = &[
+            ("darwin-arm64", &["aarch64-apple-darwin"], "percipience"),
+            ("darwin-x64", &["x86_64-apple-darwin"], "percipience"),
+            (
+                "linux-x64",
+                &["x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl"],
+                "percipience",
+            ),
+            (
+                "linux-arm64",
+                &["aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl"],
+                "percipience",
+            ),
+            (
+                "windows-x64",
+                &["x86_64-pc-windows-gnu", "x86_64-pc-windows-msvc"],
+                "percipience.exe",
+            ),
+        ];
+
+        let mut copied = 0;
+        for (platform_key, triples, bin_name) in specs {
+            let mut found_src: Option<PathBuf> = None;
+            let staged = repo_root
+                .join(".nb/bin/platforms")
+                .join(platform_key)
+                .join(bin_name);
+            if staged.is_file() {
+                found_src = Some(staged);
+            } else {
+                for triple in *triples {
+                    let target_bin = repo_root
+                        .join("target")
+                        .join(triple)
+                        .join("release")
+                        .join(bin_name);
+                    if target_bin.is_file() {
+                        found_src = Some(target_bin);
+                        break;
+                    }
+                }
+            }
+
+            if let Some(src) = found_src {
+                let dst_dir = platforms_dest.join(platform_key);
+                fs::create_dir_all(&dst_dir)?;
+                let dst = dst_dir.join(bin_name);
+                fs::copy(&src, &dst)?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    if let Ok(meta) = fs::metadata(&dst) {
+                        let mut perms = meta.permissions();
+                        perms.set_mode(0o755);
+                        let _ = fs::set_permissions(&dst, perms);
+                    }
+                }
+                copied += 1;
+            }
+        }
+        Ok(copied)
     }
 
     /// Recursively copies files from src to dst, excluding Python/pycache artifacts
@@ -267,6 +344,52 @@ impl PackagerProvisioner {
         Ok(())
     }
 
+    pub fn is_contract_allowed_for_tier(
+        contract_name: &str,
+        target_name: &str,
+        tier: &CommercialTier,
+    ) -> bool {
+        // Cross-IDE exclusion: don't ship VS Code manifest in IntelliJ or vice versa
+        let lower_target = target_name.to_ascii_lowercase();
+        if lower_target.contains("intellij") && contract_name.contains("package_json_manifest") {
+            return false;
+        }
+        if lower_target.contains("vscode") && contract_name.contains("intellij_plugin_manifest") {
+            return false;
+        }
+
+        let is_core_local = matches!(
+            contract_name,
+            "service_contract.yaml"
+                | "plan_viability_contract.json"
+                | "hierarchical_rule_contract.json"
+                | "lsp_protocol_contract.yaml"
+                | "psi_ast_bridge_contract.yaml"
+                | "terminal_agent_ast_contract.yaml"
+                | "intellij_plugin_manifest_contract.json"
+                | "package_json_manifest_contract.json"
+                | "webview_message_rpc_contract.json"
+                | "ui_theme_token_contract.json"
+        );
+        if is_core_local {
+            return true;
+        }
+
+        let is_team_local = matches!(
+            contract_name,
+            "daemon_rpc_contract.json"
+                | "observability_contract.yaml"
+                | "sandbox_permission_contract.json"
+                | "data_grid_contract.json"
+        );
+        if is_team_local {
+            return !matches!(tier, CommercialTier::Free);
+        }
+
+        // Enterprise/Business security, billing, mTLS, four-eyes, and SaaS contracts
+        matches!(tier, CommercialTier::Business | CommercialTier::Enterprise)
+    }
+
     pub fn is_workflow_allowed_for_tier(wf_name: &str, tier: &CommercialTier) -> bool {
         match tier {
             CommercialTier::Free => matches!(
@@ -336,8 +459,17 @@ impl PackagerProvisioner {
         fs::create_dir_all(bundle_dir)?;
         Self::purge_legacy_python_artifacts(bundle_dir)?;
 
-        // Clean tier-sensitive directories so previous provisions don't leak
-        for d in &["workflows", "agentic", "hooks", "scripts"] {
+        // Clean all provisioned subdirectories so stale/non-essential artifacts never leak
+        for d in &[
+            "workflows",
+            "agentic",
+            "hooks",
+            "scripts",
+            "plan",
+            "config",
+            "contracts",
+            "rulesync",
+        ] {
             let p = bundle_dir.join(d);
             if p.exists() {
                 let _ = fs::remove_dir_all(&p);
@@ -365,7 +497,12 @@ impl PackagerProvisioner {
 
         let bin_dest_dir = bundle_dir.join("bin");
         fs::create_dir_all(&bin_dest_dir)?;
-        let bin_dest = bin_dest_dir.join("percipience");
+        let bin_name = if cfg!(windows) {
+            "percipience.exe"
+        } else {
+            "percipience"
+        };
+        let bin_dest = bin_dest_dir.join(bin_name);
         fs::copy(&binary_src, &bin_dest)?;
         total_files_copied += 1;
 
@@ -378,6 +515,8 @@ impl PackagerProvisioner {
                 let _ = fs::set_permissions(&bin_dest, perms);
             }
         }
+
+        total_files_copied += Self::deploy_platform_binaries(repo_root, &bin_dest_dir)?;
 
         // 2. Deploy configuration plane (.nb/config)
         let config_src = repo_root.join(".nb/config");
@@ -426,7 +565,7 @@ impl PackagerProvisioner {
             }
         }
 
-        // 3c. Canonical workflows gating (e.g. pr_gatekeeper, derivation pipelines)
+        // 3c. Canonical workflows gating (e.g. pr_gatekeeper on all tiers; derivation pipelines on Team+)
         let canon_wf_src = agentic_src.join("workflows");
         let canon_wf_dst = agentic_dst.join("workflows");
         if canon_wf_src.exists() {
@@ -436,7 +575,12 @@ impl PackagerProvisioner {
                 let path = entry.path();
                 let name = entry.file_name().to_string_lossy().to_string();
                 if name.ends_with(".yaml") || name.ends_with(".yml") {
-                    if tier == CommercialTier::Free && (name.contains("enterprise") || name.contains("security_mesh")) {
+                    if tier == CommercialTier::Free && name != "pr_gatekeeper.yaml" {
+                        continue;
+                    }
+                    if tier == CommercialTier::Team
+                        && (name.contains("enterprise") || name.contains("security_mesh"))
+                    {
                         continue;
                     }
                     fs::copy(&path, canon_wf_dst.join(&name))?;
@@ -475,11 +619,27 @@ impl PackagerProvisioner {
             }
         }
 
-        // 4. Deploy contracts (.nb/context/contracts)
+        // 4. Deploy tier-appropriate contracts (.nb/context/contracts)
         let contracts_src = repo_root.join(".nb/context/contracts");
         let contracts_dst = bundle_dir.join("contracts");
         if contracts_src.exists() {
-            total_files_copied += Self::copy_clean_dir(&contracts_src, &contracts_dst)?;
+            fs::create_dir_all(&contracts_dst)?;
+            for entry in fs::read_dir(&contracts_src)? {
+                let entry = entry?;
+                let path = entry.path();
+                let name = entry.file_name().to_string_lossy().to_string();
+                if path.is_file() && Self::is_contract_allowed_for_tier(&name, target_name, &tier) {
+                    fs::copy(&path, contracts_dst.join(&name))?;
+                    total_files_copied += 1;
+                }
+            }
+        }
+
+        // 4a. Deploy canonical Rulesync tree (.rulesync -> bundle/rulesync) for CAP-37 & checklist protocol
+        let rulesync_src = repo_root.join(".rulesync");
+        let rulesync_dst = bundle_dir.join("rulesync");
+        if rulesync_src.exists() {
+            total_files_copied += Self::copy_clean_dir(&rulesync_src, &rulesync_dst)?;
         }
 
         // 4b. Deploy git hooks (hooks/pre-commit.sh)
@@ -505,17 +665,28 @@ impl PackagerProvisioner {
             total_files_copied += 1;
         }
 
-        // 5. Deploy canonical plan templates
+        // 5. Deploy canonical plan templates & DAG scripts (tier-scoped)
         let plan_dst = bundle_dir.join("plan");
         fs::create_dir_all(&plan_dst)?;
 
-        let master_plan_src = repo_root.join(".nb/plan/master/parent-master-plan/detailed.md");
-        if master_plan_src.is_file() {
-            fs::copy(
-                &master_plan_src,
-                plan_dst.join("claude-context-engineering-parent-master-plan.md"),
+        let plan_scripts_src = repo_root.join(".nb/plan/scripts");
+        let plan_scripts_dst = plan_dst.join("scripts");
+        if plan_scripts_src.exists() {
+            fs::create_dir_all(&plan_scripts_dst)?;
+            for script in ["build_plan_dag.py", "validate_dag.py", "sync_plan_versions.py"] {
+                let s = plan_scripts_src.join(script);
+                if s.is_file() {
+                    fs::copy(&s, plan_scripts_dst.join(script))?;
+                    total_files_copied += 1;
+                }
+            }
+        }
+        let starter_tpl_src = repo_root.join(".nb/plan/templates/free-starter-sample");
+        if starter_tpl_src.exists() {
+            total_files_copied += Self::copy_clean_dir(
+                &starter_tpl_src,
+                &plan_dst.join("templates/free-starter-sample"),
             )?;
-            total_files_copied += 1;
         }
 
         let free_plan_src =
@@ -526,6 +697,17 @@ impl PackagerProvisioner {
                 plan_dst.join("claude-context-engineering-parent-master-free_plan.md"),
             )?;
             total_files_copied += 1;
+        }
+
+        if matches!(tier, CommercialTier::Business | CommercialTier::Enterprise) {
+            let master_plan_src = repo_root.join(".nb/plan/master/parent-master-plan/detailed.md");
+            if master_plan_src.is_file() {
+                fs::copy(
+                    &master_plan_src,
+                    plan_dst.join("claude-context-engineering-parent-master-plan.md"),
+                )?;
+                total_files_copied += 1;
+            }
         }
 
         // 6. Write version.json
@@ -765,5 +947,71 @@ mod tests {
                 serde_json::json!(["control-center", "saas"])
             );
         }
+    }
+
+    #[test]
+    fn test_tier_filtered_bundle_includes_rulesync_and_excludes_non_essential() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+
+        fs::create_dir_all(root.join("target/release")).unwrap();
+        fs::write(root.join("target/release/percipience"), b"bin").unwrap();
+        fs::create_dir_all(root.join(".nb/config")).unwrap();
+        fs::write(root.join(".nb/config/platform_config.yaml"), b"mode: prod").unwrap();
+        fs::create_dir_all(root.join(".nb/agentic/workflows")).unwrap();
+        fs::write(root.join(".nb/agentic/workflows/pr_gatekeeper.yaml"), b"pr").unwrap();
+        fs::write(root.join(".nb/agentic/workflows/derivation_pipeline.yaml"), b"deriv").unwrap();
+        fs::create_dir_all(root.join(".nb/context/contracts")).unwrap();
+        fs::write(root.join(".nb/context/contracts/service_contract.yaml"), b"svc").unwrap();
+        fs::write(root.join(".nb/context/contracts/billing_webhook_contract.json"), b"bill").unwrap();
+        fs::write(root.join(".nb/context/contracts/package_json_manifest_contract.json"), b"vs").unwrap();
+        fs::create_dir_all(root.join(".rulesync/rules")).unwrap();
+        fs::write(root.join(".rulesync/rulesync.jsonc"), b"{}").unwrap();
+        fs::write(root.join(".rulesync/rules/30-plan-completion-checklist.md"), b"chk").unwrap();
+        fs::create_dir_all(root.join(".nb/plan/scripts")).unwrap();
+        fs::write(root.join(".nb/plan/scripts/validate_dag.py"), b"ok").unwrap();
+        fs::create_dir_all(root.join(".nb/plan/templates/free-starter-sample")).unwrap();
+        fs::write(root.join(".nb/plan/templates/free-starter-sample/MANIFEST.yaml"), b"m").unwrap();
+        fs::create_dir_all(root.join(".nb/plan/master/parent-master-plan")).unwrap();
+        fs::write(root.join(".nb/plan/master/parent-master-plan/detailed.md"), b"big").unwrap();
+
+        let free_out = root.join("free_ij");
+        PackagerProvisioner::provision_directory_bundle(
+            root,
+            &free_out,
+            "intellij",
+            CommercialTier::Free,
+            "t_free",
+        )
+        .unwrap();
+
+        // Rulesync & plan scripts/starter template MUST be present
+        assert!(free_out.join("rulesync/rulesync.jsonc").exists());
+        assert!(free_out.join("rulesync/rules/30-plan-completion-checklist.md").exists());
+        assert!(free_out.join("plan/scripts/validate_dag.py").exists());
+        assert!(free_out.join("plan/templates/free-starter-sample/MANIFEST.yaml").exists());
+        assert!(free_out.join("agentic/workflows/pr_gatekeeper.yaml").exists());
+        assert!(free_out.join("contracts/service_contract.yaml").exists());
+
+        // Non-essential/higher-tier/cross-IDE artifacts MUST be excluded on Free
+        assert!(!free_out.join("agentic/workflows/derivation_pipeline.yaml").exists());
+        assert!(!free_out.join("contracts/billing_webhook_contract.json").exists());
+        assert!(!free_out.join("contracts/package_json_manifest_contract.json").exists());
+        assert!(!free_out.join("plan/claude-context-engineering-parent-master-plan.md").exists());
+
+        // Enterprise tier includes full contracts & master plan
+        let ent_out = root.join("ent_ij");
+        PackagerProvisioner::provision_directory_bundle(
+            root,
+            &ent_out,
+            "intellij",
+            CommercialTier::Enterprise,
+            "t_ent",
+        )
+        .unwrap();
+        assert!(ent_out.join("agentic/workflows/derivation_pipeline.yaml").exists());
+        assert!(ent_out.join("contracts/billing_webhook_contract.json").exists());
+        assert!(ent_out.join("plan/claude-context-engineering-parent-master-plan.md").exists());
+        assert!(!ent_out.join("contracts/package_json_manifest_contract.json").exists());
     }
 }

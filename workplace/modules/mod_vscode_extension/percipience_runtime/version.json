@@ -1,12 +1,12 @@
 {
-  "binary_sha256": "d1f28723d2b75324e9e06f3ef551da7a91c04b1dc1d4e9087ea1322488d4783b",
-  "binary_size_bytes": 3553456,
+  "binary_sha256": "35f711e6252ac28e5978942dd9f5f85ba55f077c0b08a884102912c7e0412fe0",
+  "binary_size_bytes": 9132544,
   "channel": "stable",
   "manifest_schema": 1,
   "platform_version": "7.5.0",
-  "plugin_version": "1.3.0",
-  "released_at": "2026-11-19T02:43:30.543234+00:00",
+  "plugin_version": "1.4.0",
+  "released_at": "2026-12-24T21:33:04.214211+00:00",
   "runtime_type": "rust_native_static",
   "tier": "plan_free",
-  "timestamp": "2026-11-19T02:43:30.543239+00:00"
+  "timestamp": "2026-12-24T21:33:04.214212+00:00"
 }

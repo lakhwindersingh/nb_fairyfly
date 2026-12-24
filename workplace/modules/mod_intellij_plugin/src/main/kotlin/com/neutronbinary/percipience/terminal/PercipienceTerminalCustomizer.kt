@@ -1,6 +1,7 @@
 package com.neutronbinary.percipience.terminal
 
 import com.intellij.openapi.project.Project
+import com.neutronbinary.percipience.bootstrap.WorkspaceBootstrapper
 import java.io.File
 
 /**
@@ -25,7 +26,7 @@ class PercipienceTerminalCustomizer {
             val basePath = project.basePath ?: return env
 
             val root = File(basePath)
-            val bin = File(root, ".nb/bin/percipience")
+            val bin = File(root, WorkspaceBootstrapper.binaryRelativePath())
 
             env[ENV_TERMINAL_MODE] = "1"
             env[ENV_AST_COMPRESSION] = "1"
@@ -41,8 +42,11 @@ class PercipienceTerminalCustomizer {
          * Returns the shell command string to initialize AST hooks in a terminal session.
          */
         fun getShellHookCommand(project: Project, agent: String = "claude"): String {
-            val basePath = project.basePath ?: "."
-            return "./.nb/bin/percipience agent wrap --agent $agent"
+            return if (WorkspaceBootstrapper.isWindows()) {
+                ".\\.nb\\bin\\percipience.exe agent wrap --agent $agent"
+            } else {
+                "./.nb/bin/percipience agent wrap --agent $agent"
+            }
         }
     }
 }

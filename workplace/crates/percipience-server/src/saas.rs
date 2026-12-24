@@ -816,11 +816,14 @@ pub async fn revoke_license_handler(
     Ok(Json(json!({ "revoked": found, "license_id": req.license_id })))
 }
 
+#[cfg(feature = "saas")]
 const INTELLIJ_PLUGIN_ZIP: &[u8] =
     include_bytes!("../../../portal/downloads/percipience-intellij-plugin-1.0.0.zip");
+#[cfg(feature = "saas")]
 const VSCODE_EXTENSION_VSIX: &[u8] =
     include_bytes!("../../../portal/downloads/percipience-vscode-extension-1.0.0.vsix");
 
+#[cfg(feature = "saas")]
 pub async fn download_intellij_plugin_handler() -> (
     StatusCode,
     [(axum::http::header::HeaderName, &'static str); 3],
@@ -840,6 +843,7 @@ pub async fn download_intellij_plugin_handler() -> (
     )
 }
 
+#[cfg(feature = "saas")]
 pub async fn download_vscode_extension_handler() -> (
     StatusCode,
     [(axum::http::header::HeaderName, &'static str); 3],

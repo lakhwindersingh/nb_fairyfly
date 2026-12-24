@@ -1,0 +1,13 @@
+{
+  "env": {
+    "PERCIPIENCE_PORTAL_MODE": "local"
+  },
+  "excluded_variants": [
+    "control-center",
+    "saas"
+  ],
+  "included_variants": [
+    "local"
+  ],
+  "portal_variant": "local"
+}

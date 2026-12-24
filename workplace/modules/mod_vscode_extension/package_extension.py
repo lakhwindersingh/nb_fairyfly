@@ -54,6 +54,14 @@ def build_vsix_package(vsix_path: Path, tier: str = "plan_free"):
                     arcname = "extension/templates/" + str(f.relative_to(tmpl_dir))
                     z.write(f, arcname)
 
+        # 3b. Add cross-platform runtime binaries (percipience_runtime/bin/**)
+        runtime_bin_dir = EXT_ROOT / "percipience_runtime" / "bin"
+        if runtime_bin_dir.exists():
+            for f in runtime_bin_dir.rglob("*"):
+                if f.is_file():
+                    arcname = "extension/percipience_runtime/bin/" + str(f.relative_to(runtime_bin_dir))
+                    z.write(f, arcname)
+
         # 4. Add tier license if present
         license_file = EXT_ROOT / ".percipience_license.json"
         if not license_file.exists():
